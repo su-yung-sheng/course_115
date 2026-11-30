@@ -74,9 +74,140 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
 .tape{position:absolute;top:-14px;left:50%;transform:translateX(-50%) rotate(-3deg);width:76px;height:26px;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.08);background:rgba(250,204,21,.3);z-index:5}
 .underline-doodle{background:linear-gradient(transparent 62%, rgba(250,204,21,.55) 62%)}
 </style>
+<style>
+/* ★ 老師 2026-11-30：「題目框＋放大＋螢光筆」—— 和 11501/5016b.html 同一套外觀。
+   ⚠️ 這一頁沒有共用的檢核模組，題目是各節互動區自己寫的 ⇒ 在「是題目的那一行」加 class="q-box"。
+      套到：第一節「點一張卡片…」、第二節三格（①②③）、第三節「下面哪一個感覺得到它？」、
+            第四節「會動不算成功…」、第五節「我為什麼這樣設計…」。 */
+.q-box{
+  display:block; position:relative; font-size:clamp(16px, 2.1vw, 18px); font-weight:900; line-height:1.85; color:#0f172a;
+  background:#fffdf3; border:2px solid #f59e0b; border-left-width:8px; border-radius:14px;
+  padding:28px 14px 10px; margin:6px 0 8px; box-shadow:0 3px 0 rgba(245,158,11,.22);
+}
+.q-box::before{
+  content:'❓ 題目'; position:absolute; top:5px; left:12px;
+  font-size:12px; font-weight:900; letter-spacing:.12em; color:#b45309;
+}
+/* 螢光筆：題目裡的粗體（關鍵字）由左到右劃過去 */
+.q-box b{
+  background-image:linear-gradient(transparent 58%, rgba(250,204,21,.65) 58%);
+  background-repeat:no-repeat; background-size:0% 100%; padding:0 2px;
+  animation:q-hl .8s ease-out .2s forwards;
+}
+@keyframes q-hl{ to{ background-size:100% 100%; } }
+@media (prefers-reduced-motion: reduce){ .q-box b{ animation:none; background-size:100% 100%; } }
+</style>
   <!-- 身分守門：未從闖關基地登入者導回入口 -->
+  <script src="config.js"></script>
   <script src="../shared/semester.js"></script>
 <script src="../shared/guard.js"></script>
+  <!-- ★ 老師 2026-11-30：「存檔、成績、通關一起規劃」
+       · 存檔：學生五節的決定存進 11502-progress 的 modules.arduino.work；每節完成記 modules.arduino.uN.done
+       · 成績：百分制、不算星（規則在 shared/labscore.js 的 forTerm('11502')）
+       · 通關：每一節老師在教師端「🔧 5016B 專題」按通關才開下一節（名冊 arduino_11502_json）
+       ⚠️ 讀不到雲端（斷網、規則擋、還沒到下學期）⇒ 全部放行、不顯示分數，畫面下方講清楚「存不進雲端」。 -->
+  <script src="../shared/auth.js"></script>
+  <script src="../shared/grading.js"></script>
+  <script src="../shared/labscore.js"></script>
+  <!-- 第五節「我為什麼這樣設計」的判定（和上學期檢核 B 同一套：本機關鍵字，不連網） -->
+  <script src="../shared/ai-guide.js"></script>
+  <script src="../shared/answer.js"></script>
+  <script type="module">
+    import { initializeApp, getApps, getApp }
+      from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getFirestore, doc, getDoc, setDoc }
+      from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged }
+      from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+    /* 和 11501/5016b.html 的 LABSAVE 同一個做法（那邊的註解有完整的踩坑紀錄）：
+       ⚠️ 一定要接上 auth 再讀寫；寫失敗不可以只寫 console —— 要讓畫面看得見。 */
+    const CFG  = window.CONFIG || {};
+    const COL  = (CFG.COLLECTIONS && CFG.COLLECTIONS.PROGRESS) || '11502-progress';
+    const ROS  = (CFG.COLLECTIONS && CFG.COLLECTIONS.ROSTER) || 'roster';
+    const TERM = CFG.TERM || '11502';
+    let sid = '';
+    try { sid = sessionStorage.getItem('sid' + TERM) || ''; } catch (e) {}
+
+    let state = 'local', why = '';
+    const listeners = [];
+    function setState(s, r) {
+      state = s; why = r || '';
+      listeners.forEach(function (f) { try { f(s, why); } catch (e) {} });
+    }
+    const ready = (async () => {
+      if (!CFG.FIREBASE) { setState('local', '這一頁沒有 Firebase 設定'); return null; }
+      if (!sid)          { setState('local', '讀不到學號'); return null; }
+      try {
+        const app  = getApps().length ? getApp() : initializeApp(CFG.FIREBASE);
+        const auth = getAuth(app);
+        if (window.AUTH && window.AUTH.attachSession) {
+          await window.AUTH.attachSession(auth, signInAnonymously, onAuthStateChanged);
+        } else { setState('local', '沒有載入 shared/auth.js'); return null; }
+        if (!auth.currentUser) { setState('local', '還沒登入'); return null; }
+        setState('cloud', '');
+        return getFirestore(app);
+      } catch (e) {
+        setState('local', '連不上雲端：' + (e && e.message || e));
+        return null;
+      }
+    })();
+
+    /* ⚠️ 本機備份用 sessionStorage（不是 localStorage）：電腦教室同一台電腦下一節換人用，
+          localStorage 會把上一個人的作品卡留給下一個人看。 */
+    const localKey = 'lab' + TERM;
+    function localAll() { try { return JSON.parse(sessionStorage.getItem(localKey) || '{}'); } catch (e) { return {}; } }
+    function localPut(all) { try { sessionStorage.setItem(localKey, JSON.stringify(all)); } catch (e) {} }
+
+    window.LABSAVE = {
+      onState(fn) { listeners.push(fn); fn(state, why); },
+      /** { arduino:{u1…u5, work}, roster, ok } —— ok=false 時呼叫端要放行 */
+      async all() {
+        const mine = localAll();
+        const db = await ready;
+        if (!db) return { arduino: mine, roster: null, ok: false };
+        try {
+          const [ps, rs] = await Promise.all([getDoc(doc(db, COL, sid)), getDoc(doc(db, ROS, sid))]);
+          const cloud = ((ps.exists() && ps.data().modules) || {}).arduino || {};
+          const merged = {};
+          ['u1', 'u2', 'u3', 'u4', 'u5'].forEach(function (u) {
+            if (cloud[u] || mine[u]) merged[u] = Object.assign({}, mine[u] || {}, cloud[u] || {});
+          });
+          if (cloud.work || mine.work) merged.work = Object.assign({}, cloud.work || {}, mine.work || {});   // 本機比較新
+          return { arduino: merged, roster: rs.exists() ? rs.data() : null, ok: true };
+        } catch (e) {
+          setState('local', '讀取失敗：' + (e && e.code || e));
+          return { arduino: mine, roster: null, ok: false };
+        }
+      },
+      /** 記一節完成：part＝'done'。⚠️ 只寫這一格；沒有 stars、沒有 status —— 這張卡不計星。 */
+      async save(unit, part, info) {
+        const rec = Object.assign({ at: Date.now() }, info || {});
+        const all = localAll();
+        all[unit] = Object.assign({}, all[unit], { [part]: rec });
+        localPut(all);
+        const db = await ready;
+        if (!db) return;
+        try {
+          await setDoc(doc(db, COL, sid), { studentId: sid, modules: { arduino: { [unit]: { [part]: rec } } }, updatedAt: Date.now() }, { merge: true });
+          setState('cloud', '');
+          if (window.LABPROGRESS) window.LABPROGRESS.refresh();
+        } catch (e) { setState('local', '寫入被拒：' + (e && e.code || e)); }
+      },
+      /** 學生五節的決定（整份蓋過去：學生改主意是正常的）。陣列（元件）整個換掉，不會殘留刪掉的。 */
+      async saveWork(w) {
+        const all = localAll();
+        all.work = w;
+        localPut(all);
+        const db = await ready;
+        if (!db) return;
+        try {
+          await setDoc(doc(db, COL, sid), { studentId: sid, modules: { arduino: { work: w } }, updatedAt: Date.now() }, { merge: true });
+          setState('cloud', '');
+        } catch (e) { setState('local', '寫入被拒：' + (e && e.code || e)); }
+      }
+    };
+  </script>
 </head>
 <body class="text-slate-800">
 
@@ -173,6 +304,10 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                 <h2 class="text-3xl md:text-4xl font-bold text-slate-900 mb-4">專題五節課</h2>
                 <p class="text-slate-500 max-w-2xl mx-auto text-lg">從找問題到發表，一節一個決定。點擊任一單元開啟【互動學習包】！</p>
             </div>
+
+            <!-- ★ 專題成績與依序開放（老師 2026-11-30）：由 LABPROGRESS 畫，讀不到雲端就不顯示、不上鎖 -->
+            <div id="lab-progress" class="hidden max-w-3xl mx-auto mb-10"></div>
+            <div id="lab-lockmsg" class="hidden max-w-3xl mx-auto mb-6 bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 text-amber-900 font-bold text-center"></div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
 
@@ -354,11 +489,85 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
 
         /* =================================================================
            學生這五節做的決定
-           ⚠️ 只存在這一次開著的頁面裡：重整就沒了，作品卡請截圖或抄下來。
-              （之後要接 Firestore 的話是 modules.arduino，
-                但等內容定案再接 —— 現在改版還太頻繁。）
+           ★ 老師 2026-11-30：存進 11502-progress 的 modules.arduino.work（LAB.saveWork，停手 0.8 秒才寫一次）；
+             打開頁面時由 LAB.restore 填回來。每一節完成記 modules.arduino.uN.done（只記第一次）。
            ================================================================= */
         const work = { problem: '', sense: '', cond: '', act: '', parts: [], on: 40, note: '' };
+
+        /* ═══ 存檔＋每節完成（老師 2026-11-30）══════════════════════════
+           ★ saveWork：停手 0.8 秒才寫（打字時不必每個字寫一次）；內容沒變就不寫。關分頁前補寫一次。
+           ★ done(u)：這一節的任務第一次完成 ⇒ 記 { at, startAt, ms }（startAt＝打開這一節的時間）。
+              ⚠️ 只記第一次（和上學期一樣，老師要看第一次完成的時間）。 */
+        const LAB = (function () {
+            const T0 = {}, doneSet = {};
+            let lastSaved = '', timer = null;
+            function flush() {
+                clearTimeout(timer);
+                const j = JSON.stringify(work);
+                if (j === lastSaved) return;
+                lastSaved = j;
+                if (window.LABSAVE) window.LABSAVE.saveWork(JSON.parse(j));
+            }
+            function saveWork() { clearTimeout(timer); timer = setTimeout(flush, 800); }
+            function opened(u) { T0[u] = Date.now(); }
+            function done(u) {
+                if (doneSet[u]) return;
+                doneSet[u] = 1;
+                flush();
+                const t0 = T0[u] || Date.now();
+                if (window.LABSAVE) window.LABSAVE.save(u, 'done', { startAt: t0, ms: Date.now() - t0 });
+            }
+            function isDone(u) { return !!doneSet[u]; }
+            /** 雲端（或本機備份）的紀錄填回來。⚠️ 只填目前還空著的欄位 —— 讀取還沒回來前學生可能已經動手了。 */
+            function restore(ar) {
+                ar = ar || {};
+                ['u1', 'u2', 'u3', 'u4', 'u5'].forEach(function (u) { if (ar[u] && ar[u].done) doneSet[u] = 1; });
+                const w = ar.work || {};
+                ['problem', 'sense', 'cond', 'act', 'note'].forEach(function (k) {
+                    if (!work[k] && typeof w[k] === 'string') work[k] = w[k];
+                });
+                if (!work.parts.length && Array.isArray(w.parts)) work.parts = w.parts.filter(function (x) { return typeof x === 'string'; });
+                if (work.on === 40 && typeof w.on === 'number') work.on = w.on;
+                lastSaved = JSON.stringify(work);
+            }
+            window.addEventListener('pagehide', flush);
+            document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
+            return { saveWork: saveWork, flush: flush, opened: opened, done: done, isDone: isDone, restore: restore };
+        })();
+
+        /* ═══ 第五節「我為什麼這樣設計」的判定（老師 2026-11-30：「加標準＋三層提示」）══════
+           ★ 和上學期檢核 B 同一套引擎（shared/answer.js：本機關鍵字、不連網、每次一致）。
+           ★ 講到任何一個就過（寧可放過，不可錯殺）；另外**一律要 10 個字**（這一段是作品說明，不是一句話）。
+           ★ 照抄題目或範例（placeholder）連續 8 個字 ⇒ 不算。
+           ⚠️ 提示不可以含任何關鍵字（測試會擋）；答錯幾次才出現幾層，學生不能自己點開。 */
+        let p5Fails = 0;
+        const P5 = {
+            need: [
+                { name: '說出具體的數字', any: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '０', '１', '２', '３', '４', '５', '６', '７', '８', '９', '十', '百'] },
+                { name: '說出看到的結果', any: ['亮', '暗', '響', '叫', '動', '開', '關', '誤', '白天', '晚上', '太', '一直', '沒反應', '不會', '結果', '發現'] },
+                { name: '說出理由或改變', any: ['因為', '所以', '為了', '避免', '不然', '否則', '改', '調', '試', '原本', '後來', '換'] }
+            ],
+            label: ['先回想', '照句型填空', '想想方向'],
+            hints: [
+                '回想第四節拉那條線的過程：最早停在哪個位置？三種情況裡，哪一種讓你停下來想？',
+                '句型：「第一次我用＿＿，看到＿＿＿＿；接下來用＿＿，就＿＿＿＿。這樣做的目的是＿＿＿＿。」',
+                '評審最想知道：你做過哪些選擇、每個選擇背後在想什麼。把拉那條線時心裡想的寫下來，比文筆重要。'
+            ],
+            /** { ok, why } */
+            judge: function (text, example) {
+                const t = String(text || '').trim();
+                const n = t.replace(/[\s，。、？！?!.,;:「」『』（）()~～＿_\-—]/g, '').length;
+                if (!t) return { ok: false, why: '還沒寫。用自己的話寫幾句，寫不完整也沒關係。' };
+                const src = ['我為什麼這樣設計門檻為什麼設在這裡中間試過什麼', example || ''];
+                const r = (window.ANSWER && window.ANSWER.judge)
+                    ? window.ANSWER.judge(t, { need: P5.need, full: 1, min: 10, src: src })
+                    : { level: n >= 10 ? 'full' : 'none', why: '' };       // 引擎沒載到 ⇒ 放行（不要整頁壞掉）
+                /* ⚠️ answer.js 的回饋會叫人「按提示」—— 這裡沒有提示鈕（答錯才自動出現），那半句拿掉 */
+                if (r.level === 'none') return { ok: false, why: String(r.why || '這幾句還沒碰到重點。').replace(/，?(或|卡住的話)按「提示」。?/, '。').replace('。。', '。') };
+                if (n < 10) return { ok: false, why: '再多寫一點（至少 10 個字）。' };
+                return { ok: true, why: r.why || '' };
+            }
+        };
 
         /* 第一節要挑的問題。
            ★★ 其中兩個是**故意做不到的**。
@@ -439,7 +648,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                 initPlayground: function (container) {
                     container.innerHTML =
                         '<div class="w-full">' +
-                        '  <p class="text-sm text-slate-500 mb-3">點一張卡片，看看這個問題機器<b>做不做得到</b>：</p>' +
+                        '  <p class="q-box">點一張卡片，看看這個問題機器<b>做不做得到</b>：</p>' +
                         '  <div id="prob-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4"></div>' +
                         '  <div id="prob-say" class="text-sm leading-relaxed p-3 rounded-lg bg-slate-100 text-slate-500">' +
                         '    還沒選。⚠️ 提醒：這六個裡面有<b>兩個</b>是機器做不到的，看你找不找得出來。' +
@@ -451,6 +660,15 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                         return '<button data-p="' + p.id + '" class="text-left bg-white border-2 border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-700 hover:border-indigo-300 transition">' +
                                '<i data-lucide="' + p.icon + '" class="w-4 h-4 inline-block mr-1 text-indigo-400"></i>' + p.title + '</button>';
                     }).join('');
+                    /* ★ 回來時標出上次選的那一張（存檔之後才有「上次」） */
+                    PROBLEMS.forEach(function (p) {
+                        if (p.ok && p.title === work.problem) {
+                            const b = grid.querySelector('[data-p="' + p.id + '"]');
+                            if (b) b.classList.add('pick-on');
+                            say.className = 'text-sm leading-relaxed p-3 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200';
+                            say.innerHTML = '✅ 你選的題目：<b>' + esc(p.title) + '</b>（已經存起來了，想換可以再點一張）';
+                        }
+                    });
                     grid.querySelectorAll('[data-p]').forEach(function (btn) {
                         btn.onclick = function () {
                             const p = PROBLEMS.filter(function (x) { return x.id === btn.dataset.p; })[0];
@@ -460,6 +678,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                                 work.problem = p.title;
                                 if (!work.sense) work.sense = p.sense;
                                 if (!work.act) work.act = p.act;
+                                LAB.saveWork(); LAB.done('u1');
                                 say.className = 'text-sm leading-relaxed p-3 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200';
                                 say.innerHTML = '✅ <b>這個做得到。</b>' + p.why + '<br>已經記下來了，第二節會用到。';
                             } else {
@@ -517,11 +736,11 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                     container.innerHTML =
                         '<div class="w-full space-y-3">' +
                         '  <div id="p2-from" class="text-xs px-3 py-2 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200"></div>' +
-                        '  <div><label class="text-xs font-bold text-slate-500">① 機器要偵測什麼</label>' +
+                        '  <div><label class="q-box" for="f-sense">① 機器要偵測<b>什麼</b></label>' +
                         '    <input id="f-sense" class="w-full mt-1 px-3 py-2 rounded-lg border-2 border-slate-200 text-sm focus:border-sky-400 outline-none" placeholder="例如：走廊亮不亮"></div>' +
-                        '  <div><label class="text-xs font-bold text-slate-500">② 什麼情況下要動</label>' +
+                        '  <div><label class="q-box" for="f-cond">② <b>什麼情況下</b>要動</label>' +
                         '    <input id="f-cond" class="w-full mt-1 px-3 py-2 rounded-lg border-2 border-slate-200 text-sm focus:border-sky-400 outline-none" placeholder="例如：很暗而且有人"></div>' +
-                        '  <div><label class="text-xs font-bold text-slate-500">③ 那麼就做什麼</label>' +
+                        '  <div><label class="q-box" for="f-act">③ 那麼就<b>做什麼</b></label>' +
                         '    <input id="f-act" class="w-full mt-1 px-3 py-2 rounded-lg border-2 border-slate-200 text-sm focus:border-sky-400 outline-none" placeholder="例如：把燈打開"></div>' +
                         '  <div class="bg-slate-900 rounded-xl p-4 text-sm leading-loose" id="f-preview"></div>' +
                         '  <div id="f-say" class="text-sm p-2.5 rounded-lg bg-slate-100 text-slate-500"></div>' +
@@ -550,7 +769,9 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                         } else {
                             say.className = 'text-sm p-2.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200';
                             say.innerHTML = '✅ 這就是你的程式了。<br>⚠️ 再檢查一次第 ① 格：那個東西<b>變得成數字</b>嗎？變不成的話，第三節會挑不到元件。';
+                            LAB.done('u2');
                         }
+                        LAB.saveWork();
                     }
                     ['#f-sense', '#f-cond', '#f-act'].forEach(function (id) { $(id).addEventListener('input', draw); });
                     draw();
@@ -622,6 +843,8 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                     $('#p3-from').innerHTML = work.sense
                         ? '你要偵測的是：<b>' + esc(work.sense) + '</b>　→　下面哪一個感覺得到它？'
                         : '⚠️ 第二節還沒填「要偵測什麼」。先<b>回第二節</b>填一下，這裡才知道要挑什麼。';
+                    /* ★ 11-30：有題目時才套題目框；還沒填的提醒維持原本的黃色提示條 */
+                    if (work.sense) $('#p3-from').className = 'q-box';
 
                     function cardHTML(p, kind) {
                         return '<button data-part="' + p.id + '" data-kind="' + kind + '" class="text-left bg-white border-2 border-slate-200 rounded-xl px-3 py-2 hover:border-amber-300 transition">' +
@@ -650,6 +873,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                             say.innerHTML = '✅ 你的組合：<b>' + esc(picked.join('、')) + '</b><br>' +
                                 '★ 回頭確認一次：這個感測器<b>真的感覺得到</b>「' + esc(work.sense || '你要偵測的東西') + '」嗎？<br>' +
                                 '⚠️ 如果致動器要出力（推、拉、轉重的東西），先確認力氣夠不夠 —— 不夠的話改成「提醒人去做」。';
+                            LAB.done('u3');
                         }
                     }
                     container.querySelectorAll('[data-part]').forEach(function (btn) {
@@ -660,6 +884,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                             const i = work.parts.indexOf(p.name);
                             if (i >= 0) { work.parts.splice(i, 1); btn.classList.remove('pick-on'); }
                             else { work.parts.push(p.name); btn.classList.add('pick-on'); }
+                            LAB.saveWork();
                             refresh();
                         };
                     });
@@ -714,7 +939,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                 initPlayground: function (container) {
                     container.innerHTML =
                         '<div class="w-full space-y-4">' +
-                        '  <div class="text-xs px-3 py-2 rounded-lg bg-purple-50 text-purple-800 border border-purple-200 leading-relaxed">' +
+                        '  <div class="q-box">' +
                         '    ⚠️ <b>會動不算成功。</b>該動的時候動、<b>不該動的時候不動</b>，才叫做完成。</div>' +
                         '  <div class="flex justify-center gap-4">' +
                         '    <div class="bg-slate-100 p-3 rounded-lg border border-slate-200 text-center w-32">' +
@@ -785,10 +1010,14 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                         } else {
                             say.className = 'text-sm p-3 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 leading-relaxed';
                             say.innerHTML = '✅ 該動的時候動、不該動的時候不動 —— 這才叫做完成。<br>' +
-                                '你的門檻是 <b>' + on + '</b>，第五節的作品卡會帶著它。';
+                                '你的門檻是 <b>' + on + '</b>，第五節的作品卡會帶著它。<br>' +
+                                '★ 接下來把<b>原型</b>做出來（模擬器或實體都可以），動起來後<b>舉手請老師看</b>。';
+                            LAB.done('u4');
                         }
+                        LAB.saveWork();
                         lucide.createIcons();
                     }
+                    $('#on').value = work.on;          // ★ 回來時還原上次設的門檻
                     $('#v').addEventListener('input', refresh);
                     $('#on').addEventListener('input', refresh);
                     refresh();
@@ -873,25 +1102,49 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                         '    <div><span class="text-xs text-slate-400 block">我設的門檻</span>' +
                         '      <b class="text-slate-800">小於 ' + work.on + '</b></div>' +
                         '  </div>' +
-                        '  <div><label class="text-xs font-bold text-slate-500">我為什麼這樣設計（門檻為什麼設在這裡？中間試過什麼？）</label>' +
-                        '    <textarea id="note" rows="3" maxlength="300" class="w-full mt-1 px-3 py-2 rounded-lg border-2 border-slate-200 text-sm focus:border-indigo-400 outline-none" placeholder="例如：一開始設 60，結果白天也會亮，改成 30 才正常。"></textarea></div>' +
+                        '  <div><label class="q-box" for="note">我<b>為什麼這樣設計</b>（門檻為什麼設在這裡？中間<b>試過什麼</b>？）</label>' +
+                        '    <div class="text-xs text-slate-500 my-1.5 leading-relaxed">📏 過關標準：用自己的話寫出你做過的決定 —— ' +
+                        '說出<b>數字</b>（門檻設多少、改成多少）、<b>看到的結果</b>、或<b>理由</b>其中一樣就過，至少 10 個字。照抄題目或範例不算。</div>' +
+                        '    <div id="p5-hints"></div>' +
+                        '    <textarea id="note" rows="3" maxlength="300" class="w-full mt-1 px-3 py-2 rounded-lg border-2 border-slate-200 text-sm focus:border-indigo-400 outline-none" placeholder="例如：一開始設 60，結果白天也會亮，改成 30 才正常。"></textarea>' +
+                        '    <div class="flex items-center gap-2 mt-2"><button id="p5-go" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm px-5 py-2 rounded-lg">送出</button>' +
+                        '    <span class="text-xs text-slate-400">⚠️ 寫錯不會扣分，可以一直改。</span></div></div>' +
                         '  <div id="p5-say" class="text-sm p-3 rounded-lg bg-slate-100 text-slate-500 leading-relaxed"></div>' +
                         '</div>';
                     const t = container.querySelector('#note');
                     const say = container.querySelector('#p5-say');
                     t.value = work.note;
-                    function refresh() {
-                        work.note = t.value;
-                        if (work.note.trim().length < 10) {
-                            say.className = 'text-sm p-3 rounded-lg bg-slate-100 text-slate-500 leading-relaxed';
-                            say.innerHTML = '再寫幾個字（至少十個字）。<br>★ 這一段才是把你和「照著做的人」分開的地方 —— 過程中<b>改過什麼</b>最值得寫。';
-                        } else {
-                            say.className = 'text-sm p-3 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 leading-relaxed';
-                            say.innerHTML = '✅ 作品卡完成了。<br>★ 拿去找<b>兩個同學</b>看 —— 他們看得懂你要解決什麼問題嗎？<br>看不懂的話不是他們的問題，是說明還要再改。';
-                        }
+                    function hints() {
+                        container.querySelector('#p5-hints').innerHTML = P5.hints.map(function (h, i) {
+                            const open = p5Fails > i;
+                            return open
+                                ? '<div class="text-sm my-1.5 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900"><b>💡 提示 ' + (i + 1) + '：' + P5.label[i] + '</b><div class="mt-1">' + esc(h) + '</div></div>'
+                                : '<div class="text-xs my-1.5 p-2 rounded-lg bg-slate-100 border border-dashed border-slate-300 text-slate-500">🔒 提示 ' + (i + 1) + '：' + P5.label[i] + '（答錯 ' + (i + 1) + ' 次後出現）</div>';
+                        }).join('');
                     }
-                    t.addEventListener('input', refresh);
-                    refresh();
+                    function good() {
+                        say.className = 'text-sm p-3 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 leading-relaxed';
+                        say.innerHTML = '✅ 作品卡完成了（已經存起來）。<br>★ 拿去找<b>兩個同學</b>看 —— 他們看得懂你要解決什麼問題嗎？<br>' +
+                            '看不懂的話不是他們的問題，是說明還要再改。準備好就<b>舉手請老師聽你發表</b>。';
+                    }
+                    function submit() {
+                        work.note = t.value;
+                        LAB.saveWork();
+                        const r = P5.judge(t.value, t.placeholder);
+                        if (r.ok) { good(); LAB.done('u5'); return; }
+                        p5Fails++;
+                        hints();
+                        say.className = 'text-sm p-3 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 leading-relaxed';
+                        say.innerHTML = '⚠️ ' + esc(r.why) + (p5Fails >= 3 ? '<br>看「提示 3」的方向，再用自己的話寫一次。' : p5Fails >= 2 ? '<br>照「提示 2」的句型把空格填完試試看。' : '<br>看「提示 1」想一想。');
+                    }
+                    t.addEventListener('input', function () { work.note = t.value; LAB.saveWork(); });
+                    container.querySelector('#p5-go').addEventListener('click', submit);
+                    hints();
+                    if (LAB.isDone('u5') && P5.judge(t.value, t.placeholder).ok) good();
+                    else {
+                        say.className = 'text-sm p-3 rounded-lg bg-slate-100 text-slate-500 leading-relaxed';
+                        say.innerHTML = '寫好按「送出」。★ 這一段才是把你和「照著做的人」分開的地方 —— 過程中<b>改過什麼</b>最值得寫。';
+                    }
                 },
                 demoHTML: `
                     <div class="flex items-center gap-3 mb-6">
@@ -917,16 +1170,25 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                             不用講程式每一行 —— 講<b>你做的決定</b>。
                         </div>
                         <div class="bg-slate-100 rounded-xl border border-slate-300 p-4 text-xs text-slate-500 leading-relaxed">
-                            ⚠️ 這一頁<b>還沒接上傳功能</b>，作品卡也不會自動存（重新整理就沒了）。
-                            請<b>截圖</b>或抄到學習單上，再照老師說的方式繳交。
+                            ★ 作品卡<b>會自動存</b>（換電腦、下一節回來都還在）；畫面下方如果出現「存不進雲端」，請先截圖再告訴老師。<br>
+                            這一頁<b>沒有上傳影片的功能</b>：模擬器版的錄影照老師說的方式繳交。
                         </div>
                     </div>`
             }
         };
 
+        let currentUnit = 0;
         function openCourseDetail(unitId) {
             const data = courseData[unitId];
             if (!data) return;
+            /* ★ 依序開放（老師 2026-11-30：每節都要老師通關才開下一節） */
+            if (window.LABPROGRESS && !window.LABPROGRESS.canOpen(unitId)) {
+                window.LABPROGRESS.refuse(unitId);
+                return;
+            }
+            { const m = document.getElementById('lab-lockmsg'); if (m) m.classList.add('hidden'); }
+            currentUnit = unitId;
+            LAB.opened('u' + unitId);
             clearAnimations();
 
             document.getElementById('about').classList.add('hidden');
@@ -958,6 +1220,9 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
         }
 
         function closeCourseDetail() {
+            LAB.flush();
+            currentUnit = 0;
+            if (window.LABPROGRESS) window.LABPROGRESS.refresh();
             clearAnimations();
             document.getElementById('detail-view').classList.add('hidden');
             document.getElementById('about').classList.remove('hidden');
@@ -967,8 +1232,101 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
             scrollToCurriculum();
         }
 
+        /* ═══ 專題成績＋依序開放（老師 2026-11-30）══════════════════════
+           和上學期 11501/5016b.html 同一套畫法；規則在 LABSCORE.forTerm('11502')。
+           ⚠️ 讀不到雲端 ⇒ 全部放行、不顯示分數。 */
+        window.LABPROGRESS = (function () {
+            let st = null, restored = false;
+            const L = function () { return window.LABSCORE && window.LABSCORE.forTerm ? window.LABSCORE.forTerm('11502') : null; };
+            function cards() { return Array.prototype.slice.call(document.querySelectorAll('#curriculum .unit-card')); }
+            function paint() {
+                const box = document.getElementById('lab-progress'), LS = L();
+                if (!st || !box || !LS) return;
+                const S = st.score;
+                box.classList.remove('hidden');
+                box.innerHTML =
+                  '<div class="bg-white border-2 border-indigo-200 rounded-2xl p-5 shadow-sm">' +
+                    '<div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">' +
+                      '<div class="font-black text-slate-800 text-lg">🔧 專題成績 <span class="text-indigo-600 text-2xl">' + S.total + '</span> <span class="text-slate-400">／ 100 分</span></div>' +
+                      '<div class="text-sm font-bold text-slate-500">完成 ' + S.done + '／5 節</div>' +
+                    '</div>' +
+                    '<div class="h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-indigo-500" style="width:' + S.total + '%"></div></div>' +
+                    '<p class="text-xs text-slate-500 mt-2 leading-relaxed">第 1～3 節各 10 分；第 4 節 30 分（模擬測試 10＋老師驗收原型 20）；第 5 節 40 分（作品卡 10＋老師驗收發表 30）。' +
+                    '每一節做完<b>舉手請老師看</b>，老師按「通關」才會開下一節。你做的決定會<b>自動存</b>。這是專題自己的分數，<b>不算進星星</b>。</p>' +
+                  '</div>';
+                cards().forEach(function (el, i) {
+                    const no = i + 1, u = LS.LESSONS[i], p = S.parts[u];
+                    if (!p) return;
+                    const open = no <= st.upTo;
+                    el.classList.toggle('opacity-60', !open);
+                    el.classList.toggle('grayscale', !open);
+                    el.setAttribute('aria-disabled', open ? 'false' : 'true');
+                    let tag = el.querySelector('.lab-tag');
+                    if (!tag) { tag = document.createElement('div'); tag.className = 'lab-tag mt-3 text-sm font-black'; (el.querySelector(':scope > .h-full > div:last-child') || el).appendChild(tag); }   // ★ 第 5 節那張橫卡：放進文字那一欄（放在卡片外層會掉出卡片下緣）
+                    const bits = Object.keys(LS.POINTS[u]).map(function (k) { return (p[k] ? '✅' : '⬜') + ' ' + LS.partName(u, k); }).join('　');
+                    const wait = !p.verify && p.done;
+                    const waitTxt = u === 'u4' ? '原型動起來後舉手請老師看' : u === 'u5' ? '舉手請老師聽你發表' : '舉手請老師看你這一節的決定';
+                    tag.innerHTML = open
+                      ? '<span class="' + (p.pts === p.max ? 'text-emerald-600' : 'text-indigo-600') + '">' + p.pts + '／' + p.max + ' 分</span>' +
+                        '<span class="block text-xs font-bold text-slate-500 mt-1">' + bits + '</span>' +
+                        (wait ? '<span class="block text-xs font-bold text-amber-700 mt-1">⏳ 等老師通關：' + waitTxt +
+                                ' <button type="button" class="lab-recheck ml-1 px-2 py-0.5 rounded-lg border-2 border-amber-300 bg-white hover:bg-amber-50">🔄 重新檢查</button></span>' : '')
+                      : '<span class="text-slate-500">' + LS.lockText(no, st.arduino) + '</span>';
+                    const rb = tag.querySelector('.lab-recheck');
+                    if (rb) rb.addEventListener('click', function (e) { e.stopPropagation(); rb.textContent = '讀取中…'; refresh(); });
+                });
+            }
+            async function refresh() {
+                const LS = L();
+                if (!LS || !window.LABSAVE || !window.LABSAVE.all) return;
+                const r = await window.LABSAVE.all();
+                /* ★ 第一次讀到 ⇒ 把上次的決定填回來；這一節正開著的話重畫一次（讀取比學生點進來慢的時候） */
+                if (!restored) {
+                    restored = true;
+                    LAB.restore(r.arduino);
+                    if (currentUnit && courseData[currentUnit]) {
+                        courseData[currentUnit].initPlayground(document.getElementById('interactive-playground'));
+                        lucide.createIcons();
+                    }
+                }
+                if (!r.ok) { st = null; return; }               // 讀不到 ⇒ 不鎖、不顯示
+                const info = LS.fromRoster(r.roster);
+                const openAll = !!(window.GRADING && window.GRADING.openAll && window.GRADING.openAll(window.CONFIG || {}));
+                st = { arduino: r.arduino, info: info, upTo: LS.openUpTo(r.arduino, info, openAll), score: LS.score(r.arduino, info) };
+                paint();
+            }
+            function canOpen(no) { return !st || Number(no) <= st.upTo; }
+            function refuse(no) {
+                const m = document.getElementById('lab-lockmsg'), LS = L();
+                if (!m || !LS) return;
+                m.textContent = LS.lockText(Number(no), st && st.arduino) + '。卡住的話請找老師。';
+                m.classList.remove('hidden');
+                if (m.scrollIntoView) m.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            function watchSave() {
+                if (!window.LABSAVE || !window.LABSAVE.onState) return;
+                window.LABSAVE.onState(function (s, why) {
+                    const w = document.getElementById('lab-savewarn');
+                    if (!w) return;
+                    if (s === 'cloud' || !why) { w.classList.add('hidden'); return; }   // 還在連線（why 空白）不算失敗
+                    w.textContent = '⚠️ 目前存不進雲端（' + (why || '原因不明') + '）—— 你做的決定只留在這個分頁，關掉就沒了。請先截圖，再告訴老師。';
+                    w.classList.remove('hidden');
+                });
+            }
+            /* ⚠️ LABSAVE 在 <head> 的 module 裡 —— module 會延後到整頁解析完才跑，比這一段晚 ⇒ 等 DOMContentLoaded */
+            function start() { watchSave(); refresh(); }
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+            else start();
+            document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && st) refresh(); });
+            return { refresh: refresh, canOpen: canOpen, refuse: refuse, state: function () { return st; } };
+        })();
+
         lucide.createIcons();
     </script>
+
+<!-- ★ 存不進雲端時一直顯示（老師 11-30：作品要存得住；存不住就要講，不可以安靜） -->
+<div id="lab-savewarn" class="hidden" role="status"
+     style="position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:99998;max-width:92vw;background:#fff7ed;border:2px solid #fb923c;color:#9a3412;font-weight:800;font-size:14px;padding:10px 14px;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.15)"></div>
 
 <!-- 返回基地按鈕（自動加入） -->
 <a id="back-to-hub" href="hub.html" title="返回闖關基地"

@@ -2491,7 +2491,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                     if (!tag) {
                         tag = document.createElement('div');
                         tag.className = 'lab-tag mt-3 text-sm font-black';
-                        el.appendChild(tag);
+                        (el.querySelector(':scope > .h-full > div:last-child') || el).appendChild(tag);   // ★ 第 5 節那張橫卡：放進文字那一欄（放在卡片外層會掉出卡片下緣）
                     }
                     const bits = Object.keys(L.POINTS[u]).map(function (k) {
                         return (p[k] ? '✅' : '⬜') + ' ' + L.partName(u, k);

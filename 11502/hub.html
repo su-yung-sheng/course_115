@@ -40,6 +40,7 @@
   <script src="../shared/schedule.js"></script>
   <!-- 闖關路線：依進度解鎖（老師 2026-11-18）。路線內容在 config.js 的 ROUTE -->
   <script src="../shared/route.js"></script>
+  <script src="../shared/labscore.js"></script>   <!-- 5016B Arduino 智慧專題的百分制成績（老師 2026-11-30；不算星） -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged,
@@ -422,6 +423,14 @@
     }
 
     function cardData(m, mods){
+      /* ★ 5016B Arduino 智慧專題（老師 2026-11-30）：另一個成績、百分制，不算星 ⇒ 這張卡顯示「幾分／100」。
+           ⚠️ 不回傳 stars —— 這張卡 maxStars 是 0。老師的通關在名冊（state.roster.arduino_11502_json）。 */
+      if(m.id==='arduino' && typeof LABSCORE!=='undefined' && LABSCORE.forTerm){
+        const L2 = LABSCORE.forTerm('11502');
+        const ar = (mods && mods.arduino) || {};
+        const info = (typeof state!=='undefined' && state && state.roster) ? L2.fromRoster(state.roster) : null;
+        return { status: L2.status(ar, info), labScore: L2.score(ar, info), stars: 0, levelSum: 0 };
+      }
       if(!m.combines){
         const d = mods[m.id] || { status:'todo' };
         let stars = Number(d.stars)||0;
@@ -648,7 +657,9 @@
         const st = STATUS[d.status] || STATUS['todo'];
         const isNext = nextModule && m.id === nextModule.id;
         const showStars = (d.stars||0) > 0;
-        const starsHtml = showStars
+        const starsHtml = d.labScore
+          ? `<div class="text-indigo-700 ${roomy?'text-base':'text-sm'} font-black mt-1">🔧 專題 ${d.labScore.total}／100 分<span class="font-bold opacity-70">　完成 ${d.labScore.done}／5 節</span></div>`
+          : showStars
           ? ((m.maxStars||3) > 3
               ? `<div class="text-amber-500 ${roomy?'text-base':'text-sm'} font-black mt-1">⭐ ${d.stars} 星</div>`
               : `<div class="text-amber-500 ${roomy?'text-xl':'text-lg'} tracking-widest mt-1">${starStr(d.stars)}</div>`)

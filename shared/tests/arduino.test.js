@@ -41,6 +41,10 @@ function open() {
       w.lucide = { createIcons: function () {} };
       w.tailwind = {};
       w.scrollTo = function () {};
+      /* ★ 11-30 起頁面用到判定引擎與成績規則（外部檔，jsdom 不會去載）⇒ 自己塞進去。
+         ⚠️ 不塞 LABSAVE：沒有存檔時頁面要照常能用（讀不到雲端 ⇒ 全部放行）。 */
+      ['shared/ai-guide.js', 'shared/answer.js', 'shared/labscore.js'].forEach(f =>
+        new Function('window', fs.readFileSync(path.join(ROOT, f), 'utf8'))(w));
     }
   });
   const D = dom.window.document, W = dom.window;
@@ -300,10 +304,18 @@ section('★★ 第五節：作品卡把前四節串起來');
   const t = pg().querySelector('#note');
   ok(!t.value, '設計說明一開始是空的');
   const say = () => pg().querySelector('#p5-say').textContent;
-  t.value = '設 60'; ev(t);
-  ok(/再寫幾個字/.test(say()), '★ 太短不算完成');
-  t.value = '一開始設 60 白天也會亮，改成 30 才正常'; ev(t);
-  ok(/完成/.test(say()), '寫夠了 → 完成');
+  const send = v => { t.value = v; ev(t); pg().querySelector('#p5-go').click(); };
+  /* ★ 11-30：「加標準＋三層提示」—— 按「送出」才判；答錯幾次出現幾層提示 */
+  ok(/過關標準/.test(pg().textContent) && pg().querySelectorAll('#p5-hints div').length >= 3 && !/💡 提示/.test(pg().querySelector('#p5-hints').textContent),
+     '★ 寫出過關標準；三層提示一開始都鎖著');
+  send('設 60');
+  ok(/至少 10 個字|再多寫一點/.test(say()) && !/作品卡完成/.test(say()), '★ 太短不算完成');
+  ok(/💡 提示 1/.test(pg().textContent) && !/💡 提示 2/.test(pg().textContent), '   答錯 1 次 ⇒ 出現提示 1');
+  send(pg().querySelector('#note').placeholder);
+  ok(!/作品卡完成/.test(say()) && /自己的話/.test(say()), '★★ 照抄範例 ⇒ 不算');
+  ok(/💡 提示 2/.test(pg().textContent) && !/💡 提示 3/.test(pg().textContent), '   答錯 2 次 ⇒ 提示 2（句型）也出現');
+  send('我先用 70，下午就一直亮，後來調到 35 只有晚上會亮');
+  ok(/完成/.test(say()), '自己寫的、講到數字和結果 → 完成');
   ok(/同學/.test(say()), '★ 完成之後要他去找同學看 —— 作品要有人看得懂才算做完');
 }
 
@@ -326,7 +338,7 @@ section('★ 兩種交法都寫出來了');
   const t = $('#detail-demo-container').textContent;
   ok(/模擬器版/.test(t) && /實體版/.test(t), '★★ 模擬器版（全班都交得出來）＋ 實體版（有器材的組）');
   ok(/沒有實體零件不代表沒做出東西/.test(t), '★ 講明模擬器版不是次一等的');
-  ok(/還沒接上傳/.test(t), '⚠️ 老實講「這一頁還沒接上傳」—— 不要讓學生按一顆假的按鈕');
+  ok(/會自動存/.test(t) && /沒有上傳影片的功能/.test(t), '⚠️ 老實講：作品卡會自動存，但這一頁沒有上傳影片（不要讓學生按一顆假的按鈕）');
   ok(/截圖/.test(t), '   並告訴他先截圖');
 }
 

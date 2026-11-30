@@ -10,7 +10,8 @@
      ⇒ 原本是教師端裡的浮動視窗（labModal），搬成獨立頁，和「繳交審核與加分」（review.html）同一套：
         · 用 ?term= 決定學期；教師端用同一個分頁開（sessionStorage 的登入才帶得過來）
         · 平板可以直接開這個網址；班級、關卡、畫面記在網址上，重新整理還是同一班同一關
-     規則全部在 labscore.js；這一頁只負責讀、畫、寫名冊的 arduino_json。 -->
+     規則全部在 labscore.js；這一頁只負責讀、畫、寫名冊的 arduino_json（上學期）／arduino_11502_json（下學期）。
+     ★ 2026-11-30：下學期 Arduino 智慧專題也用這一頁（?term=11502）—— 配分、名稱、名冊欄位都跟著 LABSCORE.forTerm(學期) 走。 -->
 <script src="semester.js"></script>
 <script>
 (function () {
@@ -33,12 +34,21 @@
 <main class="max-w-6xl mx-auto px-4 py-6">
   <header class="mb-4">
     <a href="#" id="back-teacher" class="text-sm font-bold text-slate-400 hover:text-slate-700">← 回教師端</a>
-    <h1 class="text-2xl sm:text-3xl font-black mt-2">🔧 5016B 智慧家居機電專題　通關確認</h1>
+    <h1 id="lab-title" class="text-2xl sm:text-3xl font-black mt-2">🔧 5016B 智慧家居機電專題　通關確認</h1>
   </header>
   <div id="app"></div>
 </main>
 <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl shadow-lg text-sm font-bold text-white"></div>
 
+<script>
+/* 標題跟著學期（下學期是 Arduino 智慧專題） */
+(function () {
+  var L = window.LABSCORE && window.LABSCORE.forTerm ? window.LABSCORE.forTerm(window.__TERM) : null;
+  if (!L || !L.NAME) return;
+  var h = document.getElementById('lab-title'); if (h) h.textContent = '🔧 ' + L.NAME + '　通關確認';
+  document.title = L.NAME + ' 通關確認 · 資訊科技課程';
+})();
+</script>
 <script>
 /* ══ 5016B 通關確認（不碰 Firebase；資料進出走 start() 給的 adapter，測試可以換成假的）══════
    adapter：
@@ -50,7 +60,7 @@
    ⚠️ 學生寫的文字一律逸出再顯示。 */
 window.LABPASS = (function () {
   'use strict';
-  var L = window.LABSCORE, A = null, $ = function (id) { return document.getElementById(id); };
+  var L = window.LABSCORE.forTerm ? window.LABSCORE.forTerm(window.__TERM) : window.LABSCORE, A = null, $ = function (id) { return document.getElementById(id); };
   var S = { classes: null, cls: '', lesson: 'u1', view: 'grid', rows: [], busy: '', msg: '' };
   function esc(t) {
     return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
@@ -116,15 +126,16 @@ window.LABPASS = (function () {
     S.busy = ''; writeUrl(); render();
   }
 
-  /* ── 寫：名冊的 arduino_json（先讀最新的再改，merge 寫回；名冊其他欄位一個都不碰）── */
+  /* ── 寫：名冊的 L.FIELD（上學期 arduino_json／下學期 arduino_11502_json；先讀最新的再改，merge 寫回；名冊其他欄位一個都不碰）── */
   async function save(row, mutate) {
-    var cur = {};
-    try { cur = JSON.parse(((await A.rosterGet(row.id)) || {}).arduino_json || '{}') || {}; } catch (e) { cur = {}; }
+    var cur = {}, F = L.FIELD || 'arduino_json';
+    try { cur = JSON.parse(((await A.rosterGet(row.id)) || {})[F] || '{}') || {}; } catch (e) { cur = {}; }
     if (!cur.ok || typeof cur.ok !== 'object') cur.ok = {};
     mutate(cur);
     var raw = JSON.stringify(cur);
-    await A.rosterMerge(row.id, { arduino_json: raw });
-    row.r = Object.assign({}, row.r, { arduino_json: raw });
+    var patch = {}; patch[F] = raw;
+    await A.rosterMerge(row.id, patch);
+    row.r = Object.assign({}, row.r, patch);
     row.info = L.fromRoster(row.r);
   }
   /** 點頭貼：淺綠 → 藍（通關＝加分＋開下一節）；藍 → 先問再取消；灰 → 不能點 */
@@ -132,7 +143,7 @@ window.LABPASS = (function () {
     var row = S.rows[idx], u = S.lesson, no = L.LESSONS.indexOf(u) + 1;
     if (!row || row.busy) return;
     var st = stateOf(row, u), who = row.r.name || row.id;
-    if (st === 'gray') { toast(who + '　還沒完成第 ' + no + ' 節的暖身＋動手檢核，不能通關', true); return; }
+    if (st === 'gray') { toast(who + '　還沒完成第 ' + no + ' 節的' + L.DONE_TXT + '，不能通關', true); return; }
     if (st === 'blue' && !confirm('取消 ' + who + ' 第 ' + no + ' 節的通關？（實作驗收的分數會一起拿掉，下一節也會鎖回去）')) return;
     var on = st !== 'blue';
     row.busy = true; render();
@@ -142,7 +153,7 @@ window.LABPASS = (function () {
         if (on) { cur.ok[u] = { at: Date.now(), by: 'teacher' }; delete cur.rej[u]; }   // 通關 ⇒ 之前的退件一併清掉
         else delete cur.ok[u];
       });
-      toast(who + (on ? '　第 ' + no + ' 節通關 ✔（+' + L.POINTS[u].verify + ' 分）' : '　已取消第 ' + no + ' 節通關'));
+      toast(who + (on ? '　第 ' + no + ' 節通關 ✔（' + (L.POINTS[u].verify ? '+' + L.POINTS[u].verify + ' 分' : '開放下一節') + '）' : '　已取消第 ' + no + ' 節通關'));
     } catch (e) { toast('沒有寫進去（請確認用教師帳號登入）：' + (e && e.message || e), true); }
     row.busy = false; render();
   }
@@ -165,7 +176,7 @@ window.LABPASS = (function () {
     });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' }));
-    a.download = '5016B專題成績_' + S.cls + '班.csv';
+    a.download = '5016B專題成績_' + (L.TERM || '') + '_' + S.cls + '班.csv';
     a.click();
     URL.revokeObjectURL(a.href);
   }
@@ -199,7 +210,7 @@ window.LABPASS = (function () {
   function grid() {
     var u = S.lesson, no = L.LESSONS.indexOf(u) + 1, n = { gray: 0, green: 0, blue: 0 };
     var look = {
-      gray:  { card: 'bg-slate-50 border-slate-200 cursor-not-allowed', face: 'bg-slate-200 text-slate-400', name: 'text-slate-400', tip: '還沒完成暖身＋動手檢核' },
+      gray:  { card: 'bg-slate-50 border-slate-200 cursor-not-allowed', face: 'bg-slate-200 text-slate-400', name: 'text-slate-400', tip: '還沒完成' + L.DONE_TXT },
       green: { card: 'bg-emerald-50 border-emerald-300 hover:border-emerald-500 hover:shadow cursor-pointer', face: 'bg-emerald-200 text-emerald-700', name: 'text-emerald-800', tip: '完成了，檢查過程式和裝置後點一下通關' },
       blue:  { card: 'bg-blue-500 border-blue-600 hover:bg-blue-600 cursor-pointer', face: 'bg-white/25 text-white', name: 'text-white', tip: '已通關（點一下可以取消）' }
     };
@@ -217,10 +228,11 @@ window.LABPASS = (function () {
         '<div class="text-[10px] font-mono leading-none ' + (st === 'blue' ? 'text-blue-100' : 'text-slate-400') + '">' + esc(row.r.no) + '</div></div>';
     }).join('');
     return '<p class="text-xs text-slate-500 bg-white/70 border border-slate-200 rounded-lg p-3 mb-3 leading-relaxed">' +
-        '<span class="inline-block w-3 h-3 rounded bg-slate-200 border border-slate-300 align-middle"></span> 灰＝還沒完成暖身＋動手檢核　' +
+        '<span class="inline-block w-3 h-3 rounded bg-slate-200 border border-slate-300 align-middle"></span> 灰＝還沒完成' + esc(L.DONE_TXT) + '　' +
         '<span class="inline-block w-3 h-3 rounded bg-emerald-200 border border-emerald-400 align-middle"></span> 淺綠＝完成了、等你檢查　' +
-        '<span class="inline-block w-3 h-3 rounded bg-blue-500 border border-blue-600 align-middle"></span> 藍＝通關（加實作驗收分數、開下一節）<br>' +
-        '現場檢查過學生的程式和裝置後，<b>點淺綠的頭貼就變藍色</b>；點藍色可以取消。學生按卡片上的「🔄 重新檢查」或重新整理就會開下一節。</p>' +
+        '<span class="inline-block w-3 h-3 rounded bg-blue-500 border border-blue-600 align-middle"></span> 藍＝通關（' + (L.POINTS[u].verify ? '加 ' + L.POINTS[u].verify + ' 分、' : '') + '開下一節）<br>' +
+        (L.TERM === '11502' ? (u === 'u4' ? '看過學生的原型（模擬器或實體都可以）動起來後，' : u === 'u5' ? '聽完學生的發表後，' : '看過學生這一節的決定（「📋 成績表」點姓名就看得到）後，') : '現場檢查過學生的程式和裝置後，') +
+        '<b>點淺綠的頭貼就變藍色</b>；點藍色可以取消。學生按卡片上的「🔄 重新檢查」或重新整理就會開下一節。</p>' +
       '<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mb-3 text-sm">' +
         '<b class="text-slate-800">' + esc(S.cls) + ' 班　第 ' + no + ' 節　' + esc(L.TITLES[u]) + '</b>' +
         '<span class="text-slate-500">⬜ 未完成 <b>' + n.gray + '</b></span>' +
@@ -229,11 +241,11 @@ window.LABPASS = (function () {
       '<div id="labGrid" class="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-2">' + cards + '</div>';
   }
   /* ⏱️ 完成時間／用了多久（老師 11-25）：每一節一行時間、一行用時；太快或沒有計時的標紅 ⚠️ */
-  var SHORT = { warm: '暖', sim: '模', checks: '檢' }, SHORT5 = { warm: '設計單', checks: '成果卡' };
+  var SHORT = L.SHORT || { warm: '暖', sim: '模', checks: '檢' }, SHORT5 = L.SHORT5 || { warm: '設計單', checks: '成果卡' };
   function two(n) { return ('0' + n).slice(-2); }
   function when(t) { var d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + two(d.getHours()) + ':' + two(d.getMinutes()); }
   function timeCell(u, rec) {
-    var parts = u === 'u5' ? ['warm', 'checks'] : ['warm', 'sim', 'checks'], last = 0, bits = [];
+    var parts = (L.TIME_PARTS && L.TIME_PARTS[u]) || (u === 'u5' ? ['warm', 'checks'] : ['warm', 'sim', 'checks']), last = 0, bits = [];
     parts.forEach(function (k) {
       var t = L.timeOf(rec, k);
       if (!t) return;
@@ -248,6 +260,8 @@ window.LABPASS = (function () {
   }
   function detail(row) {
     var out = [];
+    /* ★ 下學期：學生五節的決定都在 modules.arduino.work（11502/5016b.html 存的） */
+    if (L.TERM === '11502') return detail2(row);
     ['u1', 'u2', 'u3', 'u4'].forEach(function (u, i) {
       var say = (row.ar[u] || {}).say;
       if (say && say.text) out.push('<div class="mb-2"><b>第 ' + (i + 1) + ' 節　用自己的話說：</b>' + esc(say.text) + '</div>');
@@ -261,13 +275,29 @@ window.LABPASS = (function () {
     }
     return out.length ? out.join('') : '<span class="text-slate-400">還沒有寫任何東西。</span>';
   }
+  /** 下學期的「學生寫的內容」：五節的決定（題目、三步、元件、門檻、設計說明） */
+  function detail2(row) {
+    var w = (row.ar && row.ar.work) || {}, rows = [];
+    function line(label, v) { if (v != null && String(v).trim()) rows.push('<div class="mb-1"><b>' + label + '：</b>' + esc(v) + '</div>'); }
+    line('第 1 節　題目', w.problem);
+    if (w.sense || w.cond || w.act) line('第 2 節　拆解', '偵測「' + (w.sense || '—') + '」，' + (w.cond || '—') + ' 時 → ' + (w.act || '—'));
+    line('第 3 節　元件', (w.parts || []).join('、'));
+    if (row.ar.u4 && row.ar.u4.done) line('第 4 節　門檻', '小於 ' + w.on);
+    line('第 5 節　我為什麼這樣設計', w.note);
+    return rows.length ? rows.join('') : '<span class="text-slate-400">還沒有寫任何東西。</span>';
+  }
   function table() {
     var head = ['座號', '姓名', '第 1 節', '第 2 節', '第 3 節', '第 4 節', '第 5 節', '可進到', '總分'], sum = [0, 0, 0, 0, 0];
-    var h = '<p class="text-xs text-slate-500 bg-white/70 border border-slate-200 rounded-lg p-3 mb-3 leading-relaxed">' +
+    var h = L.TERM === '11502'
+      ? '<p class="text-xs text-slate-500 bg-white/70 border border-slate-200 rounded-lg p-3 mb-3 leading-relaxed">' +
+        '滿分 100：第 1～3 節各 10 分（<b>學生完成</b>；老師通關不加分，但要通關才開下一節）；第 4 節 30 分（<b>模擬測試 10＋驗收原型 20</b>）；第 5 節 40 分（<b>作品卡 10＋驗收發表 30</b>）。不算進星星。<br>' +
+        '<b>通關只在「🎯 通關確認」按</b>，這張表只顯示。學生卡住（或斷網沒記到）時用「放行到」—— <b>只開門、不給分</b>。點姓名看學生五節的決定。<br>' +
+        '🕒 完成時間；「用時」＝打開那一節到完成用了多久（分:秒）。</p>'
+      : '<p class="text-xs text-slate-500 bg-white/70 border border-slate-200 rounded-lg p-3 mb-3 leading-relaxed">' +
       '滿分 100：第 1～4 節各 15 分（<b>暖身 3＋動手檢核 6＋通關 6</b>）；第 5 節 40 分（<b>設計單 10＋成果卡 15＋通關 15</b>）。不算進星星。<br>' +
       '<b>通關只在「🎯 通關確認」按</b>，這張表只顯示。前一節通關才開下一節；學生卡住（或斷網沒記到）時用「放行到」—— <b>只開門、不給分</b>。點姓名看學生寫的內容。<br>' +
-      '🕒 完成時間；「暖／模／檢」＝暖身、模擬任務、動手檢核各用了多久（分:秒）。<span class="text-rose-600 font-bold">⚠️</span> ＝快得不太合理（暖身 20 秒、模擬 15 秒、檢核 45 秒以內）或沒有計時紀錄 —— 只是提示，通關前多看一眼就好；≈ 是舊紀錄估的。</p>' +
-      '<div id="labTable" class="overflow-x-auto bg-white rounded-xl border border-slate-200"><table class="min-w-full text-sm"><thead><tr class="bg-slate-100 text-slate-700">' +
+      '🕒 完成時間；「暖／模／檢」＝暖身、模擬任務、動手檢核各用了多久（分:秒）。<span class="text-rose-600 font-bold">⚠️</span> ＝快得不太合理（暖身 20 秒、模擬 15 秒、檢核 45 秒以內）或沒有計時紀錄 —— 只是提示，通關前多看一眼就好；≈ 是舊紀錄估的。</p>';
+    h += '<div id="labTable" class="overflow-x-auto bg-white rounded-xl border border-slate-200"><table class="min-w-full text-sm"><thead><tr class="bg-slate-100 text-slate-700">' +
       head.map(function (x) { return '<th class="px-2 py-2 text-left font-black whitespace-nowrap">' + x + '</th>'; }).join('') + '</tr></thead><tbody>';
     S.rows.forEach(function (row, idx) {
       var sc = L.score(row.ar, row.info), up = L.openUpTo(row.ar, row.info, false);
