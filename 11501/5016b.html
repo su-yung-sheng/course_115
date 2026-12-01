@@ -140,6 +140,14 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
 @media (prefers-reduced-motion: reduce){
   :is(#warm-box, #lab-checks) :is(.ul-ask, .mp-q, .pt-q, .rg-q, .dl-ask, .pj-ask) b{ animation:none; background-size:100% 100%; }
 }
+/* ★ 老師 2026-12-01：「某些題目內的數字還是不太明顯，例如第一課的 "50" 公分 "6" 毫秒」
+   ⇒ 題目、已知條件、模擬任務裡的數字（連同單位）一律放大、加粗、換成深橘色、底下畫螢光筆。
+     標記由頁面最下面的 Q_NUM 自動加上（各模組不必改）；這裡只管長相。 */
+.q-num{
+  font-weight:900; font-size:1.45em; line-height:1; color:#c2410c; white-space:nowrap; padding:0 3px; border-radius:4px;
+  background-image:linear-gradient(transparent 55%, rgba(250,204,21,.7) 55%);
+  font-variant-numeric:tabular-nums;
+}
 </style>
   <!-- 身分守門：未從闖關基地登入者導回入口 -->
   <!-- ⚠️ config.js 要排在 semester／guard **之前** ——
@@ -2559,6 +2567,74 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
             scrollToCurriculum();
         }
         
+        /* ═══ 題目裡的數字放大（老師 2026-12-01）══════════════════════
+           ★ 掃「題目框、已知條件、模擬任務」裡的文字，把數字（連同單位）包成 <span class="q-num">。
+           ⚠️ 不碰選項按鈕、輸入框、程式碼、SVG、作答回饋 —— 那些不是「題目給的數字」。
+           ⚠️ 「第 1 輪」「任務 2」這種編號不算（是順序，不是要用的數字）；「第 3 顆」算（那是目標）。
+           ★ 各模組每次都整塊重畫，所以用 MutationObserver 跟著畫面變；重畫後的下一個畫格才處理（不會連鎖觸發）。 */
+        const Q_NUM = (function () {
+            const SCOPE = '.ul-ask, .ul-card, .mp-q, .mp-note, .mp-goal, .pt-q, .rg-q, .dl-ask, .dl-note, .pj-ask, .pj-hint, [data-task] .flex-1';
+            /* 小字說明（讀法、提示）只標**粗體**裡的數字 —— 全部都標的話整段都是橘色，反而看不出哪個是題目要的 */
+            const NOTE = '.dl-note, .mp-note, .pj-hint';
+            /* 程式那一行（等寬字）不標：那是照抄的程式，不是題目給的條件 */
+            const SKIP = 'button, input, textarea, select, svg, code, pre, [style*="monospace"], .q-num, .dl-opt, .ul-opt, .mp-opt, .pt-opt, .rg-opt';
+            const RE = /([−\-+]?\d+(?:\.\d+)?)(\s*(?:公分|毫秒|秒|度|%|％))?/g;
+            function isOrdinal(text, i, end) {
+                const before = text.slice(Math.max(0, i - 3), i), after = text.slice(end, end + 3);
+                if (/任務\s*$/.test(before)) return true;
+                return /第\s*$/.test(before) && /^\s*(輪|節|回合|步|關|題|次)/.test(after);
+            }
+            function wrapText(node) {
+                const t = node.nodeValue;
+                if (!/\d/.test(t)) return;
+                RE.lastIndex = 0;
+                let m, last = 0, frag = null;
+                while ((m = RE.exec(t))) {
+                    const i = m.index, end = i + m[0].length;
+                    const prev = t[i - 1] || '';
+                    if (/[A-Za-z_.]/.test(prev)) continue;            // A7、v1.2 這種不算
+                    if (isOrdinal(t, i, end)) continue;
+                    frag = frag || document.createDocumentFragment();
+                    frag.appendChild(document.createTextNode(t.slice(last, i)));
+                    const sp = document.createElement('span');
+                    sp.className = 'q-num';
+                    sp.textContent = m[0];
+                    frag.appendChild(sp);
+                    last = end;
+                }
+                if (!frag) return;
+                frag.appendChild(document.createTextNode(t.slice(last)));
+                node.parentNode.replaceChild(frag, node);
+            }
+            function run(root) {
+                (root || document).querySelectorAll(SCOPE).forEach(function (box) {
+                    const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, {
+                        acceptNode: function (n) {
+                            const pe = n.parentElement;
+                            if (!pe || pe.closest(SKIP)) return NodeFilter.FILTER_REJECT;
+                            const note = pe.closest(NOTE);
+                            if (note && box.contains(note) && !pe.closest('b, strong')) return NodeFilter.FILTER_REJECT;
+                            return NodeFilter.FILTER_ACCEPT;
+                        }
+                    });
+                    const list = [];
+                    while (w.nextNode()) list.push(w.currentNode);
+                    list.forEach(wrapText);
+                });
+            }
+            let queued = false;
+            function later() {
+                if (queued) return;
+                queued = true;
+                (window.requestAnimationFrame || setTimeout)(function () { queued = false; ['warm-box', 'lab-checks', 'sim-tasks'].forEach(function (id) { const el = document.getElementById(id); if (el) run(el); }); });
+            }
+            ['warm-box', 'lab-checks', 'sim-tasks'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el && window.MutationObserver) new MutationObserver(later).observe(el, { childList: true, subtree: true });
+            });
+            return { run: run };
+        })();
+
         // Initial icon load
         lucide.createIcons();
     </script>

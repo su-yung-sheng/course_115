@@ -28,6 +28,35 @@ ok(/prefers-reduced-motion: reduce[\s\S]*animation:none; background-size:100% 10
 ['shared/labkit.js', 'shared/doorlab.js', 'shared/ultralab.js'].forEach(f =>
   ok(read(f).indexOf('❓ 題目') < 0, '   共用模組沒有被改（' + f + '）—— 只影響 11501 這一頁'));
 
+/* ── 題目裡的數字放大（老師 12-01：「第一課的 "50" 公分 "6" 毫秒 還是不太明顯」）── */
+ok(/\.q-num\{[\s\S]*font-size:1\.45em[\s\S]*color:#c2410c/.test(H), '★ 數字的樣式：放大、加粗、深橘色、螢光筆');
+const qs = H.indexOf('const Q_NUM = (function'), qe = H.indexOf('})();', qs) + 5;
+ok(qs > 0 && /\['warm-box', 'lab-checks', 'sim-tasks'\]/.test(H.slice(qs, qe)) && /MutationObserver/.test(H.slice(qs, qe)), '   暖身、檢核、模擬任務重畫後自動標數字');
+let JSDOM; try { JSDOM = require('jsdom').JSDOM; } catch (e) {}
+if (JSDOM) {
+  const dom = new JSDOM('<!doctype html><body><div id="warm-box">' +
+    '<div class="ul-card">聲音<b>去了又回來</b>，這一趟一共走了 <b>50</b> 公分。</div>' +
+    '<div class="ul-ask">來回一共花了 6 毫秒，物體離感測器多遠？</div>' +
+    '<button class="ul-opt">選項 34 公分</button><input class="ul-num" value="12">' +
+    '<div class="ul-msg">答錯了，再算一次 20</div></div>' +
+    '<div id="lab-checks"><div class="dl-ask">🔧 第 2 輪：轉速 −250 到 250，A7 讀到 1023，等 1.5 秒' +
+    '<span class="dl-note">門開到大約 <b>80%</b>，讀法：從 35 到 0</span><span style="font-family:monospace">對應（距離，99→0）</span></div><button class="dl-opt">把門檻改成 5</button></div>' +
+    '<div id="sim-tasks"><li data-task="0"><div class="flex-1"><b>任務 1</b>　讓<b>第 3 顆</b>燈亮</div></li></div></body>', { runScripts: 'outside-only' });
+  const w = dom.window;
+  w.eval(H.slice(qs, qe) + ';window.Q_NUM=Q_NUM;');
+  w.Q_NUM.run(w.document);
+  const nums = [...w.document.querySelectorAll('.q-num')].map(e => e.textContent);
+  ok(nums.indexOf('50') >= 0 && nums.indexOf('6 毫秒') >= 0, '★★ 第一課：「50」公分、「6 毫秒」被標出來（' + nums.join('／') + '）');
+  ok(nums.indexOf('−250') >= 0 && nums.indexOf('250') >= 0 && nums.indexOf('1.5 秒') >= 0 && nums.indexOf('80%') >= 0, '   負數（全形 −）、小數、百分比、單位都包在一起');
+  ok(nums.indexOf('3') >= 0, '   「第 3 顆」是目標 ⇒ 標');
+  ok(nums.indexOf('35') < 0 && nums.indexOf('99') < 0, '   小字說明只標粗體裡的數字；程式那一行（等寬字）不標');
+  ok(nums.indexOf('2') < 0 && nums.indexOf('1') < 0, '   「第 2 輪」「任務 1」是編號 ⇒ 不標');
+  ok(nums.indexOf('7') < 0 && nums.indexOf('1023') >= 0, '   「A7」是腳位名稱 ⇒ 不標；1023 標');
+  ok(!w.document.querySelector('button .q-num, .ul-msg .q-num') && w.document.querySelector('input').value === '12', '   選項按鈕、作答回饋、輸入框不碰');
+  const before = w.document.body.innerHTML; w.Q_NUM.run(w.document);
+  ok(w.document.body.innerHTML === before, '   跑第二次不會重複包（重畫後的連鎖觸發會停下來）');
+}
+
 /* ── 下學期（11502）：老師 11-30「將這個修改也套用到下學期的 5016B 專題設計」 ── */
 const H2 = read('11502/5016b.html');
 const m2 = H2.match(/<style>\n\/\* ★ 老師 2026-11-30[\s\S]*?<\/style>/);
