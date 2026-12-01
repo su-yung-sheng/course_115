@@ -148,6 +148,15 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
   background-image:linear-gradient(transparent 55%, rgba(250,204,21,.7) 55%);
   font-variant-numeric:tabular-nums;
 }
+/* ★ 12-01 再檢查第 2～5 節時補的：題目給的數字不在文字裡、而是畫成一格一格的 ——
+     第一節檢核 A 那排「超音波量到的距離」原本是 10px 灰字；第四節檢核 A 的紅／綠／藍數值只有 15px。
+     ⇒ 放大、加粗、換深色（量完之後的綠／紅格照原本的意思，只是字變大）。 */
+#lab-checks .dl-tape{gap:4px}
+#lab-checks .dl-cell{width:auto;min-width:34px;height:40px;line-height:36px;padding:0 4px;font-size:16px;color:#c2410c;background:#fff7ed;border:2px solid #fdba74}
+#lab-checks .dl-cell.open{background:#34d399;color:#064e3b;border-color:#059669}
+#lab-checks .dl-cell.close{background:#f87171;color:#7f1d1d;border-color:#dc2626}
+#lab-checks .mx-num{font-size:28px;padding:10px 20px;min-width:84px}
+#lab-checks .mx-num span{font-size:13px}
 </style>
   <!-- 身分守門：未從闖關基地登入者導回入口 -->
   <!-- ⚠️ config.js 要排在 semester／guard **之前** ——

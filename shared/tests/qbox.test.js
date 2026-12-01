@@ -31,6 +31,9 @@ ok(/prefers-reduced-motion: reduce[\s\S]*animation:none; background-size:100% 10
 /* ── 題目裡的數字放大（老師 12-01：「第一課的 "50" 公分 "6" 毫秒 還是不太明顯」）── */
 ok(/\.q-num\{[\s\S]*font-size:1\.45em[\s\S]*color:#c2410c/.test(H), '★ 數字的樣式：放大、加粗、深橘色、螢光筆');
 const qs = H.indexOf('const Q_NUM = (function'), qe = H.indexOf('})();', qs) + 5;
+ok(/#lab-checks \.dl-cell\{[^}]*font-size:16px[^}]*color:#c2410c/.test(H) && /#lab-checks \.dl-cell\.open\{/.test(H) && /#lab-checks \.mx-num\{[^}]*font-size:28px/.test(H) &&
+   /'\.dl-cell\{/.test(read('shared/labkit.js')) && /'\.mx-num\{/.test(read('shared/mixlab.js')),
+   '★ 畫成格子的數字也放大（第一節檢核 A 的距離那一排、第四節檢核 A 的紅綠藍數值）；量完的綠／紅格照舊');
 ok(qs > 0 && /\['warm-box', 'lab-checks', 'sim-tasks'\]/.test(H.slice(qs, qe)) && /MutationObserver/.test(H.slice(qs, qe)), '   暖身、檢核、模擬任務重畫後自動標數字');
 let JSDOM; try { JSDOM = require('jsdom').JSDOM; } catch (e) {}
 if (JSDOM) {
