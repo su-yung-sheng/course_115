@@ -193,6 +193,40 @@ section('⑦ 批改引擎和上學期一模一樣（原封搬來，不重寫）'
 a = OLD_L.index('import warnings')
 b = next(i for i in range(a, len(OLD_L)) if OLD_L[i].startswith('# 9. 共用設定檔')) - 1
 old_engine = '\n'.join(OLD_L[a:b]).rstrip()
+# ★ 2026-12-01：11502 換成 claude-haiku-5-5，引擎**只准**有下面這一處不同（不送溫度、關思考、上限 6000）。
+#   先把上學期的引擎套上這一處，再逐字比對 —— 其他任何地方不一樣照樣會被抓到。
+GEN5_PATCH = [
+    ('''def _is_claude(model_name):
+    """這個模型是不是走 Anthropic 的 API（和 Gemini 的呼叫方式完全不同）。"""
+    return str(model_name or "").lower().startswith("claude")
+''', None),   # None ⇒ 在這一段後面插入新的 _claude_gen5（內容從新的那本取，下面另外驗它的行為）
+    ('''                    _cli = anthropic.Anthropic(api_key=claude_key)
+                    try:
+                        _ar = _cli.messages.create(temperature=temp, **_kw)
+''', '''                    # ★ 2026-12-01（11502 限定）：Claude 5 世代不送 temperature、關掉思考、上限 6000（見 _claude_gen5）。
+                    #   thinking 用 extra_body 送：步驟 1 把 anthropic 釘在 1.0 以下，不賭舊 SDK 認不認得這個參數名。
+                    _gen5 = _claude_gen5(_mdl[0])
+                    if _gen5:
+                        _kw["max_tokens"] = 6000
+                        _kw["extra_body"] = {"thinking": {"type": "disabled"}}
+                    _cli = anthropic.Anthropic(api_key=claude_key)
+                    try:
+                        _ar = (_cli.messages.create(**_kw) if _gen5
+                               else _cli.messages.create(temperature=temp, **_kw))
+'''),
+]
+def _gen5_patch(src):
+    for old, new in GEN5_PATCH:
+        if old not in src:
+            continue
+        if new is None:
+            g = NEW_SRC[NEW_SRC.index('def _claude_gen5('):]
+            g = g[:g.index('\n\n\n') + 1]
+            new = old + '\n\n' + g + '\n'   # 上學期 _is_claude 後面只空一行；新的那支後面空兩行
+        src = src.replace(old, new, 1)
+    return src
+ok(all(o in old_engine for o, _ in GEN5_PATCH), '上學期的引擎裡找得到要改的那兩段（上學期改了這兩段要回來看）')
+old_engine = _gen5_patch(old_engine)
 ok(old_engine in NEW_SRC,
    '★★★ 批改引擎整段（虛擬碼、評分 prompt、扣分審查、模型梯子，%d 行）逐字相同 —— '
    '上學期改了引擎，這本要重跑 build（或兩本一起改）' % (b - a))
@@ -206,7 +240,9 @@ NEW_L = NEW_SRC.split('\n')
 for name in ('single_agent_grading', 'generate_grading_prompt', 'clean_json_for_ai', 'apply_deductions',
              'extract_project_json', '_now_str', 'criteria_for_unit', 'suggest_theme_and_rules', 'list_available_models'):
     s_old, s_new = fn_src(old_tree, OLD_L, name), fn_src(new_tree, NEW_L, name)
-    ok(s_old is not None and s_old == s_new, '%s 和上學期相同' % name)
+    if name == 'single_agent_grading' and s_old:
+        s_old = _gen5_patch(s_old)
+    ok(s_old is not None and s_old == s_new, '%s 和上學期相同%s' % (name, '（除了 Claude 5 那一處）' if name == 'single_agent_grading' else ''))
 dup = [n.name for n in new_tree.body if isinstance(n, ast.FunctionDef)]
 ok(len(dup) == len(set(dup)), '★ 沒有同名函式被後面的蓋掉（%s）' % sorted({x for x in dup if dup.count(x) > 1}))
 old_gk = {}
@@ -281,8 +317,10 @@ ok('自己的' in gc['rules_source'], '記下規則來源')
 section('⑩b 評分只用付費 Claude（老師 2026-12-01）')
 ok(gc['model_name'] == core.GRADE_MODEL and core.GRADE_MODEL.startswith('claude'),
    '★★ 資料庫裡留著 gemini-2.5-flash ⇒ 批改改用 %s' % core.GRADE_MODEL)
-ok(all(m.startswith('claude') for m in core.GRADE_FALLBACK_MODELS),
-   '★★ 引擎的模型梯子被換成只有 Claude（不會降級回 Gemini）')
+ok(core.GRADE_FALLBACK_MODELS == [] and core.GRADE_MODEL == 'claude-haiku-5-5',
+   '★★ 預設 claude-haiku-5-5；引擎的備援清單清空 ⇒ 只用選定的那一個（不會降級回 Gemini）')
+ok([core._claude_gen5(m) for m in ('claude-haiku-5-5', 'claude-sonnet-5', 'claude-haiku-4-5-20251001', 'claude-opus-4-8', 'gemini-2.5-flash')]
+   == [True, True, False, False, False], 'Claude 5 世代判斷：5、5.5 是；4.x、Gemini 不是')
 ok([core.grade_model({'model_name': m}) for m in ('gemma-4-31b-it', '', None, 'claude-x')]
    == [core.GRADE_MODEL, core.GRADE_MODEL, core.GRADE_MODEL, 'claude-x'], '老師選的是 Claude 才照用，其他一律改回預設')
 # 真的跑一次引擎組梯子那一段：攔下第一次 API 呼叫，看它打的是誰、用哪把金鑰
@@ -295,6 +333,7 @@ class _FakeAnth(object):
         self.messages = self
     def create(self, **k):
         _seen.append(('model', k.get('model')))
+        _seen.append(('kw', k))
         raise _StopCall('503 overloaded')        # 一直塞車：看它會不會換去別的模型
 _anth = types.ModuleType('anthropic'); _anth.Anthropic = _FakeAnth
 _old_anth = sys.modules.get('anthropic'); sys.modules['anthropic'] = _anth
@@ -323,6 +362,29 @@ ok(('model', core.GRADE_MODEL) in _seen and not _gem and not any(m != core.GRADE
    % (core.GRADE_MODEL, len([1 for t, _ in _seen if t == 'model'])))
 ok(len([1 for t, _ in _seen if t == 'model']) >= 2 and _r10b.get('score') is None and '忙線' in str(_r10b.get('comments')),
    '塞車時同一個模型重試幾次，還是不行就請學生稍後再送（不給分數）')
+_kw5 = next(k for t, k in _seen if t == 'kw')
+ok('temperature' not in _kw5 and 'top_p' not in _kw5 and 'top_k' not in _kw5,
+   '★★★ haiku-5-5 不送 temperature／top_p／top_k（官方：送了可能直接回錯誤）')
+ok(_kw5.get('extra_body') == {'thinking': {'type': 'disabled'}} and _kw5.get('max_tokens') == 6000,
+   '★★ 關掉思考（不吃掉回覆額度）、max_tokens 6000（新分詞器多約 30%）')
+# 老師若在教師端選回 4.5：照上學期的方式（固定溫度 0、4000、不帶 thinking）
+_seen[:] = []
+core.genai.Client, core.types, core.time.sleep = (lambda *a, **k: (_ for _ in ()).throw(_StopCall('gemini'))), _AnyT(), (lambda x: None)
+sys.modules['anthropic'] = _anth
+try:
+    core.single_agent_grading(['ak' + 'x' * 24], 'R', 'T', 'CODE', template_code='', example_code='',
+                              model_name='claude-haiku-4-5-20251001', is_standard_answer=True, claude_key='ak')
+except Exception:
+    pass
+finally:
+    core.genai.Client, core.types, core.time.sleep = _old_client, _old_types, _old_sleep
+    if _old_anth is None:
+        sys.modules.pop('anthropic', None)
+    else:
+        sys.modules['anthropic'] = _old_anth
+_kw4 = next((k for t, k in _seen if t == 'kw'), {})
+ok(_kw4.get('temperature') == 0 and _kw4.get('max_tokens') == 4000 and 'extra_body' not in _kw4,
+   '選回 haiku-4-5：照舊固定溫度 0、max_tokens 4000（和上學期一樣）')
 
 calls = []
 def fake_grade(keys, rules, theme, code, **kw):
