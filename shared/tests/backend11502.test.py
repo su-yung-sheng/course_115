@@ -278,9 +278,55 @@ ok(gc['rules'] == 'U1規則' and gc['example_code'] == 'EX' and gc['api_key_1'] 
    '這一關自己的規則＋金鑰（金鑰只從環境變數來）')
 ok('自己的' in gc['rules_source'], '記下規則來源')
 
+section('⑩b 評分只用付費 Claude（老師 2026-12-01）')
+ok(gc['model_name'] == core.GRADE_MODEL and core.GRADE_MODEL.startswith('claude'),
+   '★★ 資料庫裡留著 gemini-2.5-flash ⇒ 批改改用 %s' % core.GRADE_MODEL)
+ok(all(m.startswith('claude') for m in core.GRADE_FALLBACK_MODELS),
+   '★★ 引擎的模型梯子被換成只有 Claude（不會降級回 Gemini）')
+ok([core.grade_model({'model_name': m}) for m in ('gemma-4-31b-it', '', None, 'claude-x')]
+   == [core.GRADE_MODEL, core.GRADE_MODEL, core.GRADE_MODEL, 'claude-x'], '老師選的是 Claude 才照用，其他一律改回預設')
+# 真的跑一次引擎組梯子那一段：攔下第一次 API 呼叫，看它打的是誰、用哪把金鑰
+_seen = []
+class _StopCall(Exception):
+    pass
+class _FakeAnth(object):
+    def __init__(self, api_key=None, **k):
+        _seen.append(('anthropic', api_key))
+        self.messages = self
+    def create(self, **k):
+        _seen.append(('model', k.get('model')))
+        raise _StopCall('503 overloaded')        # 一直塞車：看它會不會換去別的模型
+_anth = types.ModuleType('anthropic'); _anth.Anthropic = _FakeAnth
+_old_anth = sys.modules.get('anthropic'); sys.modules['anthropic'] = _anth
+class _AnyT(object):                         # 假的 genai.types：引擎一律先組 Gemini 的 schema
+    def __getattr__(self, n):
+        return _AnyT()
+    def __call__(self, *a, **k):
+        return _AnyT()
+_gem = []
+_old_client, _old_types, _old_sleep = core.genai.Client, core.types, core.time.sleep
+core.types, core.time.sleep = _AnyT(), (lambda x: None)
+core.genai.Client = lambda *a, **k: _gem.append(k) or (_ for _ in ()).throw(_StopCall('gemini'))
+try:
+    _r10b = core.single_agent_grading([gc['anthropic_key'] + 'x' * 24], 'R', 'T', 'CODE', template_code='', example_code='',
+                              model_name=gc['model_name'], is_standard_answer=True, claude_key=gc['anthropic_key'])
+except Exception:
+    pass
+finally:
+    core.genai.Client, core.types, core.time.sleep = _old_client, _old_types, _old_sleep
+    if _old_anth is None:
+        sys.modules.pop('anthropic', None)
+    else:
+        sys.modules['anthropic'] = _old_anth
+ok(('model', core.GRADE_MODEL) in _seen and not _gem and not any(m != core.GRADE_MODEL for t, m in _seen if t == 'model'),
+   '★★★ 引擎實際只呼叫 %s，一次都沒有打 Gemini（試了 %d 次都失敗也不換）'
+   % (core.GRADE_MODEL, len([1 for t, _ in _seen if t == 'model'])))
+ok(len([1 for t, _ in _seen if t == 'model']) >= 2 and _r10b.get('score') is None and '忙線' in str(_r10b.get('comments')),
+   '塞車時同一個模型重試幾次，還是不行就請學生稍後再送（不給分數）')
+
 calls = []
 def fake_grade(keys, rules, theme, code, **kw):
-    calls.append((rules, code, kw.get('claude_key')))
+    calls.append((rules, code, kw.get('claude_key'), list(keys), kw.get('model_name')))
     return {'score': 88, 'comments': '好', 'deducted_items': '', 'creative_highlights': '無', 'logic_analysis': '',
             '_stat': {'model': 'gemini-2.5-flash', 'ok': True}}
 core.single_agent_grading = fake_grade
@@ -295,7 +341,8 @@ core.grade_file('/tmp/a.sb3', dict(gc, _student_id='1420199'))
 ok(len(calls) == 2, '★ 別的學生送一樣的程式要重新評（快取不跨學生）')
 core.grade_file('/tmp/a.sb3', dict(gc, no_cache=True, _student_id='1420101'))
 ok(len(calls) == 3, '老師試評（no_cache）每次都真的評')
-ok(calls[0][0] == 'U1規則' and calls[0][2] == 'ak', '批改用這一關的規則、帶付費備援金鑰')
+ok(calls[0][0] == 'U1規則' and calls[0][2] == 'ak', '批改用這一關的規則、帶 Claude 金鑰')
+ok(calls[0][3] == ['ak'] and calls[0][4] == core.GRADE_MODEL, '★ 引擎拿到的金鑰是 Claude 的、模型是 Claude（不是 Gemini）')
 rb = core.grade_file('/tmp/bad.sb3', c1)
 ok(rb['ok'] is False and rb['score'] is None, '★ 讀不到檔案 ⇒ 不給 0 分（故障和交白卷要分得出來）')
 ok(core.record_submission('1420101', u1, rb) is None, '★ 沒評成功的不寫進成績紀錄')
@@ -338,9 +385,16 @@ if HAVE_FLASK:
         return cl.post('/api/student/grade', data=f, content_type='multipart/form-data')
     ok(up(None).status_code == 401 and up('other').status_code == 401, '★★★ 沒有登入憑證、或憑證是別人的 ⇒ 401（不能冒名批改）')
     ok(up(unit='5-1').status_code == 400, '不是拼圖關 ⇒ 400')
-    k1 = os.environ.pop('GEMINI_API_KEY_1')
-    ok(up().status_code == 503, '沒有金鑰 ⇒ 503（講清楚要設 Secrets）')
-    os.environ['GEMINI_API_KEY_1'] = k1
+    k1 = os.environ.pop('ANTHROPIC_API_KEY')
+    r503 = up()
+    ok(r503.status_code == 503 and 'ANTHROPIC_API_KEY' in r503.get_json()['error'], '沒有 Claude 金鑰 ⇒ 503（講清楚要設 ANTHROPIC_API_KEY）')
+    hj0 = cl.get('/api/health').get_json()
+    ok(hj0['has_api_key'] is False and hj0['has_gemini'] is True, '★ 只有 Gemini 金鑰 ⇒ 燈號是「沒有金鑰」（批改用不到 Gemini）')
+    os.environ['ANTHROPIC_API_KEY'] = k1
+    g1 = os.environ.pop('GEMINI_API_KEY_1')
+    _rg = up(data=b'sb3-no-gemini')
+    ok(_rg.status_code == 200 and _rg.get_json()['result']['score'] == 88, '★★ 沒有 Gemini 金鑰也照樣批改')
+    os.environ['GEMINI_API_KEY_1'] = g1
     fs.docs.pop('11502-progress/1420101', None)
     calls[:] = []
     rr = up(data=b'sb3-fresh')
@@ -380,6 +434,20 @@ if HAVE_FLASK:
                content_type='multipart/form-data').status_code == 403, '★ 學生不能用試評（會花 AI 額度）')
     hj = cl.get('/api/health').get_json()
     ok(hj['has_api_key'] is True and 'criteria_error' in hj, '健康檢查回報有沒有金鑰（教師端的燈號用）')
+    ok(hj['grade_model'] == core.GRADE_MODEL, '健康檢查講出批改用哪個模型')
+    mj = cl.post('/api/teacher/models', json={'idToken': 'teacher'}).get_json()
+    ok(mj['ok'] and mj['models'] == core.GRADE_MODELS and mj['current'] == core.GRADE_MODEL,
+       '★ 教師端的模型選單只列 Claude（不再向 Gemini 查）')
+    _sg = []
+    _old_sg = core.suggest_theme_and_rules
+    core.suggest_theme_and_rules = lambda code, keys, model: _sg.append(model) or {'ok': True, 'theme': 't', 'rules': 'r'}
+    cl.post('/api/teacher/suggest_rules', json={'idToken': 'teacher', 'clean_code': 'X'})
+    ok(_sg == [core.SUGGEST_MODEL], '★ AI 草擬評分重點仍用 Gemini（不會把 Claude 模型名稱送給 Gemini）')
+    g1 = os.environ.pop('GEMINI_API_KEY_1')
+    sj = cl.post('/api/teacher/suggest_rules', json={'idToken': 'teacher', 'clean_code': 'X'})
+    ok(sj.status_code == 400 and '選填' in sj.get_json()['error'], '沒有 Gemini 金鑰 ⇒ 草擬功能講清楚是選填、批改不受影響')
+    os.environ['GEMINI_API_KEY_1'] = g1
+    core.suggest_theme_and_rules = _old_sg
     ok('Authorization' not in SRV_SRC.split('def _cors')[1].split('def _preflight')[0],
        'CORS 不需要開 Authorization 標頭（教師端用欄位送憑證）')
 

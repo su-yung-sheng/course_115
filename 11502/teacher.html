@@ -2692,7 +2692,7 @@ controlHTML = `<span class="font-bold text-yellow-500 text-lg">⭐ ${currentStar
   <!-- ==================================================================
        🤖 Scratch AI 批改標準（每關一份）
        儲存位置：Firestore 11502-grader/criteria（受安全規則保護：老師可寫、後端唯讀）
-       Gemini API Key 不存這裡，改放 Colab Secrets（GEMINI_API_KEY_1）
+       Claude API Key 不存這裡，改放 Colab Secrets（ANTHROPIC_API_KEY）；2026-12-01 起批改只用付費 Claude
        ================================================================== -->
   <div id="graderModal" class="fixed inset-0 z-[200] hidden items-center justify-center bg-black/50 p-4">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto">
@@ -2713,7 +2713,7 @@ controlHTML = `<span class="font-bold text-yellow-500 text-lg">⭐ ${currentStar
           分數會自動換算星星（90 分↑ 3⭐、75 分↑ 2⭐，其餘 1⭐），寫入闖關進度。
         </p>
 
-        <!-- AI 模型：依你的 API Key 自動列出可用模型 -->
+        <!-- AI 模型：2026-12-01 起只用付費 Claude（後端 GRADE_MODELS 列出可選的；選了別的後端也會改回 Claude） -->
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
           <label class="block text-sm font-bold text-slate-700 mb-1">🤖 批改使用的 AI 模型</label>
           <div class="flex flex-wrap items-center gap-2">
@@ -2972,7 +2972,7 @@ controlHTML = `<span class="font-bold text-yellow-500 text-lg">⭐ ${currentStar
     let _gdCache = null;        // { theme, rules, units:{unitId:{theme,rules}} }
 
     function _gdDb() { return firebase.firestore(); }
-    // 連線燈號：偵測 Colab 後端是否啟動、Gemini 金鑰是否已在 Secrets 設定
+    // 連線燈號：偵測 Colab 後端是否啟動、Claude 金鑰（ANTHROPIC_API_KEY）是否已在 Secrets 設定
     let _gdConnTimer = null;
     function _gdLight(state, text) {
       const dot = document.getElementById('gdDot');
@@ -2999,7 +2999,7 @@ controlHTML = `<span class="font-bold text-yellow-500 text-lg">⭐ ${currentStar
           // 舊版後端沒有這個欄位 → 代表 Colab 跑的不是最新 notebook
           _gdLight('warn', '🟡 後端為舊版（' + (j.version || '?') + '）→ 請在 Colab 重新開啟最新的 shared/backend.ipynb 並全部執行');
         } else if (j.has_api_key === false) {
-          _gdLight('warn', '🟡 已連線，但 Secrets 未設定 GEMINI_API_KEY_1');
+          _gdLight('warn', '🟡 已連線，但 Secrets 未設定 ANTHROPIC_API_KEY（批改用的 Claude 金鑰）');
         } else {
           /* ⛔ 2026-09-23：這一頁漏掉了 09-19 給 11501 做的修正 ——
                j.version 是後端手寫的常數，畫面永遠停在「2026-09-02-ocr-stats」。
@@ -3079,7 +3079,7 @@ controlHTML = `<span class="font-bold text-yellow-500 text-lg">⭐ ${currentStar
       }, { merge: true });
       if (okMsg) _gdSetStatus(okMsg);
     }
-    // ── 依 API Key 偵測可用的 Gemini 模型（金鑰在 Colab Secrets，前端不持有）──
+    // ── 批改可用的 Claude 模型（後端 GRADE_MODELS；金鑰在 Colab Secrets，前端不持有）──
     async function gdLoadModels() {
       _gdSay('gdModelStatus', '偵測中…（需 Colab 後端已啟動）');
       try {
@@ -3091,7 +3091,7 @@ controlHTML = `<span class="font-bold text-yellow-500 text-lg">⭐ ${currentStar
         if (!j.ok) throw new Error(j.error || '偵測失敗');
         const list = j.models || [];
         if (!list.length) throw new Error('這把金鑰沒有可用的模型');
-        const cur = (_gdCache && _gdCache.model_name) || j.current || 'gemini-2.5-flash';
+        const cur = j.current || (_gdCache && _gdCache.model_name) || '';   // j.current ＝ 後端實際會用的（非 Claude 會被改回）
         const sel = document.getElementById('gdModel');
         sel.innerHTML = list.map(m => {
           const name = (typeof m === 'string') ? m : (m.name || m.id || '');
@@ -3296,7 +3296,7 @@ controlHTML = `<span class="font-bold text-yellow-500 text-lg">⭐ ${currentStar
         box.classList.remove('hidden');
         _gdSay('gdTestStatus', '✅ 試評完成（未記錄成績）', 'text-emerald-600');
       } catch (e) {
-        _gdSay('gdTestStatus', '❌ ' + e.message + '（請確認 Colab 後端已啟動、Secrets 已設 GEMINI_API_KEY_1）', 'text-red-600');
+        _gdSay('gdTestStatus', '❌ ' + e.message + '（請確認 Colab 後端已啟動、Secrets 已設 ANTHROPIC_API_KEY）', 'text-red-600');
       }
     }
 
