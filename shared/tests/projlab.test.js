@@ -271,6 +271,44 @@ section('★★ ① 複習盤：四種配法都要親手試過');
   ok(!plan, '   複習盤本身不算完成整張設計單');
 }
 
+section('★ 設計單的進度提示（老師 2026-12-01：「設計單有進度提示嗎?」）');
+{
+  const box = W.document.createElement('div');
+  W.document.body.appendChild(box);
+  const pa = P.mount(box, {});
+  const tap = (sel) => box.querySelector(sel).dispatchEvent(new W.Event('click', { bubbles: true }));
+  const dots = () => [...box.querySelectorAll('.pl-dot')].map(d => d.className.replace('pl-dot', '').trim() + ':' + d.textContent).join(' | ');
+  ok(/第 1／4 步/.test(box.textContent) && /1\. 複習四樣/.test(dots()) && /4\. 如果…那麼…/.test(dots()) && /^on:/.test(dots()),
+     '★ 進度條寫出四步的名稱，現在這一步亮起來，旁邊寫「第 1／4 步」');
+  const tried = () => [...box.querySelectorAll('#pl-tried .pl-try')];
+  ok(tried().length === 4 && tried().every(t => /＋/.test(t.textContent)), '★ 第一步：四種配法列成打勾表（不只寫「已試 n／4」）');
+  const okNames = () => tried().filter(t => /\bok\b/.test(t.className)).map(t => t.textContent.replace(/[✅⬜]|　← 現在/g, '').trim());
+  ok(okNames().length === 0 && /← 現在/.test(box.querySelector('#pl-tried').textContent), '   一開始都還沒打勾，標出「現在」是哪一種');
+  const sl = box.querySelector('#pl-mraw'); sl.value = 60; sl.dispatchEvent(new W.Event('input', { bubbles: true }));
+  ok(okNames().join() === '超音波距離感測器 ＋ RGB 全彩燈條' && box.querySelector('#pl-cnt').textContent === '1' && /還有 3 種/.test(box.querySelector('#pl-n0').textContent),
+     '★ 拉滑桿試過 ⇒ 那一格打勾、計數和按鈕跟著變（不必整頁重畫）');
+  [['us', 'moto'], ['pot', 'strip'], ['pot', 'moto']].forEach(c => { tap('[data-mi="' + c[0] + '"]'); tap('[data-mo="' + c[1] + '"]'); });
+  ok(okNames().length === 4 && /四種都試過了/.test(box.querySelector('#pl-n0').textContent), '   四種都打勾');
+  tap('#pl-n0');
+  ok(/第 2／4 步/.test(box.textContent) && /^ok:✅ 1\. 複習四樣 \| on:2\. 想問題/.test(dots()), '★ 做完的步驟打勾，換下一步亮');
+  tap('[data-scene]'); tap('#pl-n1');
+  tap('[data-in="us"]'); tap('[data-out="strip"]'); tap('#pl-n2');
+  ok(pa.node() === 4 && /第 4／4 步/.test(box.textContent), '   走到第 4 步');
+  const need = () => [...box.querySelectorAll('#pl-need span')].map(x => (/\bok\b/.test(x.className) ? '✅' : '⬜') + x.textContent.replace(/[✅⬜]\s?/, '')).join(' ');
+  ok(/數字（2～200）/.test(need()) && /⬜那麼要做什麼/.test(need()), '★ 第四步：還沒填的先列出來（不必按「完成」才知道）');
+  const v = box.querySelector('#pl-val'); v.value = ''; v.dispatchEvent(new W.Event('input', { bubbles: true }));
+  ok(/⬜數字/.test(need()), '   數字清空 ⇒ ⬜');
+  v.value = '999'; v.dispatchEvent(new W.Event('input', { bubbles: true }));
+  ok(/⬜數字/.test(need()), '   數字超出範圍 ⇒ 還是 ⬜');
+  v.value = '30'; v.dispatchEvent(new W.Event('input', { bubbles: true }));
+  ok(/✅數字/.test(need()) && W.document.activeElement !== null, '★ 填對範圍 ⇒ 馬上打勾（只換那一塊，輸入框不會失焦）');
+  ok(/小於 30 公分/.test(box.querySelector('.pl-line').textContent), '   上面那一句「如果…那麼…」也跟著變');
+  const a = box.querySelector('#pl-act'); a.selectedIndex = 1; a.dispatchEvent(new W.Event('change', { bubbles: true }));
+  ok(/✅那麼要做什麼/.test(need()) && /✅大於／小於/.test(need()), '   選了動作 ⇒ 三項都打勾');
+  tap('#pl-done');
+  ok(/4 步都完成/.test(box.textContent) && [...box.querySelectorAll('.pl-dot')].every(d => /\bok\b/.test(d.className)), '★ 完成之後四步都打勾');
+}
+
 section('★★ 成果發表：三句話（老師指定，文字不可改）');
 {
   ok(J.SHOW_Q.length === 3, '三句');

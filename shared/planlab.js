@@ -213,9 +213,22 @@
   '.pl-read span{display:block;font-size:12px;color:#94a3b8;font-weight:800}' +
   '.pl-tip{background:#fffbeb;border:2px solid #fcd34d;border-radius:12px;padding:11px 13px;' +
     'font-weight:800;font-size:14px;color:#78350f;line-height:1.8;margin-top:8px}' +
-  '.pl-dots{display:flex;gap:6px;margin-bottom:12px}' +
-  '.pl-dot{flex:1;height:6px;border-radius:3px;background:#e2e8f0}' +
-  '.pl-dot.on{background:#7c3aed}.pl-dot.ok{background:#10b981}';
+  /* ★ 老師 2026-12-01：「設計單有進度提示嗎?」—— 原本只有 4 條沒有字的細條。
+       ⇒ 每一格寫出步驟名稱、做完打勾、現在這一步亮起來，旁邊寫「第 n／4 步」。 */
+  '.pl-prog{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;font-weight:900;color:#5b21b6}' +
+  '.pl-dots{display:flex;gap:6px;margin-bottom:14px}' +
+  '.pl-dot{flex:1;min-width:0;border-radius:10px;background:#f1f5f9;border:2px solid #e2e8f0;color:#94a3b8;' +
+    'font-size:12px;font-weight:900;text-align:center;padding:5px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+  '.pl-dot.on{background:#f5f3ff;border-color:#7c3aed;color:#5b21b6}' +
+  '.pl-dot.ok{background:#ecfdf5;border-color:#10b981;color:#047857}' +
+  /* 第一步：四種配法的打勾表；第四步：還差什麼 */
+  '.pl-tried{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:4px 0 10px}' +
+  '.pl-try{border:2px dashed #cbd5e1;border-radius:10px;padding:6px 9px;font-size:13px;font-weight:800;color:#64748b;background:#fff}' +
+  '.pl-try.ok{border-style:solid;border-color:#10b981;background:#ecfdf5;color:#047857}' +
+  '.pl-try.now{box-shadow:0 0 0 3px rgba(124,58,237,.25)}' +
+  '.pl-need{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}' +
+  '.pl-need span{border:2px dashed #cbd5e1;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:800;color:#64748b;background:#fff}' +
+  '.pl-need span.ok{border-style:solid;border-color:#10b981;background:#ecfdf5;color:#047857}';
 
   function ensureCss() {
     LK().ensureCss();
@@ -236,10 +249,34 @@
     var p = Object.assign({ scene: '', input: '', output: '', act: '',
                             value: '', dir: 'lt' }, opts.plan || {});
 
-    function dots() {
-      return '<div class="pl-dots">' + [1, 2, 3, 4].map(function (i) {
-        return '<div class="pl-dot ' + (node > i ? 'ok' : (node === i ? 'on' : '')) + '"></div>';
-      }).join('') + '</div>';
+    var STEP_NAMES = ['複習四樣', '想問題', '選輸入輸出', '如果…那麼…'];
+    function dots(finished) {
+      var at = finished ? 5 : node;
+      return '<div class="pl-prog">📝 設計單　' + (finished ? '✅ 4 步都完成' : '第 ' + node + '／4 步') + '</div>' +
+        '<div class="pl-dots">' + [1, 2, 3, 4].map(function (i) {
+          return '<div class="pl-dot ' + (at > i ? 'ok' : (at === i ? 'on' : '')) + '">' +
+            (at > i ? '✅ ' : '') + i + '. ' + STEP_NAMES[i - 1] + '</div>';
+        }).join('') + '</div>';
+    }
+    /* ① 四種配法：哪幾種試過（原本只寫「已試 n／4」，學生不知道還差哪一種） */
+    function triedHtml() {
+      var cells = [];
+      INPUTS.forEach(function (i) {
+        OUTPUTS.forEach(function (o) {
+          var k = i.key + '|' + o.key, done = !!mx.tried[k], now = mx.input === i.key && mx.output === o.key;
+          cells.push('<div class="pl-try' + (done ? ' ok' : '') + (now ? ' now' : '') + '">' + (done ? '✅ ' : '⬜ ') +
+            esc(i.t.replace(/（.*/, '')) + ' ＋ ' + esc(o.t) + (now ? '　← 現在' : '') + '</div>');
+        });
+      });
+      return cells.join('');
+    }
+    /* ④ 還差什麼（邊填邊亮） */
+    function needHtml() {
+      var i = byKey(INPUTS, p.input), n = Number(p.value);
+      var numOk = String(p.value).trim() !== '' && isFinite(n) && n >= i.lo && n <= i.hi;
+      return [['大於／小於', !!p.dir], ['數字（' + i.lo + '～' + i.hi + '）', numOk], ['那麼要做什麼', !!p.act]].map(function (x) {
+        return '<span class="' + (x[1] ? 'ok' : '') + '">' + (x[1] ? '✅ ' : '⬜ ') + x[0] + '</span>';
+      }).join('');
     }
     /* ★ 老師 2026-08-25：「這兩個元件能圖形化嗎? 有一個人左右移動，
        旋轉元件似乎有畫過?」
@@ -282,8 +319,9 @@
       return '<div class="pl-row">🔁 <b>第一步：先複習 —— 學過的就這四樣</b></div>' +
         '<div style="font-size:14px;color:#475569;font-weight:700;margin-bottom:10px">' +
         '★ 挑一個<b>輸入</b>配一個<b>輸出</b>，拉拉看下面的滑桿。<br>' +
-        '⚠️ <b>四種配法都要試過</b>（已試 ' + n + '／4）—— ' +
+        '⚠️ <b>四種配法都要試過</b>（已試 <span id="pl-cnt">' + n + '</span>／4）—— ' +
         '知道每一樣能做什麼，等一下才想得出題目。</div>' +
+        '<div class="pl-tried" id="pl-tried">' + triedHtml() + '</div>' +
         '<div class="pl-row">輸入：' + ins.map(function (i) {
           return '<button class="pl-chip' + (mx.input === i.key ? ' on' : '') +
             '" data-mi="' + i.key + '">' + esc(i.t.replace(/（.*/, '')) +
@@ -338,6 +376,12 @@
         var g = el.querySelector('#pl-needle');
         if (g) g.setAttribute('transform', 'rotate(' + LK().dialAngle(mx.raw) + ' 60 60)');
       }
+      /* ★ 拉滑桿也算試過 ⇒ 打勾表、計數、按鈕跟著更新（只換那幾塊，不整頁重畫） */
+      var tr = el.querySelector('#pl-tried'), cnt = el.querySelector('#pl-cnt'), nb = el.querySelector('#pl-n0');
+      var nn = Object.keys(mx.tried).length;
+      if (tr) tr.innerHTML = triedHtml();
+      if (cnt) cnt.textContent = nn;
+      if (nb) { nb.textContent = nn < 4 ? '還有 ' + (4 - nn) + ' 種沒試過' : '四種都試過了，下一步'; nb.style.background = nn < 4 ? '#94a3b8' : ''; }
       var b = el.querySelector('#pl-mval');
       if (b) b.textContent = mx.raw + (mx.input === 'us' ? ' cm' : ' %');
       var sl = el.querySelector('#pl-mraw');
@@ -420,6 +464,7 @@
               }).join('') +
             '</select>' +
           '</div>' +
+          '<div class="pl-need" id="pl-need">' + needHtml() + '</div>' +
           '<div class="pl-row" style="justify-content:center;margin-top:14px">' +
             '<button class="dl-go" id="pl-b3" style="background:#94a3b8">上一步</button>' +
             '<button class="dl-go" id="pl-done">完成設計單</button></div>';
@@ -527,6 +572,15 @@
       if (dn) dn.addEventListener('click', doDone);
       var ta = el.querySelector('#pl-own');
       if (ta) ta.addEventListener('input', function () { p.scene = ta.value.trim() || p.scene; });
+      /* ④ 邊填邊更新「還差什麼」（只換那一塊，輸入框不會失焦） */
+      ['#pl-val', '#pl-dir', '#pl-act'].forEach(function (id) {
+        var f = el.querySelector(id);
+        if (f) f.addEventListener(id === '#pl-val' ? 'input' : 'change', function () {
+          grab();
+          var nd = el.querySelector('#pl-need'); if (nd) nd.innerHTML = needHtml();
+          var pv = el.querySelector('.pl-line'); if (pv) pv.outerHTML = preview();     // 上面那一句也跟著變
+        });
+      });
     }
 
     function doDone() {
@@ -536,7 +590,7 @@
       var i = byKey(INPUTS, p.input);
       var n = Number(p.value);
       if (n < i.lo || n > i.hi) return view(sayPlan(p), 'bad');
-      el.innerHTML = '<div class="dl-wrap">' + dots() +
+      el.innerHTML = '<div class="dl-wrap">' + dots(true) +
         '<div class="pl-line">🎯 <em>' + esc(p.scene) + '</em><br>' + esc(planLine(p)) + '</div>' +
         '<div class="dl-msg good">' + md(
           '🎉 設計單完成 —— **任務卡開了**。\n' +
