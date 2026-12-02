@@ -267,10 +267,23 @@ window.LABPASS = (function () {
       if (say && say.text) out.push('<div class="mb-2"><b>第 ' + (i + 1) + ' 節　用自己的話說：</b>' + esc(say.text) + '</div>');
     });
     var u5 = row.ar.u5 || {}, plan = u5.plan && u5.plan.plan, work = u5.work && u5.work.work;
-    if (plan) out.push('<div class="mb-2"><b>第 5 節　設計單：</b>' + esc(plan.scene || '') + '　<span class="text-slate-500">（輸入 ' + esc(plan.input || '') + '、輸出 ' + esc(plan.output || '') + '、' + esc(plan.act || '') + '）</span></div>');
+    if (plan) out.push('<div class="mb-2"><b>第 5 節　設計單：</b>' + esc(plan.scene || '') + '　<span class="text-slate-500">（輸入 ' + esc(plan.input || '') + '、輸出 ' + esc(plan.output || '') + '、' +
+      (plan.dir === 'gt' ? '大於 ' : '小於 ') + esc(plan.value == null ? '' : plan.value) + '、那麼' + esc(plan.act || '') + '、否則' + esc(plan.els || '—') + '）</span></div>');
     if (work && typeof work === 'object') {
-      var lines = Object.keys(work).filter(function (k) { return typeof work[k] === 'string' && work[k].trim() && !/^(aiSig|warned)$/.test(k); })
-        .map(function (k) { return '<div><span class="text-slate-500">' + esc(k) + '：</span>' + esc(work[k]) + '</div>'; });
+      /* ★ 老師 2026-12-02：第五節改成模擬測試＋設計日誌 —— 「設計理念與過程」就在日誌裡，老師聽發表前先看這一段。 */
+      var log = Array.isArray(work.log) ? work.log : [];
+      if (log.length) out.push('<div class="mb-2"><b>第 5 節　設計日誌（' + log.length + ' 版）：</b>' + log.map(function (e) {
+        return '<div class="pl-3 border-l-2 ' + (e.ok ? 'border-emerald-300' : 'border-rose-300') + ' my-1">v' + esc(e.v) + '　' +
+          (e.dir === 'gt' ? '大於 ' : '小於 ') + esc(e.value) + ' ' + esc(e.unit || '') + '｜那麼' + esc(e.act || '') + '｜否則' + esc(e.els || '') + '　' +
+          (e.ok ? '✅ 通過' : '❌ ' + esc(e.failT || '沒通過')) + '　<span class="text-slate-500">測試點 ' + esc(e.yes) + '／' + esc(e.no) + '</span>' +
+          (e.diff && e.diff.length ? '<br><span class="text-slate-500">改了：</span>' + esc(e.diff.join('、')) : '') +
+          '<br><span class="text-slate-500">理由：</span>' + esc(e.why || '') + '</div>';
+      }).join('') + '</div>');
+      var NAME = { problem: '我要解決的問題', why: '門檻的理由', trouble: '我遇到', fix: '最後用…解決', learn: '我學到' };
+      /* ⚠️ 舊版（12-02 以前）存的欄位不一樣（mode、thenL…）—— 不認得的照原樣列在後面，不要丟掉 */
+      var keys = Object.keys(NAME).concat(Object.keys(work).filter(function (k) { return !NAME[k]; }));
+      var lines = keys.filter(function (k) { return typeof work[k] === 'string' && work[k].trim() && !/^(aiSig|warned|why0|yes|no)$/.test(k); })
+        .map(function (k) { return '<div><span class="text-slate-500">' + esc(NAME[k] || k) + '：</span>' + esc(work[k]) + '</div>'; });
       if (lines.length) out.push('<div class="mb-2"><b>第 5 節　成果卡：</b>' + lines.join('') + '</div>');
     }
     return out.length ? out.join('') : '<span class="text-slate-400">還沒有寫任何東西。</span>';
@@ -294,7 +307,7 @@ window.LABPASS = (function () {
         '<b>通關只在「🎯 通關確認」按</b>，這張表只顯示。學生卡住（或斷網沒記到）時用「放行到」—— <b>只開門、不給分</b>。點姓名看學生五節的決定。<br>' +
         '🕒 完成時間；「用時」＝打開那一節到完成用了多久（分:秒）。</p>'
       : '<p class="text-xs text-slate-500 bg-white/70 border border-slate-200 rounded-lg p-3 mb-3 leading-relaxed">' +
-      '滿分 100：第 1～4 節各 15 分（<b>暖身 3＋動手檢核 6＋通關 6</b>）；第 5 節 40 分（<b>設計單 10＋成果卡 15＋通關 15</b>）。不算進星星。<br>' +
+      '滿分 100：第 1～4 節各 15 分（<b>暖身 3＋動手檢核 6＋通關 6</b>）；第 5 節 40 分（<b>設計單 10＋成果卡 15＋聽發表通關 15</b>）。不算進星星。<br>' +
       '<b>通關只在「🎯 通關確認」按</b>，這張表只顯示。前一節通關才開下一節；學生卡住（或斷網沒記到）時用「放行到」—— <b>只開門、不給分</b>。點姓名看學生寫的內容。<br>' +
       '🕒 完成時間；「暖／模／檢」＝暖身、模擬任務、動手檢核各用了多久（分:秒）。<span class="text-rose-600 font-bold">⚠️</span> ＝快得不太合理（暖身 20 秒、模擬 15 秒、檢核 45 秒以內）或沒有計時紀錄 —— 只是提示，通關前多看一眼就好；≈ 是舊紀錄估的。</p>';
     h += '<div id="labTable" class="overflow-x-auto bg-white rounded-xl border border-slate-200"><table class="min-w-full text-sm"><thead><tr class="bg-slate-100 text-slate-700">' +

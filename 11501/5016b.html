@@ -1835,13 +1835,16 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                 colorText: "text-primary",
                 colorBg: "bg-primary",
                 icon: "lightbulb",
-                desc: "前面四節都是我出題、你照著做。這一節<b>換你出題</b>：想一個家裡真的會遇到的麻煩，用學過的元件把它解決掉。★ 三張任務卡<b>每組都從基礎關開始</b> —— 先讓它動，再讓它更聰明，最後讓它真的解決問題。",
+                desc: "前面四節都是我出題、你照著做。這一節<b>換你出題</b>：想一個家裡真的會遇到的麻煩，用學過的元件設計解決的方法。★ 這一節<b>不寫程式、不接線</b> —— 系統會照你的設計<b>生成程式、跑動畫</b>給你看；重點是<b>你怎麼想、怎麼改</b>。",
                 /* 🎯 第五節：專題。⚠️ 和前四節最大的不同 ——
                    **電腦看不到硬體**，所以任務卡不判定「做出來了沒」，
                    只判定「你有沒有寫出證據」（老師 2026-08-25 選的做法）。
                    ★ 老師指定的三關與發表三句，文字一字不改。
                    ⚠️ 舊草稿（狀態機／自動手動模式）已整塊清掉，
-                      裡面還把燈條色相寫成 (0, 1023, 0, 255) —— 色相上限應該是 359。 */
+                      裡面還把燈條色相寫成 (0, 1023, 0, 255) —— 色相上限應該是 359。
+                   ★★ 老師 2026-12-02：「第五關如果改為單純設計單，不寫程式，配對後直接生成模擬功能程式與動畫呢?
+                      重點在於設計理念與過程」⇒ 實體教具**完全不做**；分層任務卡（基礎／挑戰／創意）收掉，
+                      改成「設計單 → 模擬測試（自己定兩個測試點）→ 改版（設計日誌）→ 成果發表」。 */
                 apps: [
                     { icon: "🚪", name: "玄關迎賓燈", how: "手上提滿東西的時候，最不想做的就是摸黑找開關。" },
                     { icon: "🌱", name: "植物缺水提醒", how: "不是每天都記得澆水 —— 讓它自己提醒你。" },
@@ -1849,15 +1852,14 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                 ],
                 appsNote: "⚠️ 這三個只是<b>起頭</b>。最好的題目通常來自「我家真的有這個困擾」 —— 想不到的話，回想一下這禮拜有什麼事讓你覺得麻煩。",
                 objectives: [
-                    "把一個生活問題，翻成<span class=\"hl\">一句「如果…那麼…」</span>（設計單）",
-                    "用 1 個輸入＋1 個輸出<span class=\"hl-b\">先讓它動起來</span>，而且能現場操作驗證",
-                    "調整<span class=\"hl\">判斷的數值或條件</span>，再加入<b>第二個輸出</b>（輸入不換）",
-                    "加上自訂功能並<span class=\"hl-b\">說得出為什麼要這樣改</span>",
-                    "用固定的三句話完成成果發表，並產出一張可帶走的成果卡"
+                    "把一個生活問題，翻成<span class=\"hl\">一句「如果…那麼…否則…」</span>（設計單，1 個輸入＋1 個輸出）",
+                    "自己定<span class=\"hl-b\">兩個測試點</span>（該做／不該做），用模擬動畫檢查設計對不對",
+                    "至少改一版，並<span class=\"hl\">說得出為什麼這樣改</span>（設計日誌自動記下每一版）",
+                    "用固定的三句話完成成果發表，<span class=\"hl-b\">講清楚門檻怎麼決定</span>，並產出一張可帶走的成果卡"
                 ],
                 materials: [
-                    "NKNU 5016B 教具模組",
-                    "前四節用過的元件：超音波距離感測器、可變電阻（旋鈕）、RGB 全彩燈條、直流馬達",
+                    "電腦就好 —— 這一節<b>不接教具</b>，系統會照你的設計生成程式、跑模擬",
+                    "前四節學過的元件：超音波距離感測器、可變電阻（旋鈕）、RGB 全彩燈條、直流馬達",
                     "專題設計單（就在下面，先把要做什麼講清楚）"
                 ],
                 initPlayground: function(container) {
@@ -1901,10 +1903,8 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                                 各選一個，這裡會給你一個點子。
                             </div>
                             <p class="text-xs text-slate-500 leading-relaxed">
-                                ⚠️ 教具上就這 <b>四樣</b>。<b>輸入挑一個就好</b> ——
-                                做自動的用超音波、做手動的用旋鈕，整節課都不換。<br>
-                                ★ 挑戰關要加的是<b>第二個輸出</b>：同一個判斷，
-                                讓燈條和風扇<b>一起動</b>。
+                                ⚠️ 學過的就這 <b>四樣</b>。你的作品<b>挑 1 個輸入＋1 個輸出</b>就好。<br>
+                                ★ 超音波是<b>自動</b>（人一靠近就動作）；旋鈕是<b>手動</b>（轉多少做多少）。
                             </p>
                         </div>
                     `;
@@ -1934,41 +1934,45 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                 },
                 demoHTML: `
                     <div class="flex items-center gap-3 mb-2">
-                        <i data-lucide="layers" class="w-8 h-8 text-fuchsia-400"></i>
-                        <h3 class="text-xl font-bold text-slate-800 tracking-wide">分層任務卡：每組都從基礎關開始</h3>
+                        <i data-lucide="route" class="w-8 h-8 text-fuchsia-400"></i>
+                        <h3 class="text-xl font-bold text-slate-800 tracking-wide">設計師的四步：想 → 測 → 改 → 講</h3>
                     </div>
                     <p class="text-slate-600 mb-4 text-sm sm:text-base leading-relaxed">
-                        ⚠️ 不要一次想做到最完整 —— <span class="hl">先讓它動</span>，
-                        再一層一層加上去。每一關都要<b>現場操作給人看</b>。
+                        ⚠️ 這一節<b>不寫程式</b> —— 程式系統會幫你生成。你要做的是設計師的工作：
+                        <span class="hl">決定它什麼時候該動</span>、<span class="hl-b">證明它真的對</span>、<b>說得出為什麼</b>。
                     </p>
 
-                    <div class="grid gap-4 md:grid-cols-3">
+                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <div class="bg-white border-2 border-emerald-300 rounded-2xl p-5">
-                            <div class="text-xs font-black text-emerald-600 mb-1">① 基礎關</div>
-                            <div class="font-black text-slate-800 text-lg mb-2">先讓它動</div>
+                            <div class="text-xs font-black text-emerald-600 mb-1">① 想</div>
+                            <div class="font-black text-slate-800 text-lg mb-2">設計單</div>
                             <p class="text-sm text-slate-600 leading-relaxed">
-                                選 <b>1 個輸入</b>＋<b>1 個輸出</b>，
-                                完成一個「<span class="hl">如果…那麼…</span>」功能，
-                                並能<b>現場操作驗證</b>。
+                                選情境、<b>1 個輸入＋1 個輸出</b>，
+                                寫成一句「<span class="hl">如果…那麼…否則…</span>」。
+                            </p>
+                        </div>
+                        <div class="bg-white border-2 border-sky-300 rounded-2xl p-5">
+                            <div class="text-xs font-black text-sky-600 mb-1">② 測</div>
+                            <div class="font-black text-slate-800 text-lg mb-2">模擬測試</div>
+                            <p class="text-sm text-slate-600 leading-relaxed">
+                                自己定<b>兩個測試點</b>：什麼時候<b>該做</b>、什麼時候<b>不該做</b>。
+                                系統生成程式、跑動畫，三段都對才算過。
                             </p>
                         </div>
                         <div class="bg-white border-2 border-amber-300 rounded-2xl p-5">
-                            <div class="text-xs font-black text-amber-600 mb-1">② 挑戰關</div>
-                            <div class="font-black text-slate-800 text-lg mb-2">讓它更聰明</div>
+                            <div class="text-xs font-black text-amber-600 mb-1">③ 改</div>
+                            <div class="font-black text-slate-800 text-lg mb-2">設計日誌</div>
                             <p class="text-sm text-slate-600 leading-relaxed">
-                                調整<span class="hl">判斷數值或條件</span>，
-                                再加入<b>第二個輸出</b>。<br>
-                                <span class="text-xs text-slate-500">
-                                ★ 輸入<b>不換</b>：做自動的一路用超音波、做手動的一路用旋鈕。<br>
-                                ⇒ 整個專案就是 <b>一個輸入 ＋ 兩個輸出</b>。</span>
+                                每改一版，系統自動記下<b>改了什麼</b>；你只要寫一句<b>為什麼這樣改</b>。
+                                <b>至少 2 版</b>，最新一版要通過。
                             </p>
                         </div>
                         <div class="bg-white border-2 border-fuchsia-300 rounded-2xl p-5">
-                            <div class="text-xs font-black text-fuchsia-600 mb-1">③ 創意關</div>
-                            <div class="font-black text-slate-800 text-lg mb-2">讓它解決問題</div>
+                            <div class="text-xs font-black text-fuchsia-600 mb-1">④ 講</div>
+                            <div class="font-black text-slate-800 text-lg mb-2">成果發表</div>
                             <p class="text-sm text-slate-600 leading-relaxed">
-                                加入<b>自訂功能</b>，完成一段<span class="hl">測試情境</span>，
-                                並<b>說明你修改的原因</b>。
+                                固定三句話＋一張成果卡，
+                                然後<b>舉手請老師聽你發表</b>。
                             </p>
                         </div>
                     </div>
@@ -1978,43 +1982,38 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                             <div class="w-3 h-3 rounded-full bg-red-500"></div>
                             <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
                             <div class="w-3 h-3 rounded-full bg-green-500"></div>
-                            <span class="ml-4 text-xs text-slate-400 font-mono">基礎關的骨架 — 把方框換成你自己的東西</span>
+                            <span class="ml-4 text-xs text-slate-400 font-mono">系統照設計單生成的程式（範例：玄關迎賓燈）</span>
                         </div>
                         <div class="p-4 sm:p-6 overflow-x-auto text-sm sm:text-base font-mono leading-relaxed text-slate-300">
-<pre class="whitespace-pre"><code><span class="text-rose-400">重複無限次</span>
-  <span class="text-sky-400">讀值</span> ← <span class="text-amber-400">［你的輸入］</span>
-  <span class="text-rose-400">如果</span> <span class="text-sky-400">讀值</span> <span class="text-amber-400">［大於／小於］</span> <span class="text-amber-400">［門檻］</span> <span class="text-rose-400">那麼</span>
-      <span class="text-amber-400">［你的輸出］</span> <span class="text-amber-400">［動作］</span>
+<pre class="whitespace-pre"><code><span class="text-amber-400">當綠旗被點擊</span>
+<span class="text-rose-400">重複無限次</span>
+  <span class="text-sky-400">距離</span> 設為（超音波量到幾公分）
+  <span class="text-rose-400">如果</span> <span class="text-sky-400">距離</span> &lt; <span class="text-amber-400">50</span> <span class="text-rose-400">那麼</span>
+    燈條 全部設為 黃色
   <span class="text-rose-400">否則</span>
-      <span class="text-amber-400">［你的輸出］</span> <span class="text-amber-400">［恢復原狀］</span>
+    燈條 全部熄掉
 </code></pre>
                         </div>
                         <div class="px-4 sm:px-6 pb-5 text-xs sm:text-sm text-slate-400 leading-relaxed">
                             ⚠️ <b>「否則」不要省略</b> —— 少了它，燈亮起來就再也不會暗。
-                            這是第一節那個「門開了沒」的老問題。<br>
-                            ★ 挑戰關就是在這個骨架上<b>多掛一個輸出</b>：
-                            同一個判斷，兩樣東西一起動。
+                            設計單裡可以選「不寫否則」，模擬測試會讓你<b>親眼看到</b>它回不去。
                         </div>
                     </div>
 
-                    <div class="mt-6 bg-slate-900 rounded-2xl overflow-hidden shadow-xl">
-                        <div class="flex items-center gap-2 px-4 py-3 bg-slate-800/50">
-                            <div class="w-3 h-3 rounded-full bg-red-500"></div>
-                            <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
-                            <div class="w-3 h-3 rounded-full bg-green-500"></div>
-                            <span class="ml-4 text-xs text-slate-400 font-mono">挑戰關的骨架 — 一個輸入、兩個輸出</span>
+                    <div class="mt-6 bg-white border-2 border-sky-200 rounded-2xl p-5">
+                        <div class="font-black text-slate-800 mb-2">🎯 兩個測試點怎麼定？（以玄關迎賓燈為例）</div>
+                        <div class="grid sm:grid-cols-2 gap-3 text-sm leading-relaxed">
+                            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                                <b class="text-emerald-700">該做</b>：人站在門口，大約 <span class="hl">30</span> 公分 ⇒ 燈要亮
+                            </div>
+                            <div class="bg-rose-50 border border-rose-200 rounded-xl p-3">
+                                <b class="text-rose-700">不該做</b>：人還在走廊另一頭，大約 <span class="hl">150</span> 公分 ⇒ 燈不該亮
+                            </div>
                         </div>
-                        <div class="p-4 sm:p-6 overflow-x-auto text-sm sm:text-base font-mono leading-relaxed text-slate-300">
-<pre class="whitespace-pre"><code><span class="text-rose-400">重複無限次</span>
-  <span class="text-sky-400">讀值</span> ← <span class="text-amber-400">［你的輸入］</span>　<span class="text-slate-500">// 只有這一個，不再換</span>
-  <span class="text-rose-400">如果</span> <span class="text-sky-400">讀值</span> <span class="text-amber-400">［判斷］</span> <span class="text-amber-400">［門檻］</span> <span class="text-rose-400">那麼</span>
-      <span class="text-amber-400">［輸出一］</span> <span class="text-amber-400">［動作］</span>　<span class="text-slate-500">// 例：燈條亮起來</span>
-      <span class="text-amber-400">［輸出二］</span> <span class="text-amber-400">［動作］</span>　<span class="text-slate-500">// 例：風扇開始轉</span>
-  <span class="text-rose-400">否則</span>
-      <span class="text-amber-400">［輸出一］</span> <span class="text-amber-400">［恢復］</span>
-      <span class="text-amber-400">［輸出二］</span> <span class="text-amber-400">［恢復］</span>
-</code></pre>
-                        </div>
+                        <p class="text-sm text-slate-600 mt-3 leading-relaxed">
+                            動畫照 <b>① 不該 → ② 該 → ③ 回到不該</b> 跑一輪：①不該亮、②要亮、③要熄回去，<b>三段都對</b>才算通過。<br>
+                            ★ 門檻要落在兩個測試點<b>中間</b> —— 門檻 15 的話，人站在 30 公分燈還不會亮，這就是你要改的地方。
+                        </p>
                     </div>
 
                     <div class="mt-6 grid gap-4 md:grid-cols-2">
@@ -2022,11 +2021,11 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                             <div class="font-black text-sky-900 mb-1">🎤 成果發表：固定講這三句就好</div>
                             <ol class="text-sm text-sky-900 leading-relaxed list-decimal pl-5 space-y-1 mt-2">
                                 <li>我要解決的問題是：＿＿＿＿。</li>
-                                <li>當＿＿＿＿時，系統會＿＿＿＿；<b>否則</b>＿＿＿＿。</li>
+                                <li>（如果…那麼…<b>否則</b>… 由系統帶入）我把門檻設在＿＿，<b>因為</b>＿＿＿＿。</li>
                                 <li>我遇到＿＿＿＿，最後用＿＿＿＿解決，<b>我學到</b>＿＿＿＿。</li>
                             </ol>
                             <p class="text-xs text-sky-800 mt-3 leading-relaxed">
-                                ★ 填完會產生一張<b>成果卡</b>，可以<b>下載成圖片</b>；
+                                ★ 填完會產生一張<b>成果卡</b>（含設計日誌），可以<b>下載成圖片</b>；
                                 檔名會自動取成「成果發表-班級_座號_姓名.png」。
                             </p>
                         </div>
@@ -2035,33 +2034,33 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                             <p class="text-sm text-amber-900 leading-relaxed">
                                 「我沒有遇到問題」<b>不算</b> ——
                                 那一格是整段發表<span class="hl-b">最值錢</span>的地方。<br>
-                                第一次燒錄成功了嗎？數字第一次就抓對了嗎？線有沒有插錯過？
-                                <b>那些都算。</b>
+                                翻開你的<b>設計日誌</b>：第一版哪裡不對？為什麼改？改了之後怎樣？
+                                <b>那就是第三句。</b>
                             </p>
                         </div>
                     </div>
 
                     <div class="mt-6 bg-white border-2 border-slate-300 rounded-2xl p-5">
-                        <div class="font-black text-slate-800 mb-2">🧯 卡住的時候，照這個順序檢查</div>
+                        <div class="font-black text-slate-800 mb-2">🧯 模擬沒過的時候，照這個順序檢查</div>
                         <ol class="text-sm text-slate-600 leading-relaxed list-decimal pl-5 space-y-1">
-                            <li><b>線</b>：三支腳有沒有接對？（第三節：G→腳1、P→腳3、S→腳2）</li>
-                            <li><b>數字</b>：門檻填在感測器讀得到的範圍裡嗎？（超音波約 2～200 公分）</li>
-                            <li><b>範圍別搞混</b>：<span class="hl">1023</span> 是讀到的、<span class="hl">255</span> 是每盞燈的亮度、<span class="hl">359</span> 是色環一圈。</li>
+                            <li><b>大於還是小於</b>：超音波是「越近數字越<b>小</b>」—— 人靠近要用「小於」。</li>
+                            <li><b>門檻在中間嗎</b>：門檻要落在「該做」和「不該做」兩個測試點<b>之間</b>。</li>
                             <li><b>「否則」寫了沒</b>：只寫「如果」的話，動作做了就回不去。</li>
-                            <li>還是不動 → 把「如果…那麼…」<b>唸出來給同學聽</b>，通常唸到一半自己就發現了。</li>
+                            <li><b>那麼和否則一樣嗎</b>：兩邊做同一件事，條件成不成立都看不出差別。</li>
+                            <li>還是不過 → 把那一句「如果…那麼…否則…」<b>唸出來給同學聽</b>，通常唸到一半自己就發現了。</li>
                         </ol>
                     </div>
                 `,
-/* ★ 老師 2026-08-25：「第五課不用動手檢核」、
-                   「任務卡改成之前提到的互動介面，當成複習」。
-                   ⇒ 下面那一塊不是檢核，是**兩種模式的展示 ＋ 成果發表**，而且不上鎖。 */
+/* ★ 老師 2026-08-25：「第五課不用動手檢核」⇒ 下面那一塊不上鎖。
+                   ★ 老師 2026-12-02：那一塊改成**模擬測試＋設計日誌 ＋ 成果發表**
+                     （原本「自動／手動兩種模式」的對照，縮成設計單選輸入時的一句提示）。 */
                 lab: { unit: 'u5', warm: 'PLANLAB', checks: 'PROJLAB', gate: false,
                        warmTitle: '📋 專題設計單',
                        warmNote: '三個步驟，把你想做的東西講清楚 —— ' +
                                  '⚠️ 隨時可以回來改，改主意是正常的。',
-                       checkTitle: '🎛️ 兩種模式 ＋ 成果發表',
-                       checkNote: '先玩玩看<b>自動</b>和<b>手動</b>兩種模式（複習前四節）—— ' +
-                                  '你的作品挑一種來做就好。最後把成果整理成一張帶得走的卡片。' }
+                       checkTitle: '🧪 模擬測試 ＋ 成果發表',
+                       checkNote: '系統照你的設計單<b>生成程式、跑動畫</b> —— 你來定兩個測試點，判斷它做得對不對；' +
+                                  '每改一版都記進<b>設計日誌</b>。最後把成果整理成一張帶得走的卡片。' }
             }
 
         };
@@ -2131,7 +2130,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
             const demoContainer = document.getElementById('detail-demo-container');
             demoContainer.innerHTML = typeof data.demoHTML === 'function' ? data.demoHTML() : data.demoHTML;
             /* 🛠️ 程式碼要通過動手檢核才顯示（老師 2026-11-25）。
-               ★ 只鎖第 1～4 節（有暖身＋檢核的）；第 5 節的任務卡骨架是做專題要用的，照舊直接顯示。
+               ★ 只鎖第 1～4 節（有暖身＋檢核的）；第 5 節的教材（設計師四步、測試點怎麼定）照舊直接顯示。
                ★ 備課模式（OPEN_ALL_UNITS）全開，老師看得到。
                ⚠️ 讀不到紀錄時 save.load 會退回這台電腦的紀錄，不會卡死。 */
             const codeLock = !!(data.lab && data.lab.checks && data.lab.gate !== false &&
@@ -2142,7 +2141,11 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                 document.getElementById('demo-locked').classList.toggle('hidden', on);
                 if (on && data.lab && window.LABSCORE) {
                     const u = data.lab.unit, L = window.LABSCORE;
-                    howto.innerHTML = '🛠️ <b>最後的實作</b>：照下面這段程式，用上課的積木程式軟體把積木組出來、燒錄到 5016B 模組，' +
+                    /* ★ 老師 2026-12-02：第 5 節不接教具（模擬測試＋設計日誌）⇒ 最後一步是「發表給老師聽」，不是燒錄 */
+                    howto.innerHTML = data.lab.gate === false
+                      ? '🎤 <b>最後一步</b>：成果卡做好之後<b>舉手請老師聽你發表</b>（三句話＋你的設計日誌）—— ' +
+                        '老師聽過按「通關」，就加 ' + L.POINTS[u].verify + ' 分。'
+                      : '🛠️ <b>最後的實作</b>：照下面這段程式，用上課的積木程式軟體把積木組出來、燒錄到 5016B 模組，' +
                         '讓真的裝置動起來。<br>🙋 裝置動起來之後<b>舉手請老師到位子上檢查</b> —— 老師現場看過按「通關」，' +
                         '就加實作驗收 ' + L.POINTS[u].verify + ' 分，並開放下一節。';
                     /* ⚠️ 2026-11-25 老師：「要現場人工通關確認」⇒ 不再叫學生交 Classroom（繳交審核頁已暫停） */
@@ -2360,6 +2363,9 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                         student: sid,          // AI 覆核要記在誰頭上（額度是全班共用的）
                         plan: planRec,         // 第五節：設計單
                         line: planLine(),      // 第五節：那一句「如果…那麼…」
+                        /* ★ 第五節：模擬的規則（生成程式、三段測試、改了什麼）在設計單模組 ——
+                           ⚠️ 由頁面傳進去，projlab 不自己去找（相依只能單向）。 */
+                        kit: window.PLANLAB,
                         work: (rec && rec.work && rec.work.work) || null,
                         /* ★ 老師 2026-08-25：「班級座號姓名資料能夠由系統自動填入吧」。
                            ⚠️ 用 SSO.me() 的**快取**（同步）—— 這一頁不該為了填一格
@@ -2385,7 +2391,11 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                            等出卡才存的話，學生看完建議跑去改字或直接關掉，
                            指紋就沒留下來，下次進來又送一次。 */
                         onSave: function (work) {
-                            if (work) save.save(UNIT, 'work', { work: work });
+                            if (!work) return;
+                            save.save(UNIT, 'work', { work: work });
+                            /* ⚠️ 本機這一份也要跟著換 —— 回頭改設計單會重掛這一塊，
+                               用的是 rec.work；不換的話剛記的設計日誌會退回載入時那一版。 */
+                            if (rec) rec.work = { work: JSON.parse(JSON.stringify(work)) };
                         },
                         onDone: function (info) {
                             if (!(rec && rec.checks)) save.save(UNIT, 'checks', Object.assign({ tries: info && info.tries }, timed(t0)));
@@ -2397,7 +2407,10 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                             }
                             /* 第五節：任務卡與成果發表的內容也要留著 ——
                                ⚠️ 電腦教室關機會還原，不存的話學生下一節要重打一次。 */
-                            if (info && info.work) save.save(UNIT, 'work', { work: info.work });
+                            if (info && info.work) {
+                                save.save(UNIT, 'work', { work: info.work });
+                                if (rec) rec.work = { work: JSON.parse(JSON.stringify(info.work)) };
+                            }
                         }
                     });
                     fillWhoLater();      // ★ 快取沒有就去問名冊，拿到再補
@@ -2474,7 +2487,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
         }
 
         /* ═══ 專題成績＋依序開放（老師 2026-11-24）══════════════════════
-           ★ 百分制、不跟星星合計：第 1～4 節各 15（暖身 5＋檢核 10），第 5 節 40（設計單 10＋成果卡 15＋老師實作驗收 15）。
+           ★ 百分制、不跟星星合計：第 1～4 節各 15（暖身 5＋檢核 10），第 5 節 40（設計單 10＋成果卡 15＋老師聽發表 15）。
            ★ 第 n 節要等第 n−1 節「暖身＋檢核」都過才開；老師在教師端「5016B 專題」放行的照開。
            ⚠️ 讀不到雲端（斷網、規則擋）⇒ **全部放行、不顯示分數** —— 不可以因為一次讀取失敗把整班鎖住。
            規則在 shared/labscore.js，這裡只負責畫。 */
@@ -2493,8 +2506,8 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                       '<div class="text-sm font-bold text-slate-500">完成 ' + S.done + '／5 節</div>' +
                     '</div>' +
                     '<div class="h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-indigo-500" style="width:' + S.total + '%"></div></div>' +
-                    '<p class="text-xs text-slate-500 mt-2 leading-relaxed">第 1～4 節各 15 分（暖身 3＋動手檢核 6＋老師實作驗收 6）；第 5 節 40 分（設計單 10＋成果卡 15＋老師實作驗收 15）。' +
-                    '實作驗收：裝置動起來後舉手請老師<b>現場檢查</b>，老師按「通關」就打勾。' +
+                    '<p class="text-xs text-slate-500 mt-2 leading-relaxed">第 1～4 節各 15 分（暖身 3＋動手檢核 6＋老師實作驗收 6）；第 5 節 40 分（設計單 10＋成果卡 15＋老師聽發表 15）。' +
+                    '實作驗收：裝置動起來後舉手請老師<b>現場檢查</b>，老師按「通關」就打勾；第 5 節不接裝置，<b>舉手發表給老師聽</b>。' +
                     '這是專題自己的分數，<b>不算進星星</b>。<b>前一節老師通關（實作驗收打勾）後</b>才會開下一節。</p>' +
                   '</div>';
                 cards().forEach(function (el, i) {

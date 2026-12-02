@@ -1,4 +1,4 @@
-/* 第五節「自己的專案」：設計單（planlab）＋ 分層任務卡與成果發表（projlab）
+/* 第五節「自己的專案」：設計單（planlab）＋ 模擬測試、設計日誌與成果發表（projlab）
    跑法：node shared/tests/projlab.test.js   （需要 jsdom）
 
    ★ 老師 2026-08-25：
@@ -7,8 +7,10 @@
      「設計成系統的兩種模式展示，學生的作品可以有兩種選擇」
      成果發表三句 ＋ 可下載的成果卡。
 
-   ⚠️⚠️ 這一節**不是關卡** —— 電腦看不到硬體，判定唯一擋得住的是
-      成果發表那一句「沒有遇到問題」。其他都靠老師巡堂。 */
+   ★★ 老師 2026-12-02：「第五關如果改為單純設計單，不寫程式，配對後直接生成模擬功能程式與動畫呢?
+      重點在於設計理念與過程」⇒ 不接教具；學生自己定兩個測試點，系統生成程式＋動畫，
+      設計日誌自動記每一版（至少 2 版、最新一版通過），成果發表第二句改寫門檻理由。
+   ★ 老師 12-02：「學生自行撰寫的部份，不要完全的空白，要有提示的前後文字」。 */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -50,8 +52,12 @@ section('★★ 設計單：元件就那四樣（老師 2026-08-25 更正）');
 section('★★ 設計單：填完了才算');
 {
   const full = { scene: '玄關迎賓燈', input: 'us', output: 'strip',
-                 act: '整條亮起指定顏色', value: '15', dir: 'lt' };
+                 act: '整條亮起指定顏色', els: '整條熄掉', value: '15', dir: 'lt' };
   ok(P.planReady(full), '填滿 → 過');
+  ok(!P.planReady(Object.assign({}, full, { els: '' })) && /否則/.test(P.sayPlan(Object.assign({}, full, { els: '' }))),
+     '★★ 「否則」沒選 → 不過（老師 12-02：1 輸入＋1 輸出，要有否則）');
+  ok(/；否則　RGB 全彩燈條就整條熄掉/.test(P.planLine(full)) && /沒有寫否則/.test(P.planLine(Object.assign({}, full, { els: P.ELSE_KEEP }))),
+     '   句子裡帶著「否則」；選「不寫否則」時寫明');
   ok(/如果/.test(P.planLine(full)) && /那麼/.test(P.planLine(full)),
      '★★ 組出一句「如果…那麼…」');
   ok(/15/.test(P.planLine(full)) && /公分/.test(P.planLine(full)), '★ 門檻和單位都在句子裡');
@@ -62,63 +68,10 @@ section('★★ 設計單：填完了才算');
   ok(/永遠不會觸發/.test(P.sayPlan(Object.assign({}, full, { value: '900' }))),
      '★★ 門檻填在範圍外 → 明講「永遠不會觸發」');
   const pot = { scene: '氣氛燈', input: 'pot', output: 'moto',
-                act: '依比例調整轉速', value: '50', dir: 'gt' };
+                act: '依比例調整轉速', els: '停下來', value: '50', dir: 'gt' };
   ok(P.planReady(pot) && /%/.test(P.planLine(pot)), '★ 旋鈕那一路也組得出句子');
   ok(/永遠不會觸發/.test(P.sayPlan(Object.assign({}, pot, { value: '150' }))),
      '   旋鈕超過 100% 一樣點破');
-}
-
-section('★★ 兩種模式：改成對照表，而且有新的目的');
-{
-  /* ⚠️⚠️ 老師 2026-08-25：「前面複習已經有配合了，那後面的兩種模式目的是?」
-     ★ 問得對 —— 第一版這裡又放了一組滑桿，和複習盤在做**同一件事**。
-       重複的互動不會多教到什麼，只會讓人以為自己走錯地方。
-     ⇒ 改成對照表，並給它複習盤沒有的目的：
-       「**你的程式裡，條件判斷在哪裡？**」 */
-  ok(J.MODES.length === 2 && J.MODES.map(m => m.key).join() === 'auto,manual',
-     '★ 兩種：自動／手動');
-  ok(/超音波/.test(J.MODES[0].by) && /可變電阻|旋鈕/.test(J.MODES[1].by),
-     '★★ 自動靠超音波、手動靠旋鈕');
-  /* ⚠️ 兩種都要講**代價**，不然學生只會覺得「自動比較厲害」。 */
-  ok(J.MODES.every(m => /⚠️/.test(m.good) && /★/.test(m.good)),
-     '★★ 每一種都要講好處**和代價**');
-  /* ★★ 這一塊真正的目的：條件判斷在哪裡。 */
-  ok(/\*\*有\*\*條件判斷/.test(J.MODES[0].cond),
-     '★★ 自動：**有**條件判斷');
-  ok(/\*\*沒有\*\*條件判斷/.test(J.MODES[1].cond),
-     '★★ 手動：**沒有**條件判斷（所以要自己補一個）');
-  ok(/如果/.test(J.MODES[0].code) && /否則/.test(J.MODES[0].code),
-     '★★ 自動那一欄的骨架寫出「如果…那麼…否則」');
-  /* ⚠️⚠️ 老師 2026-08-25：「自動版本使用超音波，手動版版使用可變電阻，
-     所以一個輸入＋兩個輸出完成這個專案」。
-     ★ 輸入從頭到尾只有一個；挑戰關加的是第二個**輸出**。 */
-  ok(/燈條/.test(J.MODES[0].code) && /風扇/.test(J.MODES[0].code),
-     '★★ 自動那一欄同一個判斷底下**掛兩個輸出**（燈條＋風扇）');
-  ok(/馬達/.test(J.MODES[1].code) && /燈條/.test(J.MODES[1].code),
-     '★★ 手動那一欄也是兩個輸出');
-  ok(J.MODES.every(m => (m.code.match(/類比對應|距離/g) || []).length <= 2),
-     '★ 但輸入只有一個（不會同時讀兩種）');
-  ok(/類比對應/.test(J.MODES[1].code) && !/如果/.test(J.MODES[1].code),
-     '★★ 手動那一欄的骨架**沒有一個「如果」**（那正是要點破的事）');
-  /* ⚠️ 「組別」是舊的稱呼 —— 前面已經改成「研發人員」（單數）。 */
-  ok(!/組別|我們/.test(JSON.stringify(J.MODES)), '★ 兩種模式的說明也用單數（不寫「組別」）');
-  ok(/自己補一個條件/.test(J.MODES[1].note),
-     '★★ 而且明講「做手動的組別要自己補一個條件」');
-  ok(/否則.*不能省|少了它/.test(J.MODES[0].note),
-     '★ 自動那一欄提醒「否則」不能省');
-  /* ⚠️⚠️ 2026-08-25 總體檢抓到的**概念歸屬錯誤**：
-     第一節教的是「加一個變數**記住狀態**」（門開過了沒），
-     病根是「動作一直重複」；
-     少了「否則」的病根是「動作做了**回不去**」。
-     ★ 兩者同一族、不是同一件事 —— 不可以把「否則」說成第一節那一課。 */
-  ok(!/第一節/.test(J.MODES[0].note),
-     '★★ 「否則」不可以歸給第一節（第一節教的是記住狀態）');
-  ok(/門開了沒/.test(J.SHOW_Q[1].hint) && /同一族/.test(J.SHOW_Q[1].hint),
-     '★★ 要連到第一節的話，講清楚是「同一族的毛病」而不是同一件事');
-  /* ⚠️ 舊的滑桿與換算已經整段收掉 —— 不可以留死碼。 */
-  const src = read('shared/projlab.js').replace(/\/\*[\s\S]*?\*\//g, '');
-  ok(!/function autoOf|function manualOf|id="pj-cm"|id="pj-pct"/.test(src),
-     '★★ 第二組滑桿與它的換算整個清掉（留著死碼下一個人會以為它被測過）');
 }
 
 section('★★ ① 元件複習盤（老師：這一段要在最開始）');
@@ -304,711 +257,382 @@ section('★ 設計單的進度提示（老師 2026-12-01：「設計單有進�
   ok(/✅數字/.test(need()) && W.document.activeElement !== null, '★ 填對範圍 ⇒ 馬上打勾（只換那一塊，輸入框不會失焦）');
   ok(/小於 30 公分/.test(box.querySelector('.pl-line').textContent), '   上面那一句「如果…那麼…」也跟著變');
   const a = box.querySelector('#pl-act'); a.selectedIndex = 1; a.dispatchEvent(new W.Event('change', { bubbles: true }));
-  ok(/✅那麼要做什麼/.test(need()) && /✅大於／小於/.test(need()), '   選了動作 ⇒ 三項都打勾');
+  ok(/✅那麼要做什麼/.test(need()) && /✅大於／小於/.test(need()) && /⬜否則要做什麼/.test(need()), '   選了動作 ⇒ 打勾；「否則」還沒選');
+  const e2 = box.querySelector('#pl-els'); e2.selectedIndex = 1; e2.dispatchEvent(new W.Event('change', { bubbles: true }));
+  ok(/✅否則要做什麼/.test(need()), '   選了否則 ⇒ 四項都打勾');
   tap('#pl-done');
   ok(/4 步都完成/.test(box.textContent) && [...box.querySelectorAll('.pl-dot')].every(d => /\bok\b/.test(d.className)), '★ 完成之後四步都打勾');
 }
 
-section('★★ 成果發表：三句話（老師指定，文字不可改）');
+
+section('★★ 模擬的規則都在設計單模組（老師 2026-12-02：不寫程式，配對後直接生成程式與動畫）');
+{
+  const p = { scene: '玄關迎賓燈', input: 'us', output: 'strip', dir: 'lt', value: '15',
+              act: '整條亮起指定顏色', els: '整條熄掉' };
+  const code = P.codeOf(p).map(l => Array(l.ind + 1).join('  ') + l.t).join('\n');
+  ok(/當綠旗被點擊/.test(code) && /重複無限次/.test(code), '★ 生成的程式有綠旗和重複無限次（Scratch 積木的說法）');
+  ok(/如果 距離 < 15 那麼/.test(code) && /否則/.test(code), '★★ 照設計單生成「如果…那麼…否則」');
+  ok(P.codeOf(p).map(l => l.k).join() === 'hat,loop,read,if,then,else,elsedo', '   每一行都標了種類（動畫要知道亮哪一行）');
+  const keep = Object.assign({}, p, { els: P.ELSE_KEEP });
+  ok(!P.codeOf(keep).some(l => l.k === 'else') && P.codeOf(keep).some(l => l.k === 'note'),
+     '★★ 選「不寫否則」⇒ 程式裡真的沒有否則（只留一行說明）');
+  ok(/旋鈕 設為/.test(P.codeOf(Object.assign({}, p, { input: 'pot', value: '50' })).map(l => l.t).join()),
+     '   旋鈕那一組讀的是旋鈕');
+
+  ok(/都要填/.test(P.sayTest(p, '', '150')) && /不能一樣/.test(P.sayTest(p, '30', '30')) &&
+     /2～200/.test(P.sayTest(p, '300', '30')) && P.sayTest(p, '30', '150') === '',
+     '★★ 測試點：要填、要在範圍內、兩個不能一樣');
+  /* ★★ 三段都要判：不該 → 該 → 回到不該 */
+  ok(P.checkRun(p, 30, 150).fails[0].code === 'yes-cond', '★★ 門檻 15、人站 30 ⇒ 該做的時候沒做');
+  const p50 = Object.assign({}, p, { value: '50' });
+  ok(P.checkRun(p50, 30, 150).ok, '★★ 門檻改 50 ⇒ 三段都對');
+  ok(P.checkRun(Object.assign({}, p50, { els: P.ELSE_KEEP }), 30, 150).fails[0].code === 'no-else',
+     '★★ 不寫否則 ⇒ 做了就回不去（讓學生自己撞到）');
+  const gt = P.checkRun(Object.assign({}, p50, { dir: 'gt' }), 30, 150).fails.map(f => f.code).join();
+  ok(gt === 'no-cond,yes-cond', '★★ 大於／小於選反 ⇒ 兩段都錯');
+  ok(P.checkRun(Object.assign({}, p50, { output: 'moto', act: '開始轉動', els: '開始轉動' }), 30, 150).fails[0].code === 'same',
+     '★ 那麼和否則一樣 ⇒ 看不出差別');
+  ok(P.checkRun(p50, 30, 150).phases.length === 3, '   回傳三段（動畫照著跑）');
+  /* 設計日誌自動記「改了什麼」 */
+  const d = P.diffOf(Object.assign({ yes: '30', no: '150' }, p), Object.assign({ yes: '30', no: '150' }, p50));
+  ok(d.length === 1 && d[0] === '門檻 15 → 50 公分', '★★ 改了什麼由系統自動記（' + d.join() + '）');
+  ok(P.diffOf(Object.assign({ yes: '30', no: '150' }, p), Object.assign({ yes: '30', no: '150' }, p)).length === 0,
+     '   沒改 ⇒ 空的');
+}
+
+/* ── 走模擬測試用的小工具 ──
+   ⚠️ 好幾個框掛在同一份 document 上，id 會重複 —— 新版 jsdom（30）遇到「#id 後代」選擇器
+      會去抓 document 裡第一個同 id 的元素（老師電腦上是 30、雲端是 24，雲端綠、老師那邊紅）。
+      ⇒ 一律先 querySelector('#id') 拿到自己框裡那一個，再往下找。 */
+const PLAN = { scene: '玄關迎賓燈', input: 'us', output: 'strip', dir: 'lt', value: '15',
+               act: '整條亮起指定顏色', els: '整條熄掉' };
+function mk(o) {
+  const b = W.document.createElement('div');
+  W.document.body.appendChild(b);
+  const a = J.mount(b, Object.assign({ plan: PLAN, kit: P, instant: true }, o || {}));
+  return { b, a };
+}
+function put(b, id, v) {
+  const e = b.querySelector('#' + id);
+  if (!e) return false;
+  e.value = v;
+  e.dispatchEvent(new W.Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+  return true;
+}
+const tap = (b, id) => b.querySelector('#' + id).dispatchEvent(new W.Event('click', { bubbles: true }));
+/* 一路做到「模擬完成」：v1 門檻 15（沒過）→ v2 門檻 50（過） */
+function simToDone(b) {
+  put(b, 'pj-yes', '30'); put(b, 'pj-no', '150');
+  put(b, 'pj-whyv', '人走到門口大概十五公分'); tap(b, 'pj-run');
+  put(b, 'pj-val', '50');
+  put(b, 'pj-whyv', '上一版人站在三十公分還不會亮'); tap(b, 'pj-run');
+}
+
+section('★★ 🧪 模擬測試：不寫程式，系統照設計生成、跑給你看');
+{
+  let saved = 0, last = null;
+  const { b, a } = mk({ onSave: w => { saved++; last = JSON.parse(JSON.stringify(w)); } });
+  ok(a.tab() === 'sim', '★ 一進來就是模擬測試');
+  ok(/如果 距離 < 15 那麼/.test(b.querySelector('#pj-code').textContent), '★★ 程式已經生成好了（照設計單）');
+  ok(b.querySelector('#pj-stage').querySelectorAll('.pj-led').length === 8, '★ 舞台上有 8 顆燈（燈條）');
+  ok(!!b.querySelector('#pj-stage').querySelector('.lk-dist'), '★ 舞台上有距離尺（超音波）');
+  ok(!!b.querySelector('.pj-tab.off[data-tab="show"]'), '★★ 成果發表還是暗的');
+  tap(b, 'pj-go-show');
+  ok(a.tab() === 'sim' && /先完成/.test(b.textContent), '★★ 還沒做完模擬 ⇒ 進不去成果發表，而且講為什麼');
+
+  /* ★★ 老師 12-02：學生自己寫的地方不能是空白，要有前後文字 */
+  const fills = [...b.querySelectorAll('.pj-fill')];
+  const yesRow = b.querySelector('#pj-yes').closest('.pj-fill');
+  ok(/人（或手）離感測器大約/.test(yesRow.textContent) && /要/.test(yesRow.textContent) && /站在門口/.test(yesRow.textContent),
+     '★★ 測試點「該做」：前面有句子、後面有範例');
+  ok(/不應該/.test(b.querySelector('#pj-no').closest('.pj-fill').textContent), '★★ 測試點「不該做」也是');
+  ok(/一開始這樣設計，是因為/.test(b.querySelector('#pj-whyv').closest('.pj-fill').textContent),
+     '★★ 理由那一格是填空句（不是一格空白）');
+  ok(['pj-yes', 'pj-no', 'pj-whyv', 'pj-val'].every(id => /例：/.test(b.querySelector('#' + id).getAttribute('placeholder'))),
+     '★★ 每一格輸入框都放了範例');
+  ok(fills.length >= 5, '   （' + fills.length + ' 句填空句）');
+
+  tap(b, 'pj-run');
+  ok(/兩個測試點都要填/.test(b.textContent) && !saved, '★ 測試點沒填 ⇒ 不跑、不記');
+  put(b, 'pj-yes', '30'); put(b, 'pj-no', '150');
+  tap(b, 'pj-run');
+  ok(/一開始這樣設計，是因為/.test(b.querySelector('#pj-msg').textContent) && !saved,
+     '★★ 理由沒寫 ⇒ 不跑（設計日誌記的就是想法）');
+  put(b, 'pj-whyv', '人走到門口大概十五公分');
+  tap(b, 'pj-run');
+  let w = a.work();
+  ok(w.log.length === 1 && saved === 1, '★★ 跑一次 ⇒ 自動記成 v1，而且當下就存');
+  ok(!w.log[0].ok && w.log[0].fails[0] === 'yes-cond', '★★ v1 沒過：該做的時候沒做');
+  ok(/還是不成立/.test(b.textContent), '★ 畫面講出哪一段錯');
+  ok(/③/.test(b.querySelector('#pj-stage').textContent), '★ 動畫跑完三段（停在③）');
+  ok(w.log[0].why === '人走到門口大概十五公分' && last.log[0].why === w.log[0].why, '★★ 理由跟著那一版存起來');
+
+  /* 沒改設計 ⇒ 只重播，不多記一版 */
+  ok(/設計沒有改/.test(b.querySelector('#pj-whybox').textContent), '★ 設計沒改 ⇒ 提醒「只會重播」');
+  tap(b, 'pj-run');
+  ok(a.work().log.length === 1 && saved === 1, '★★ 沒改設計按執行 ⇒ 不會多記一版（洗版本數沒用）');
+
+  /* 改門檻 ⇒ 系統自動寫「改了什麼」，學生只寫為什麼 */
+  const box = b.querySelector('#pj-val');
+  put(b, 'pj-val', '50');
+  ok(b.querySelector('#pj-val') === box, '★★ 打字時輸入框還是同一個元素（不會打到一半失焦）');
+  ok(/門檻 15 → 50 公分/.test(b.querySelector('#pj-whybox').textContent), '★★ 改了什麼 → 系統自動記');
+  ok(/我這樣改，是因為/.test(b.querySelector('#pj-whyv').closest('.pj-fill').textContent), '★★ 改版的理由也是填空句');
+  tap(b, 'pj-run');
+  ok(a.work().log.length === 1 && /我這樣改，是因為/.test(b.querySelector('#pj-msg').textContent), '★★ 改版沒寫理由 ⇒ 不跑');
+  put(b, 'pj-whyv', '人走到門口大概十五公分');
+  tap(b, 'pj-run');
+  ok(a.work().log.length === 1 && /一模一樣/.test(b.textContent), '★★ 理由照抄上一版 ⇒ 不收');
+  put(b, 'pj-whyv', '上一版人站在三十公分還不會亮');
+  tap(b, 'pj-run');
+  w = a.work();
+  ok(w.log.length === 2 && w.log[1].ok, '★★ v2 通過');
+  ok(w.log[1].diff.join() === '門檻 15 → 50 公分', '★★ v2 記著改了什麼');
+  ok(/通過了/.test(b.textContent) && /成果發表/.test(b.textContent), '★ 通過 ⇒ 提示可以去成果發表');
+  ok(a.done() && !b.querySelector('.pj-tab.off'), '★★ 至少 2 版＋最新一版通過 ⇒ 成果發表亮了');
+  ok(b.querySelectorAll('.pj-log').length === 2 && /v2/.test(b.querySelector('.pj-log').textContent),
+     '★ 設計日誌列出兩版（新的在上面）');
+  ok(b.querySelector('#pj-need').querySelectorAll('.ok').length === 2, '★ 兩個條件都打勾');
+
+  /* 只有一版就過 ⇒ 鼓勵再試一個想法（至少 2 版） */
+  const m2 = mk();
+  put(m2.b, 'pj-val', '50'); put(m2.b, 'pj-yes', '30'); put(m2.b, 'pj-no', '150');
+  put(m2.b, 'pj-whyv', '門口大概五十公分內就算到了');
+  tap(m2.b, 'pj-run');
+  ok(m2.a.work().log[0].ok && !m2.a.done(), '★★ 第一版就過也還不算完成（至少 2 版）');
+  ok(/不同的想法/.test(m2.b.textContent), '★★ 而且請他再試一個不同的想法來比較');
+
+  /* 不寫否則 ⇒ 動畫最後燈還亮著 */
+  const m3 = mk();
+  put(m3.b, 'pj-val', '50'); put(m3.b, 'pj-els', P.ELSE_KEEP); put(m3.b, 'pj-yes', '30'); put(m3.b, 'pj-no', '150');
+  put(m3.b, 'pj-whyv', '想試試看不寫否則會怎樣');
+  tap(m3.b, 'pj-run');
+  ok(m3.a.work().log[0].fails[0] === 'no-else' && /回不去/.test(m3.b.textContent), '★★ 不寫否則 ⇒ 看到「做了就回不去」');
+  ok([...m3.b.querySelector('#pj-stage').querySelectorAll('.pj-led')].some(l => /background/.test(l.getAttribute('style'))),
+     '★★ 動畫停在③時燈**還亮著**（看得到錯在哪）');
+
+  /* 馬達＋旋鈕那一組 */
+  const m4 = mk({ plan: { scene: '電風扇', input: 'pot', output: 'moto', dir: 'gt', value: '60', act: '開始轉動', els: '停下來' } });
+  ok(!!m4.b.querySelector('#pj-stage').querySelector('.lk-fan, svg') && /旋鈕/.test(m4.b.querySelector('#pj-stage').textContent),
+     '★ 旋鈕＋馬達：舞台換成旋鈕和風扇');
+  ok(/旋鈕轉到大約/.test(m4.b.querySelector('#pj-yes').closest('.pj-fill').textContent), '★ 測試點的句子跟著換成旋鈕');
+
+  /* 帶著上次的紀錄回來 */
+  const m5 = mk({ work: last });
+  ok(m5.a.work().log.length === 2 && m5.b.querySelector('#pj-yes').value === '30', '★★ 重新整理 ⇒ 日誌和測試點都還在');
+  /* 設計單換了輸入／輸出 ⇒ 那是另一個作品，舊日誌不算 */
+  const m6 = mk({ work: last, plan: Object.assign({}, PLAN, { output: 'moto', act: '開始轉動', els: '停下來' }) });
+  ok(m6.a.work().log.length === 0, '★★ 設計單換了輸出 ⇒ 舊日誌不算（不然換作品也能直接過）');
+  /* 沒有設計單 */
+  const m7 = mk({ plan: null });
+  ok(/先完成上面的/.test(m7.b.textContent) && !m7.b.querySelector('#pj-run'), '★ 沒有設計單 ⇒ 請他先做設計單');
+  /* 沒傳 kit ⇒ 不可以自己去找（相依只能單向） */
+  const m8 = mk({ kit: null });
+  ok(!m8.b.querySelector('#pj-run'), '★★ 沒傳 kit 就不自己去抓設計單模組');
+}
+
+section('★★ 動畫：照「不該 → 該 → 回到不該」，執行到哪一行亮哪一行');
+{
+  const b = W.document.createElement('div');
+  W.document.body.appendChild(b);
+  const a = J.mount(b, { plan: Object.assign({}, PLAN, { value: '50' }), kit: P });   // ⚠️ 不帶 instant
+  put(b, 'pj-yes', '30'); put(b, 'pj-no', '150'); put(b, 'pj-whyv', '門口五十公分內就算到了');
+  tap(b, 'pj-run');
+  ok(!!b.querySelector('#pj-code').querySelector('.pj-cl.now'), '★★ 跑的時候有一行是亮的');
+  ok(/①/.test(b.querySelector('#pj-stage').textContent), '★ 從①開始');
+  ok(b.querySelector('#pj-skip').style.display === '', '★ 「直接看結果」那顆出現了');
+  tap(b, 'pj-skip');
+  ok(/③/.test(b.querySelector('#pj-stage').textContent) && /通過/.test(b.textContent), '★★ 按「直接看結果」⇒ 跳到最後、講結果');
+  ok(a.work().log.length === 1, '   紀錄照記');
+  const src = read('shared/projlab.js');
+  ok(/stopAnim\(\);\n\s*el\.innerHTML/.test(src), '★ 換頁前先停掉計時器（不然舊畫面的動畫會畫到新畫面上）');
+}
+
+section('★★ 成果發表：三句話，每一格都有前後文字（老師 12-02）');
 {
   ok(J.SHOW_Q.length === 3, '三句');
-  /* ★ 老師 2026-08-25：前面改成「研發人員」（單數），三句主詞一律「我」。 */
-  ok(/^我要解決的問題是/.test(J.SHOW_Q[0].t), '★★ 第一句：我要解決的問題是');
-  ok(!J.SHOW_Q.some(q => /我們/.test(q.t)), '★★ 三句都沒有「我們」');
-  /* ★★ 老師 2026-08-25（追加）：「要有兩種條件(如果 那麼 否則)」。 */
-  /* ★★ 老師 2026-08-25（再追加）：「輸出元件 兩個都要，所以…的反應要分兩種，
-     直接幫使用者註明 (燈條)(馬達)」。 */
-  ok(/當.*時，（燈條）.*（馬達）.*；否則（燈條）.*（馬達）/.test(J.SHOW_Q[1].t),
-     '★★ 第二句：兩個輸出各一格，而且**直接註明（燈條）（馬達）**');
-  ok(J.SHOW_Q[1].slots.join() === 'when,thenL,thenM,elsL,elsM', '★★ 五格');
-  ok(/玄關燈|電扇/.test(J.SHOW_Q[1].hint),
-     '★★ 加註要說「可以讀成你作品裡的東西」（他可能換成電燈、電扇）');
-  /* ⚠️⚠️ 拆成四格之後，正確答案自然很短（「熄掉」「停下來」）——
-     門檻沒跟著調的話，學生會被逼著寫廢話。 */
-  ok(J.MIN_IO < J.MIN, '★★ 輸出那四格的字數門檻要比別格低（' +
-     J.MIN_IO + ' < ' + J.MIN + '）');
-  ok(/否則/.test(J.SHOW_Q[1].hint) && /回不去/.test(J.SHOW_Q[1].hint),
-     '★★ 加註要點破「少了否則，動作做了就回不去」（第一節那一課）');
-  /* ★★ 老師 2026-08-25：「我遇到＿＿，最後用＿＿解決，我學到＿＿」。
-     ⚠️ 多的那一格是**反思** —— 前兩格講「事情經過」，第三格才是「所以呢」。
-        沒有它，發表就停在「我修好了」。 */
-  ok(/^我遇到.*最後用.*解決.*我學到/.test(J.SHOW_Q[2].t),
-     '★★ 第三句：我遇到＿＿，最後用＿＿解決，**我學到**＿＿');
-  ok(J.SHOW_Q[2].slots.join() === 'trouble,fix,learn', '★★ 三格（含我學到）');
-  ok(J.SHOW_Q.every(q => q.ph && q.ph.length === q.slots.length), '   每一格都有範例');
+  ok(J.SHOW_Q.every(q => q.slots.length === q.pre.length && q.pre.length === q.post.length && q.post.length === q.ph.length),
+     '★★ 每一格都配好「前面的字、後面的字、範例」');
+  ok(J.SHOW_Q.every(q => q.ph.every(t => /^例：/.test(t))), '★ 範例都以「例：」開頭（看得出是範例）');
+  ok(/我把門檻設在/.test(J.SHOW_Q[1].t) && J.SHOW_Q[1].slots.join() === 'why',
+     '★★ 第二句改成「我把門檻設在＿＿，因為＿＿」（設計本身系統帶入）');
+  const base = { log: [{ v: 1, ok: false }, { v: 2, ok: true }], problem: '玄關太暗看不到', why: '人走到門口大概三十公分',
+                 trouble: '第一版門檻太小', fix: '把門檻改成五十', learn: '門檻要看人站哪裡' };
+  ok(J.judgeShow(base).ok, '★ 都寫了 ⇒ 過');
+  ok(J.judgeShow(Object.assign({}, base, { log: [{ v: 1, ok: true }] })).how === 'nosim', '★★ 日誌只有一版 ⇒ 不給過');
+  ok(J.judgeShow(Object.assign({}, base, { log: [{ v: 1, ok: true }, { v: 2, ok: false }] })).how === 'nosim', '★★ 最新一版沒過 ⇒ 不給過');
+  ok(J.judgeShow(Object.assign({}, base, { trouble: '沒有' })).how === 'notrouble', '★★ 「沒有遇到問題」擋下來');
+  ok(/設計日誌/.test(J.sayShow({ how: 'notrouble' })), '★★ 而且叫他回去看設計日誌');
+  const r = J.judgeShow(Object.assign({}, base, { why: '因為' }));
+  ok(r.how === 'short' && r.miss.join() === 'why' && /門檻為什麼/.test(J.sayShow(r)), '★ 太短 ⇒ 點名哪一格');
 
-  /* ⚠️ 第二句的「當…」現在要看得出是**條件**（老師 2026-08-25：
-     「一定要有條件判斷」）—— 範例本身也要合格。 */
-  /* ⚠️ 規格（模式＋輸出）現在是必填 —— 一張沒有規格的成果卡
-     看不出他做了什麼。 */
-  /* ⚠️ 老師 2026-08-25（再追加）：「輸出元件 兩個都要」——
-     所以「系統會…」和「否則…」各拆成燈條、馬達兩格。 */
-  const v = { mode: '自動',
-              problem: '晚上回家玄關太暗', when: '距離小於 30 公分',
-              thenL: '亮起暖黃色', thenM: '慢慢開始轉',
-              elsL: '熄掉', elsM: '停下來', trouble: '距離一直跳，燈會閃',
-              fix: '把門檻改成進 15 出 25 兩個數字',
-              learn: '感測器讀到的數字會抖，門檻不能只設一個' };
-  ok(J.judgeShow(v).ok, '填滿 → 過');
-  ok(!J.judgeShow(Object.assign({}, v, { thenL: '' })).ok, '   少一格 → 不過');
-  /* ⚠️⚠️ 「否則」那**兩格**空著都要擋 —— 那正是第一節「門開了沒」的病根。 */
-  ok(!J.judgeShow(Object.assign({}, v, { elsL: '' })).ok, '★★ 否則（燈條）空著 → 不過');
-  ok(!J.judgeShow(Object.assign({}, v, { elsM: '' })).ok, '★★ 否則（馬達）空著 → 不過');
-  ok(/否則（馬達）/.test(J.sayShow(J.judgeShow(Object.assign({}, v, { elsM: '' })))),
-     '★★ 回饋分得出是**哪一個輸出**沒填');
-  ok(!J.judgeShow(Object.assign({}, v, { learn: '' })).ok, '★★ 「我學到」空著 → 不過');
-  ok(J.judgeShow(Object.assign({}, v, { learn: '' })).miss.indexOf('learn') >= 0 &&
-     /我學到/.test(J.sayShow(J.judgeShow(Object.assign({}, v, { learn: '' })))),
-     '★ 而且點名是「我學到」那一格');
-  /* ⚠️ 規格不完整就出不了卡 —— 一張沒有規格的成果卡看不出他做了什麼。 */
-  ok(J.judgeShow(Object.assign({}, v, { mode: '' })).how === 'nomode',
-     '★★ 沒挑模式 → 擋下來');
-  ok(/挑一種模式/.test(J.sayShow({ how: 'nomode' })), '   而且告訴他去哪裡挑');
-  /* ⚠️ 老師 2026-08-25（再追加）：「輸出元件 **兩個都要**」——
-     所以那個勾選整段拿掉了。留著一個永遠成立的勾選，
-     就是補償一個不存在的情況（這幾輪一直在犯的錯）。 */
-  const src4 = read('shared/projlab.js').replace(/\/\*[\s\S]*?\*\//g, '');
-  ok(!/data-out=|f\.outs|'noout'/.test(src4), '★★ 輸出的勾選整段清掉（兩個都要，沒得選）');
-  ok(J.specOf({ mode: '自動' }).outs.length === 2, '★★ 規格一律列兩個輸出');
-  ok(/兩個輸出/.test(J.specOf({ mode: '自動' }).level),
-     '★ 完成階段固定寫「一個輸入 ＋ 兩個輸出」');
-  ok(J.judgeShow(Object.assign({}, v, { thenM: '' })).miss.indexOf('thenM') >= 0,
-     '★ 而且點名是哪一格');
-  /* ⚠️ 回饋要分得出**是哪一個輸出** —— 兩格都叫「系統會…」的話，
-     學生看到「還有沒填完的：系統會…」根本不知道要填哪一格。 */
-  ok(/（馬達）/.test(J.sayShow(J.judgeShow(Object.assign({}, v, { thenM: '' })))) &&
-     !/（燈條）/.test(J.sayShow(J.judgeShow(Object.assign({}, v, { thenM: '' })))),
-     '★★ 只點名（馬達）那一格，不會兩個都講');
-  /* ⚠️⚠️ 「沒有遇到問題」是第三句最常見的敷衍，而那一格最值錢。
-     ⚠️ 而且**短的那幾個也要判成 notrouble**，不可以只回「太短」——
-        回「太短」會把他推去補成「沒有遇到問題」，剛好過長度，
-        這一格最值錢的東西還是沒寫。 */
-  ['沒有', '沒有遇到什麼問題', '都很順利', '無', '沒'].forEach(t => {
-    const rr = J.judgeShow(Object.assign({}, v, { trouble: t }));
-    ok(!rr.ok && rr.how === 'notrouble', '★★ 「' + t + '」→ 擋下來，而且點破是在敷衍');
-  });
-  ok(/最值錢|燒錄|插錯/.test(J.sayShow({ how: 'notrouble' })),
-     '★★ 而且要給他方向（燒錄、數字、接線都算）');
-
-  /* ★★ 老師 2026-08-25：「加註 如果 那麼 或者 如果 那麼 否則
-     一定要有條件判斷」。
-     ⚠️ 第二句不是在描述「我們做了什麼」，它就是**程式裡那個判斷**。
-        寫不出條件的組別，通常是程式裡也沒有 —— 那才是要抓的。 */
-  ok(/如果/.test(J.SHOW_Q[1].hint) && /那麼/.test(J.SHOW_Q[1].hint) &&
-     /否則/.test(J.SHOW_Q[1].hint),
-     '★★ 第二句旁邊加註「如果…那麼…否則…」');
-  ['當我們做好的時候', '大家一起努力', '完成之後'].forEach(t => {
-    const rr = J.judgeShow(Object.assign({}, v, { when: t }));
-    ok(!rr.ok && rr.how === 'nocond', '★★ 「' + t + '」不是條件 → 擋下來');
-  });
-  /* ⚠️ 但要**放寬到生活講法** —— 國中生講得出那個意思就算，
-     不必寫成數學式，不然會卡在措辭上。 */
-  ['距離小於 30 公分', '有人太近的時候', '旋鈕轉到底', '手靠近感測器', '超過 15 公分']
-    .forEach(t => {
-      ok(J.judgeShow(Object.assign({}, v, { when: t })).ok,
-         '★ 「' + t + '」算條件（生活講法也收）');
-    });
-  ok(/如果/.test(J.sayShow({ how: 'nocond' })) && /拿什麼在比/.test(J.sayShow({ how: 'nocond' })),
-     '★★ 擋下來的時候要說清楚「條件要看得出拿什麼在比」');
-}
-
-section('★★ 成果卡：帶得走（老師 2026-08-25 追加）');
-{
-  const v = { mode: '自動', problem: '玄關太暗', when: '有人靠近',
-              thenL: '燈亮起來', thenM: '風扇轉', elsL: '燈關掉', elsM: '風扇停',
-              trouble: '燈一直閃', fix: '加了兩個門檻', learn: '門檻要兩個' };
-  const html = J.cardHtml(v, { scene: '玄關迎賓燈', team: '二年三班第 4 組',
-                               mode: '自動', date: '2026/8/25' });
-  ok(/玄關迎賓燈/.test(html) && /二年三班第 4 組/.test(html), '★ 卡片上有題目和研發人員');
-  /* ★ 老師 2026-08-25：「成果卡應該要有手動或自動系統選擇，
-     超音波或可變電阻，配燈條與馬達，完整版本的格式」。 */
-  ok(/控制模式/.test(html) && /自動模式/.test(html), '★★ 規格表寫出控制模式');
-  ok(/輸入元件/.test(html) && /超音波距離感測器/.test(html),
-     '★★ 輸入元件由模式帶出來（自動＝超音波）');
-  ok(/Trig = A2/.test(html), '★ 連接腳都寫上去');
-  ok(/輸出元件/.test(html) && /RGB 全彩燈條/.test(html) && /直流馬達/.test(html),
-     '★★ 輸出元件（燈條＋馬達）');
-  ok(/一個輸入 ＋ 兩個輸出/.test(html), '★ 系統架構固定寫「一個輸入 ＋ 兩個輸出」');
-  ok(/專題成果報告/.test(html) && /一、系統規格/.test(html) &&
-     /二、動作說明/.test(html) && /三、問題與解決/.test(html),
-     '★★ 正式文件的版面（抬頭＋三段編號）');
-  ok(/研發人員簽名/.test(html) && /教師確認/.test(html), '★ 有簽名欄');
-  ok(/我要解決的問題是/.test(html) && /最後用/.test(html) && /我學到/.test(html),
-     '★★ 三句話都在卡片上（含「我學到」）');
-  /* ★★ 第二句在卡片上要**分兩列**：燈條一列、馬達一列。 */
-  /* ⚠️ 要釘在**表格的標題欄**上 —— 只查「頁面某處有『燈條』」的話，
-     「否則 燈條」那一列也會讓它過，標題欄漏掉照樣綠。 */
-  ok(/<th>燈條<\/th>/.test(html) && /<th>馬達<\/th>/.test(html),
-     '★★ 卡片上兩個輸出各自一列（標題欄標明是哪一個）');
-  ok(/<th>否則 燈條<\/th>/.test(html) && /<th>否則 馬達<\/th>/.test(html),
-     '★★ 「否則」那兩格也各自一列');
-  ok(!/我們/.test(html), '★ 卡片上沒有「我們」');
-  /* ⚠️⚠️ 下載成 PNG 的那一版**版面是另一份**（cardLines）——
-     兩份要一起改。突變測試證實：把 cardLines 的「我學到」刪掉，
-     網頁版照樣正確、測試也照樣綠，**只有下載下來的圖少一句**。 */
-  const rows = J.cardLines(v);
-  const txt = rows.map(r => (r.s || '') + (r.k || '') + (r.v || '')).join('\n');
-  ok(rows.filter(r => r.s).length === 3, '★★ 下載版也有三段標題');
-  ok(/一、系統規格/.test(txt) && /二、動作說明/.test(txt) && /三、問題與解決/.test(txt),
-     '★★ 而且和網頁版同一套段落');
-  /* ⚠️⚠️ 老師 2026-08-25：「系統規格中…這個自己一行」。
-     ★ 第一版把四項規格擠成兩行文字（「控制模式：…｜輸入：…」）——
-       看起來像備註，不像規格表。 */
-  const spec = rows.filter(r => r.t === 'spec');
-  ok(spec.length >= 4, '★★ 系統規格**一項一行**（' + spec.length + ' 行）');
-  ok(spec.map(r => r.k).join() === '控制模式,輸入元件,接腳,輸出元件,系統架構',
-     '★★ 四項規格各自一列，欄位名和內容分開');
-  ok(spec.every(r => r.v && String(r.v).indexOf('：') < 0),
-     '★ 每一格只放**內容**，不再把欄位名塞進同一格');
-  /* ⚠️⚠️ 老師 2026-08-25：「使用者自己輸入的文字用不同顏色表示」——
-     所以每一格都要標得出**誰填的**。 */
-  ok(rows.filter(r => r.own).length >= 7,
-     '★★ 學生自己填的那幾格都標了 own（要上色）');
-  ok(spec.every(r => !r.own), '★★ 規格那幾行是系統填的，不上色');
-  ok(/我要解決的問題是/.test(txt), '★ ① 我要解決的問題是');
-  ok(rows.some(r => r.t === 'cond'), '★★ 條件那一列**單獨一種樣式**（它就是程式裡的「如果」）');
-  ok(rows.filter(r => r.t === 'io').length === 4,
-     '★★ 兩個輸出 ×（那麼／否則）＝ 四列，各自一行');
-  ok(/我遇到/.test(txt) && /解決/.test(txt), '★ ③ 我遇到…最後用…解決');
-  ok(/我學到/.test(txt) && txt.indexOf(v.learn) >= 0, '★★ ④ 我學到（下載版也要有）');
-  ok(!/我們/.test(txt), '★ 下載版也沒有「我們」');
-  /* ★ 顏色：畫的時候學生的字要用不同顏色，而且卡片上要有圖例。 */
-  /* ⚠️⚠️ 這幾條要**只看 drawCard（PNG 版）那一段**。
-     HTML 版和 PNG 版用了同樣的字串（「藍色的字是研發人員自己填的」、
-     row('專題名稱', …)），整份原始碼一起搜的話，
-     **PNG 版改壞了照樣綠** —— 因為 HTML 版那一份還在。
-     ★ 這個教訓這一輪已經是第三次了（先前是 cardLines、<th>燈條）。 */
-  const all5 = read('shared/projlab.js').replace(/\/\*[\s\S]*?\*\//g, '');
-  const src5 = all5.slice(all5.indexOf('function drawCard'),
-                          all5.indexOf('function downloadPng'));
-  ok(/C_OWN = '#1d4ed8'/.test(all5) && /own \? C_OWN : C_TXT/.test(src5),
-     '★★ 下載版真的用兩種顏色畫（學生的字 vs 系統填的）');
-  ok(/row\('專題名稱', m\.scene, true\)/.test(src5),
-     '★★ PNG 版：專題名稱算學生填的（上色）');
-  ok(/row\('研發人員', m\.team, false\)/.test(src5), '★ 研發人員是系統填的（不上色）');
-  ok(/藍色的字是研發人員自己填的/.test(src5),
-     '★★ PNG 版有顏色圖例 —— 不然看的人不知道顏色代表什麼');
-  ok(/pj-own/.test(J.cardHtml(v, {})) && /藍色的字/.test(J.cardHtml(v, {})),
-     '★ 網頁版也上同一種色、也有圖例');
-  /* ⚠️⚠️ 老師 2026-08-25：「『產生成果卡』的排版怎麼跑掉了，
-     使用者輸入的字換行排版錯亂」。
-     ★ 病根：.pj-li 是 flex 容器，flex 把**每一個子節點**當成獨立 item ——
-       文字片段、<span class=pj-own>、<table> 全部並排，整段被拆成一條橫排。
-     ⇒ 只留兩個 flex item：編號圓點、內容區塊。 */
-  const dd = new JSDOM('<div>' + J.cardHtml(v, { scene: 'x', team: 'y' }) + '</div>');
-  const lis = [...dd.window.document.querySelectorAll('.pj-li')];
-  ok(lis.length === 4, '★ 四條內文');
-  ok(lis.every(el => el.children.length === 2),
-     '★★ 每一條只有**兩個** flex item（編號＋內容），不然會被拆成橫排');
-  ok(lis.every(el => el.children[0].className === 'pj-no' &&
-                     el.children[1].className === 'pj-li-b'),
-     '★★ 而且順序固定：編號圓點、內容區塊');
-  /* ⚠️ 樣式也要只套在編號上 —— `.pj-li span{…}` 會把內容裡的
-     .pj-own 一起套成 22px 的圓點，學生的字整個被壓爛。 */
-  const css5 = read('shared/projlab.js');
-  ok(/'\.pj-li>\.pj-no\{/.test(css5) && !/'\.pj-li span\{/.test(css5),
-     '★★ 圓點的樣式只套在 .pj-no（不是所有 span）');
-  /* ⚠️ 卡片上**每一格都是學生自己打的字**，全部都要跳脫。 */
-  ['problem', 'when', 'thenL', 'thenM', 'elsL', 'elsM',
-   'trouble', 'fix', 'learn'].forEach(k => {
-    const w = Object.assign({}, v); w[k] = '<img src=x onerror=alert(1)>';
-    ok(!/<img/.test(J.cardHtml(w, {})), '★★ ' + k + ' 有跳脫');
-  });
-  ['scene', 'team', 'mode', 'line'].forEach(k => {
-    const m = { scene: 'x', team: 'x', mode: 'x', line: 'x' };
-    m[k] = '<img src=x onerror=alert(1)>';
-    ok(!/<img/.test(J.cardHtml(v, m)), '★★ ' + k + ' 也要跳脫（情境可以自訂）');
-  });
-
-  /* ⚠️⚠️ jsPDF 那一類的函式庫預設不含中文字型 —— 印出來是一排豆腐字。
-     ⚠️ 這一條要**先剝註解**：程式碼的註解裡就寫著「不用 jsPDF」，
-        不剝的話這條永遠是紅的（第八次踩到同一族的坑）。 */
-  const src = read('shared/projlab.js').replace(/\/\*[\s\S]*?\*\//g, '');
-  ok(!/jspdf|html2canvas|pdfmake/i.test(src),
-     '★★ 不用 jsPDF／html2canvas（中文會變豆腐字，而且電腦教室未必載得到）');
-  /* ⚠️ 老師 2026-08-25：「保留下載成圖片就好」。
-     ★ 列印那條路整段拿掉了 —— 連 printCard()、@media print、
-       #pj-print-root 都清掉。
-     ⚠️ 留著一條沒有按鈕會走到的路，比刪掉更糟：
-        下一個人會以為它還被用著、還被測過。 */
-  ok(!/printCard|global\.print\(\)|@media print|pj-print-root/.test(src),
-     '★★ 列印那條路整段清乾淨（沒有留死碼）');
-  ok(/toDataURL\('image\/png'\)/.test(src), '★ 只留下載成 PNG');
-
-  /* ★ 老師 2026-08-25：檔名為「成果發表-班級_座號_姓名.png」。 */
-  ok(J.fileName({ file: '二年三班_13_王小明' }) === '成果發表-二年三班_13_王小明.png',
-     '★★ 檔名＝成果發表-班級_座號_姓名.png');
-  /* ⚠️ Windows 不收 \ / : * ? " < > | 那幾個字 —— 有的話整個存不下來。 */
-  ok(!/[\\/:*?"<>|]/.test(J.fileName({ file: '二年3班/13*王<小>明' })),
-     '★★ 非法字元清掉（不然 Windows 拒存）');
-  ok(!/\s/.test(J.fileName({ file: '二年三班 13 王小明' })),
-     '★ 空白也拿掉（一整批交上來才排得了序）');
-  /* ⚠️ 讀不到身分的時候不要湊出「成果發表-.png」那種檔名。 */
-  ok(J.fileName({ scene: '玄關迎賓燈' }) === '成果發表-玄關迎賓燈.png',
-     '★★ 沒有身分就退回專題名稱（至少看得出是誰的作品）');
-  ok(J.fileName({}) === '成果發表-專題.png', '   什麼都沒有也不會變成「成果發表-.png」');
-  ok(/關機會還原/.test(src), '★★ 提醒學生電腦教室關機會還原，記得把檔案帶走');
-}
-
-section('★★ 走一遍：展示 → 成果卡');
-{
-  const el = W.document.getElementById('x');
   let done = null;
-  const line = '如果　超音波距離小於 15 公分　那麼　RGB 全彩燈條就整條亮起指定顏色。';
-  const api = J.mount(el, { line: line, plan: { scene: '玄關迎賓燈' },
-                            onDone: i => { done = i; } });
-  const set = (id, v) => { const e = el.querySelector('#' + id); if (e) e.value = v; return !!e; };
-  const click = id => el.querySelector('#' + id)
-    .dispatchEvent(new W.Event('click', { bubbles: true }));
+  const m = mk({ who: '二年三班　13 號　王小明', whoFile: '二年三班_13_王小明', onDone: i => { done = i; } });
+  simToDone(m.b);
+  tap(m.b, 'pj-go-show');
+  ok(m.a.tab() === 'show', '★ 模擬完成 ⇒ 進得去');
+  const t = m.b.textContent;
+  ok(/我要解決的問題是/.test(t) && /我遇到/.test(t) && /最後用/.test(t) && /我學到/.test(t), '★★ 三句的前後文字都在畫面上');
+  ok(/如果　超音波距離感測器/.test(m.b.querySelector('.pj-cond-box').textContent) || /如果/.test(m.b.querySelector('.pj-cond-box').textContent),
+     '★★ 「如果…那麼…否則」由設計自動帶入（不用再寫）');
+  ok(/50 公分/.test(m.b.querySelector('#pj-why').closest('.pj-fill').textContent) &&
+     /我把門檻設在/.test(m.b.querySelector('#pj-why').closest('.pj-fill').textContent),
+     '★★ 「我把門檻設在 50 公分，因為…」—— 數字自動帶入最新一版');
+  ok(/v1 ❌/.test(m.b.querySelector('.pj-hint').textContent) && /v2 ✅/.test(m.b.querySelector('.pj-hint').textContent),
+     '★★ 第三句旁邊列出設計日誌（v1 ❌ → v2 ✅），提示他從這裡寫');
+  ok(['pj-problem', 'pj-why', 'pj-trouble', 'pj-fix', 'pj-learn'].every(id => /例：/.test(m.b.querySelector('#' + id).getAttribute('placeholder'))),
+     '★★ 五格都有範例');
+  put(m.b, 'pj-problem', '晚上回家玄關太暗，開燈要摸半天');
+  put(m.b, 'pj-why', '人走到門口大約三十公分，設五十才來得及先亮');
+  put(m.b, 'pj-trouble', '沒有'); put(m.b, 'pj-fix', '把門檻改成五十');
+  put(m.b, 'pj-learn', '門檻要看人真的會站在哪裡');
+  tap(m.b, 'pj-make');
+  ok(!done && /設計日誌/.test(m.b.querySelector('#pj-msg').textContent), '★★ 第三句寫「沒有」⇒ 擋下來');
+  put(m.b, 'pj-trouble', '第一版門檻十五，人到門口還不會亮');
+  tap(m.b, 'pj-make');
+  ok(!!done && !!m.b.querySelector('#pj-card'), '★ 寫完 ⇒ 出卡');
+  ok(/老師聽你發表/.test(m.b.textContent), '★★ 出卡後請他舉手讓老師聽發表（配分：老師聽發表 15）');
+  ok(!!m.b.querySelector('#pj-png') && /成果發表-二年三班_13_王小明\.png/.test(m.b.textContent), '★ 下載圖片、檔名帶身分');
+  ok(done.work.log.length === 2 && done.work.trouble, '★ onDone 帶出整份（含日誌）');
+  tap(m.b, 'pj-back');
+  ok(m.b.querySelector('#pj-problem').value === '晚上回家玄關太暗，開燈要摸半天', '★★ 回去改的時候字還在');
+  ok(!/列印|另存|PDF/.test(m.b.textContent), '★ 不提列印／PDF');
+}
 
-  ok(api.tab() === 'demo', '★ 一進來是兩種模式的對照（不是關卡）');
-  ok(/玄關迎賓燈/.test(el.textContent) && /15 公分/.test(el.textContent),
-     '★★ 畫面上一直掛著設計單那一句');
-  /* ⚠️ 老師：「第五課不用動手檢核」—— 兩塊都是開的，隨時可以來回。 */
-  ok(!!el.querySelector('[data-tab="show"]'), '★★ 成果發表一開始就點得到（沒有鎖）');
-  /* ★★ 這一塊的目的是「條件判斷在哪裡」，不是再拉一次滑桿。 */
-  ok(!el.querySelector('#pj-cm') && !el.querySelector('#pj-pct'),
-     '★★ 沒有第二組滑桿了（那和複習盤重複）');
-  ok(el.querySelectorAll('.pj-col').length === 2, '★ 兩欄對照表');
-  ok(/一個輸入 ＋ 兩個輸出/.test(el.textContent),
-     '★★ 畫面上明講「一個輸入 ＋ 兩個輸出」（老師 2026-08-25）');
-  ok(/輸入從頭到尾不換/.test(el.textContent),
-     '★★ 而且明講輸入不換 —— 挑戰關加的是第二個輸出');
-  ok(/否則/.test(el.textContent), '★★ 自動那一欄看得到「否則」');
-  ok(/沒有.{0,2}條件判斷/.test(el.textContent),
-     '★★ 手動那一欄明講「沒有條件判斷」');
-  ok(/一定要有一個「如果」/.test(el.textContent),
-     '★★ 而且收尾要求：不管做哪一種，程式裡一定要有一個「如果」');
-  /* ⚠️⚠️ 老師 2026-08-25：「模式 沒有決定應該不能進入 下一步吧?」
-     ★ 對 —— 而且不只是出卡時才擋：**沒選模式，第二句的範例就給不出來**。
-       讓他先進去看到一組通用範例、寫完才被退回來，比一開始就擋更糟。 */
-  ok(!api.work().mode, '   （還沒挑模式）');
-  el.querySelector('[data-tab="show"]').dispatchEvent(new W.Event('click', { bubbles: true }));
-  ok(api.tab() === 'demo', '★★ 沒挑模式 → 分頁點不進去');
-  ok(/先挑一種模式/.test(el.textContent), '★★ 而且講清楚為什麼');
-  click('pj-go-show');
-  ok(api.tab() === 'demo', '★★ 「下一步」那顆按鈕也一樣進不去');
-  ok(!!el.querySelector('.pj-tab.off'), '★ 那個分頁看得出是暗的（不是按了沒反應）');
-  /* ⚠️ 按鈕**自己**也要看得出來 —— 只有點下去才出提示的話，
-     學生會以為那顆壞了（第一版就是這樣，突變測試漏掉）。 */
-  ok(/先挑一種模式/.test(el.querySelector('#pj-go-show').textContent),
-     '★★ 那顆按鈕上就寫著「先挑一種模式」');
-
-  /* ★ 學生要選一種當自己的作品。 */
-  el.querySelector('[data-pick="手動"]').dispatchEvent(new W.Event('click', { bubbles: true }));
-  ok(api.work().mode === '手動', '★★ 挑一種模式當自己的作品');
-  ok(!el.querySelector('.pj-tab.off'), '★ 挑了之後分頁就亮了');
-
-  click('pj-go-show');
-  ok(api.tab() === 'show' && !!el.querySelector('#pj-problem'), '★ 進到成果發表');
-  /* ⚠️⚠️ 加註**要真的出現在畫面上** —— 只放在資料裡沒有用。
-     ★ 第一版只查 SHOW_Q[1].hint 的內容，把渲染那一行拿掉照樣綠。 */
+section('★★ 成果卡：設計理念與過程（老師 12-02：重點在設計理念與過程）');
+{
+  const log = [
+    { v: 1, unit: '公分', dir: 'lt', value: '15', act: '整條亮起指定顏色', els: '整條熄掉', ok: false, failT: '該做的時候沒有做', why: '門口大概十五公分' },
+    { v: 2, unit: '公分', dir: 'lt', value: '50', act: '整條亮起指定顏色', els: '整條熄掉', ok: true, why: '三十公分還不會亮' }];
+  const v = { log, problem: '玄關太暗', why: '人到門口三十公分', trouble: '第一版太晚亮', fix: '門檻改五十', learn: '要看人站哪裡' };
+  const meta = { scene: '玄關迎賓燈', team: '二年三班　13 號　王小明', line: '如果　…　那麼　…；否則　…。',
+                 inT: '超音波距離感測器', outT: 'RGB 全彩燈條', date: '2026/12/2' };
+  const html = J.cardHtml(v, meta);
+  ok(/專題設計報告/.test(html) && /玄關迎賓燈/.test(html) && /王小明/.test(html), '★ 抬頭、題目、研發人員');
+  ok(/一、我要解決的問題/.test(html) && /二、我的設計/.test(html) && /三、設計日誌（改了 2 版）/.test(html) && /四、問題與解決/.test(html),
+     '★★ 四段：問題、設計、**設計日誌**、問題與解決');
+  ok(/超音波距離感測器/.test(html) && /RGB 全彩燈條/.test(html) && /否則/.test(html), '★ 輸入、輸出、程式邏輯（含否則）');
+  ok(/我把門檻設在 50 公分，因為/.test(html), '★★ 門檻理由（數字帶最新一版）');
+  ok(/v1/.test(html) && /❌ 該做的時候沒有做/.test(html) && /v2/.test(html) && /✅ 通過/.test(html), '★★ 每一版都列出來，含對錯');
+  ok(/門口大概十五公分/.test(html) && /三十公分還不會亮/.test(html), '★★ 每一版的理由都在卡上');
+  ok(!/Trig|接腳|A2/.test(html), '★★ 不再出現接腳（第五節不接硬體）');
+  ok(/研發人員簽名/.test(html) && /教師確認/.test(html) && /藍色的字/.test(html), '★ 簽名欄、顏色圖例');
+  const rows = J.cardLines(v, meta);
+  ok(rows.filter(r => r.s).length === 4, '★★ 下載版也是四段（cardLines 和網頁版同一份）');
+  ok(rows.filter(r => r.t === 'log').length === 2 && rows.filter(r => r.t === 'log').every(r => r.own), '★★ 下載版也有日誌，理由標成學生寫的');
+  ok(rows.filter(r => r.t === 'spec').every(r => !r.own), '   系統帶入的不上色');
+  const many = { log: Array.from({ length: 8 }, (_, i) => ({ v: i + 1, value: String(10 + i), unit: '公分', ok: i === 7, why: '理由' + i })) };
+  const r8 = J.cardLines(many, {});
+  ok(r8.filter(r => r.t === 'log').length === J.LOG_SHOW && r8.some(r => r.t === 'note' && /前面還有 3 版/.test(r.v)),
+     '★ 版本太多 ⇒ 只列最後 ' + J.LOG_SHOW + ' 版，註明前面還有幾版（PNG 放得下）');
+  const dd = new JSDOM('<div>' + html + '</div>');
+  const lis = [...dd.window.document.querySelectorAll('.pj-li')];
+  ok(lis.length === 5 && lis.every(el => el.children.length === 2 && el.children[0].className === 'pj-no'),
+     '★★ 每一條只有兩個 flex item（編號＋內容），不會被拆成橫排');
+  ['problem', 'why', 'trouble', 'fix', 'learn'].forEach(k => {
+    const w = Object.assign({}, v); w[k] = '<img src=x onerror=alert(1)>';
+    ok(!/<img/.test(J.cardHtml(w, meta)), '★★ ' + k + ' 有跳脫');
+  });
   {
-    const hint = el.querySelector('.pj-hint');
-    ok(!!hint, '★★ 第二句旁邊真的印出那行加註');
-    const t = hint ? hint.textContent : '';
-    ok(/如果/.test(t) && /那麼/.test(t) && /否則/.test(t),
-       '★★ 而且「如果…那麼…否則…」三個字都在（老師 2026-08-25 指定）');
+    const w = Object.assign({}, v, { log: [Object.assign({}, log[0], { why: '<img src=x onerror=alert(1)>' }), log[1]] });
+    ok(!/<img/.test(J.cardHtml(w, meta)), '★★ 日誌的理由也有跳脫');
   }
-
-  set('pj-problem', '晚上回家玄關太暗，開燈要摸半天');
-  /* ⚠️ 這一段前面選的是**手動**，所以條件也要寫旋鈕那一邊的 ——
-     不然會（正確地）被提醒「你選手動，條件卻在講自動」。
-     ★ 這正是模式和成果卡的關連：測試自己也得對得起來。 */
-  set('pj-when', '旋鈕轉到 80% 以上'); set('pj-thenL', '燈條變紅');
-  ok(set('pj-thenM', '風扇轉快'), '★★ 畫面上（馬達）也有一格');
-  ok(set('pj-elsL', '燈條熄掉') && set('pj-elsM', '風扇停下來'),
-     '★★ 「否則」也是兩格');
-  set('pj-trouble', '沒有'); set('pj-fix', '把門檻改成兩個數字');
-  click('pj-make');
-  ok(!done && /最值錢/.test(el.textContent), '★★ 第三句寫「沒有」→ 擋下來，不給出卡');
-  set('pj-trouble', '距離一直跳，燈會閃個不停');
-  set('pj-fix', '把門檻改成進 15 出 25 兩個數字');
-  ok(set('pj-learn', '感測器的數字會抖，門檻不能只設一個'), '★★ 畫面上有「我學到」那一格');
-  ok(/輸入元件/.test(el.textContent) && /可變電阻/.test(el.textContent),
-     '★★ 規格區：輸入元件由模式自動帶出來（不讓學生選）');
-  ok(/RGB 全彩燈條、直流馬達/.test(el.textContent),
-     '★★ 輸出**兩個都列**（沒得勾 —— 老師：兩個都要）');
-  click('pj-make');
-  ok(!!done, '★ 三句都寫好 → 產生成果卡');
-  ok(!!el.querySelector('#pj-card'), '   卡片畫出來了');
-  ok(/手動模式/.test(el.querySelector('#pj-card').textContent),
-     '★★ 卡片上帶著他選的模式');
-  ok(/可變電阻/.test(el.querySelector('#pj-card').textContent),
-     '★★ 而且輸入元件跟著模式帶出來（手動＝可變電阻）');
-  ok(/否則/.test(el.querySelector('#pj-card').textContent),
-     '★★ 成果卡上第二句也印出「否則」那一段');
-  ok(!el.querySelector('#pj-print') && !!el.querySelector('#pj-png'),
-     '★★ 只留「下載成圖片」（老師 2026-08-25：保留下載成圖片就好）');
-  ok(/檔名會自動取成/.test(el.textContent) && /成果發表-/.test(el.textContent),
-     '★★ 而且先告訴他檔名長什麼樣（一整批交上來才對得起來）');
-  /* ⚠️ 列印那條路拿掉之後，**畫面上的句子也要跟著改** ——
-     老師 2026-08-25：「這句話也要修改」。 */
-  ok(!/列印|另存|PDF/.test(el.textContent),
-     '★★ 出卡之後的說明不再提列印／另存 PDF');
-  ok(!!done.work && done.work.problem, '★ 回報 onDone 時把整份內容帶出去（要存起來）');
-  /* ⚠️ 回頭改的時候字要還在。 */
-  click('pj-back');
-  ok(el.querySelector('#pj-problem').value === '晚上回家玄關太暗，開燈要摸半天',
-     '★★ 回去改的時候填過的字還在');
+  ['scene', 'team', 'line'].forEach(k => {
+    const m = Object.assign({}, meta); m[k] = '<img src=x onerror=alert(1)>';
+    ok(!/<img/.test(J.cardHtml(v, m)), '★★ ' + k + ' 也要跳脫');
+  });
+  const all5 = read('shared/projlab.js').replace(/\/\*[\s\S]*?\*\//g, '');
+  const src5 = all5.slice(all5.indexOf('function drawCard'), all5.indexOf('function downloadPng'));
+  ok(/cardLines\(v, m\)\.forEach/.test(src5), '★★ PNG 版從 cardLines 畫（不另寫一份版面）');
+  ok(/own \? C_OWN : C_TXT/.test(src5) && /row\('專題名稱', m\.scene, true\)/.test(src5) && /row\('研發人員', m\.team, false\)/.test(src5),
+     '★★ PNG 版兩種顏色：學生填的藍、系統帶入的灰');
+  ok(/藍色的字是研發人員自己填的/.test(src5), '★ PNG 版有圖例');
+  ok(/y > H - 150/.test(src5), '★ 版面滿了就停（不會畫出紙外）');
+  ok(!/jspdf|html2canvas|pdfmake/i.test(all5) && /toDataURL\('image\/png'\)/.test(all5), '★★ 不用 jsPDF（中文變豆腐字），canvas 自己畫 PNG');
+  ok(J.fileName({ file: '二年3班/13*王<小>明' }) === '成果發表-二年3班13王小明.png' &&
+     J.fileName({ scene: '玄關迎賓燈' }) === '成果發表-玄關迎賓燈.png' && J.fileName({}) === '成果發表-專題.png',
+     '★★ 檔名：非法字元清掉、沒身分退回專題名稱');
+  ok(/關機會還原/.test(all5), '★ 提醒電腦教室關機會還原');
 }
 
-section('★★ 研發人員：系統自動填入（老師 2026-08-25）');
+section('★★ 研發人員：系統自動填入、唯讀');
 {
-  /* ★ 老師：「『組別／組員：』改成『研發人員：』，
-     這個班級座號姓名資料能夠由系統自動填入吧」。 */
-  const b1 = W.document.createElement('div');
-  W.document.body.appendChild(b1);
-  const a1 = J.mount(b1, { who: '二年三班　13 號　王小明' });
-  /* ⚠️ 沒挑模式進不了成果發表（老師 2026-08-25）—— 先挑一個。 */
-  const pick = (box, t) => box.querySelector('[data-pick="' + t + '"]')
-    .dispatchEvent(new W.Event('click', { bubbles: true }));
-  pick(b1, '自動');
-  a1.show('show');
-  ok(/研發人員/.test(b1.textContent) && !/組別／組員/.test(b1.textContent),
-     '★★ 欄位名稱改成「研發人員」');
-  /* ⚠️⚠️ 老師 2026-08-25：「個人資料應該是唯讀，由系統填寫」。
-     ★ 能打字就有人會打別人的名字，而這張卡是要交出去的。 */
-  ok(!b1.querySelector('#pj-team'), '★★ 那一格**不是輸入框**（唯讀）');
-  ok(/二年三班　13 號　王小明/.test(b1.textContent), '★★ 但名字要顯示出來');
-  ok(/不可修改/.test(b1.textContent), '★ 而且講明是系統填的、不可修改');
-  ok(b1.querySelector('#pj-card') === null, '   （這時還沒出卡）');
-
-  /* ⚠️⚠️ 老師 2026-08-25 追問：「不是要在名冊內才能登入?」—— 對。
-     ★ 所以「讀不到」**不是**沒登入、也不是名冊沒建：那兩種進不到這一頁。
-       真正會發生的只有「還沒問到」（SSO 讀的是快取，
-       直接開網址或新分頁進來時快取是空的）。
-     ⚠️ 第一版把原因寫成「可能是沒登入」—— 那是**猜的，而且猜錯**。
-        錯的原因比沒有原因更糟：學生會跑去重新登入，然後發現沒用。 */
-  const src0 = read('shared/projlab.js').replace(/\/\*[\s\S]*?\*\//g, '');
-  ok(!/可能是沒登入|名冊還沒建/.test(src0),
-     '★★ 不再把原因猜成「沒登入／名冊沒建」（登入就一定在名冊裡）');
-
-  const b2 = W.document.createElement('div');
-  W.document.body.appendChild(b2);
-  const a2 = J.mount(b2, {});
-  pick(b2, '自動');
-  a2.show('show');
-  ok(a2.whoState() === 'wait' && /正在讀/.test(b2.textContent),
-     '★★ 這個時候要說「**正在讀**」，不是說「讀不到」');
-  /* ★ 頁面問到名冊之後補進來。 */
-  a2.setWho('二年三班　13 號　王小明');
-  ok(/二年三班　13 號　王小明/.test(b2.textContent), '★★ 問到之後自動顯示出來');
-  ok(a2.whoState() === 'got', '   狀態跟著換');
-  /* ⚠️ 真的問不到才講「請自己填」—— 而且要點出成果卡不能沒有名字。 */
-  const b4 = W.document.createElement('div');
-  W.document.body.appendChild(b4);
-  const a4 = J.mount(b4, {});
-  pick(b4, '自動');
-  a4.show('show');
-  a4.setWho('');
-  ok(a4.whoState() === 'miss' && /沒問到/.test(b4.textContent),
-     '★★ 真的問不到 → 才說「沒問到」');
-  /* ⚠️⚠️ 唯讀的欄位問不到的話，學生什麼都做不了 ——
-     所以一定要留一條路，不能只留一句抱歉。 */
+  const go = o => { const m = mk(o); simToDone(m.b); m.a.show('show'); return m; };
+  const m1 = go({ who: '二年三班　13 號　王小明', work: { team: '上次手打的別人' } });
+  ok(!m1.b.querySelector('#pj-team') && /二年三班　13 號　王小明/.test(m1.b.textContent) && /不可修改/.test(m1.b.textContent),
+     '★★ 那一格不是輸入框、顯示目前帳號');
+  ok(!/上次手打的別人/.test(m1.b.textContent), '★★ 舊紀錄裡的名字不採用');
+  const m2 = go({});
+  ok(m2.a.whoState() === 'wait' && /正在讀/.test(m2.b.textContent), '★★ 還沒問到 ⇒ 「正在讀」');
+  m2.a.setWho('二年三班　13 號　王小明', '二年三班_13_王小明');
+  ok(/王小明/.test(m2.b.textContent) && m2.a.fname() === '成果發表-二年三班_13_王小明.png', '★ 問到之後補上，檔名也跟著換');
   let retried = 0;
-  const b5 = W.document.createElement('div');
-  W.document.body.appendChild(b5);
-  const a5 = J.mount(b5, { onRetryWho: () => { retried++; } });
-  pick(b5, '自動');
-  a5.show('show');
-  a5.setWho('');
-  ok(!!b5.querySelector('#pj-whoretry'), '★★ 問不到 → 要有一顆「重新讀取」');
-  b5.querySelector('#pj-whoretry').dispatchEvent(new W.Event('click', { bubbles: true }));
-  ok(retried === 1, '★★ 按下去真的再問一次');
-  ok(a5.whoState() === 'wait' && /正在讀/.test(b5.textContent), '   而且回到「正在讀」');
-  /* ⚠️ 唯讀之後，「會不會蓋掉學生打的」那個問題就不存在了 ——
-     留著那段判斷就是補償一個不存在的問題（這幾輪一直犯的錯）。 */
-  const src1 = read('shared/projlab.js').replace(/\/\*[\s\S]*?\*\//g, '');
-  ok(!/if \(!norm\(f\.team\)\)/.test(src1),
-     '★★ 沒有殘留「不覆蓋學生打的」那段（唯讀就不會有那個情況）');
+  const m3 = go({ onRetryWho: () => { retried++; } });
+  m3.a.setWho('');
+  ok(m3.a.whoState() === 'miss' && /沒問到/.test(m3.b.textContent) && !!m3.b.querySelector('#pj-whoretry'), '★★ 問不到 ⇒ 講清楚、留一顆重新讀取');
+  tap(m3.b, 'pj-whoretry');
+  ok(retried === 1 && m3.a.whoState() === 'wait', '★★ 按下去真的再問一次');
+  const src = read('shared/projlab.js').replace(/\/\*[\s\S]*?\*\//g, '');
+  ok(!/f\.team/.test(src) && !/可能是沒登入|名冊還沒建/.test(src), '★★ 身分不放進作答；不亂猜原因');
 
-  /* ⚠️⚠️ 老師 2026-08-25：「研發人員 是我上次輸入的人名? 不是目前帳號的實際資料」
-     ★ 病根：身分原本和學生的作答**混在同一包 work 裡**，
-       而那一包會被存下來、下次再載回來 ——
-       於是唯讀之前手打的名字就一直跟著跑。
-     ⚠️ 前一輪我測的是 setWho()「會覆蓋」，但快取有值的時候
-        **根本不會呼叫 setWho()** —— 釘錯層：
-        測了修補的動作，沒測真正的來源。
-     ⇒ 要測的是 **mount 當下**：舊紀錄裡的 team 一律忽略。 */
-  const b3 = W.document.createElement('div');
-  W.document.body.appendChild(b3);
-  const a3 = J.mount(b3, { who: '二年三班　13 號　王小明',
-                           work: { team: '上次手打的別人' } });
-  pick(b3, '自動');
-  a3.show('show');
-  ok(!/上次手打的別人/.test(b3.textContent),
-     '★★ 舊紀錄裡的名字**完全不採用**（不是靠事後覆蓋）');
-  ok(/二年三班　13 號　王小明/.test(b3.textContent), '★★ 顯示的是目前帳號的資料');
-  /* ⚠️ 連沒有 who 的時候也不可以退回舊紀錄 —— 那還是別人的名字。 */
-  const b3b = W.document.createElement('div');
-  W.document.body.appendChild(b3b);
-  const a3b = J.mount(b3b, { work: { team: '上次手打的別人' } });
-  pick(b3b, '自動');
-  a3b.show('show');
-  ok(!/上次手打的別人/.test(b3b.textContent) && a3b.whoState() === 'wait',
-     '★★ 沒讀到帳號資料時也不退回舊紀錄（寧可空著等）');
-  /* ★ 而且存下去的**作答不含身分** —— 身分每次跟著帳號重新帶。 */
-  const src2 = read('shared/projlab.js').replace(/\/\*[\s\S]*?\*\//g, '');
-  ok(!/team: ''/.test(src2) && !/f\.team/.test(src2),
-     '★★ 身分不放進作答那一包（不然又會跟著紀錄跑）');
-
-  /* 頁面那一端：身分從 SSO 的快取拿。 */
   const page = read('11501/5016b.html');
-  ok(/<script src="\.\.\/shared\/sso\.js"><\/script>/.test(page), '頁面載入 sso');
-  ok(/who: whoText\(\)/.test(page), '★ 掛載時把身分傳進去');
-  ok(/window\.SSO && window\.SSO\.me/.test(page),
-     '★★ 先用同步的快取 —— 不為了填一格名字去等 Firestore');
-  /* ★★ 快取沒有不代表查不到 —— 那只代表這一頁還沒問過。 */
-  ok(/SSO\.resolve\(window\.LABROSTER/.test(page),
-     '★★ 快取沒有就去問一次名冊（登入了就一定查得到）');
-  /* ⚠️ 光「有寫那個函式」不算 —— 要真的**被呼叫到**。
-     突變測試把呼叫刪掉，函式還在，第一版照樣綠（釘錯層）。 */
-  ok(/\n\s*fillWhoLater\(\);/.test(page),
-     '★★ 而且掛載檢核之後真的呼叫它（不是只定義著）');
-  ok(/chkApi\.setWho/.test(page), '★ 問到之後補回畫面');
-  /* ⚠️⚠️ 問不到也要**回報** —— 不回報的話畫面會永遠停在「正在讀…」，
-     而那比直接說「沒問到」更糟：學生會一直等。 */
-  ok(/return tell\(''\)/.test(page) && /catch\(function \(\) \{ tell\(''\); \}\)/.test(page),
-     '★★ 沒有 SSO／讀失敗都要回報空值（不可以卡在「正在讀」）');
-  ok(/onRetryWho/.test(page), '★ 而且「重新讀取」接得回去再問一次');
-  ok(/window\.LABROSTER = async function/.test(page), '   有一支讀名冊的');
-  ok(/COLLECTIONS && CFG\.COLLECTIONS\.ROSTER/.test(page) && /-roster/.test(page),
-     '★ 名冊的集合名字跟著設定走（不寫死成 11501-roster）');
-  ok(/if \(me\.cls\)/.test(page) && /if \(me\.name\)/.test(page),
-     '★★ 缺哪一段跳過哪一段（不要印出「undefined 班」）');
+  ok(/who: whoText\(\)/.test(page) && /whoFile: whoFile\(\)/.test(page) && /\n\s*fillWhoLater\(\);/.test(page),
+     '★ 頁面：掛載時傳身分，快取沒有就去問名冊');
+  ok(/return tell\(''\)/.test(page) && /catch\(function \(\) \{ tell\(''\); \}\)/.test(page), '★★ 問不到也要回報（不卡在「正在讀」）');
+  ok(/\[me\.cls, me\.no, me\.name\]\.filter\(Boolean\)\.join\('_'\)/.test(page), '★ 檔名格式：班級_座號_姓名');
 }
 
-section('★★ 模式和成果卡要真的有關連（老師 2026-08-25）');
+section('★★ AI 助教看一遍（AI 沒有否決權）');
 {
-  /* ⚠️⚠️ 老師：「自動模式 & 手動模式 對於 成果卡無關連性?」
-     ★ 問得對 —— 原本它只是印在卡上的標籤，不影響任何東西。
-     ⇒ 現在它決定第二句的**範例**，而且會檢查條件對不對得起來。 */
-  ok(J.MODES.every(m => m.ph && m.ph.length && m.words),
-     '★★ 每一種模式都有自己的範例和關鍵字');
-  ok(/距離|公分/.test(J.MODES[0].ph[0]) && /旋鈕/.test(J.MODES[1].ph[0]),
-     '★★ 自動給距離的例子、手動給旋鈕的例子');
-  /* ⚠️⚠️ 老師 2026-08-25 回報：「（燈條）會 …有兩種? （馬達）會 …關閉?」
-     ★ 病根：第二句拆成五格時，我改了 SHOW_Q 的範例，
-       **卻忘了 MODES 裡還有一份**（上一輪為了「模式決定範例」加的）。
-       於是（燈條）那格顯示「燈條亮起來、風扇開始轉」（兩種擠在一起），
-       （馬達）那格顯示「兩個都關掉」—— 整個錯位。
-     ⚠️ 這種錯不會報錯、不影響判定，只有**照著範例填的人**會被誤導。
-     ⇒ 釘死「兩份的格數必須一樣」，以後再拆格子就會紅。 */
-  ok(J.MODES.every(m => m.ph.length === J.SHOW_Q[1].slots.length),
-     '★★ 每一種模式的範例格數要和第二句的格數一樣（' +
-     J.SHOW_Q[1].slots.length + '）');
-  /* ★ 而且燈條那格只講燈、馬達那格只講馬達 —— 不可以又擠在一起。 */
-  ok(!/、/.test(J.MODES[0].ph[1]) && !/、/.test(J.MODES[0].ph[2]),
-     '★★ 自動：（燈條）（馬達）各自的範例不會擠在一格');
-  ok(!/、/.test(J.MODES[1].ph[1]) && !/、/.test(J.MODES[1].ph[2]),
-     '★★ 手動：同上');
-  ok(!/兩個都/.test(J.MODES.map(m => m.ph.join()).join()),
-     '★★ 沒有殘留「兩個都關掉」那種**合寫**的範例');
-
-  const base = { mode: '自動', problem: '玄關太暗', when: '距離小於 30 公分',
-                 thenL: '燈條亮起來', thenM: '風扇開始轉',
-                 elsL: '燈條熄掉', elsM: '風扇停下來',
-                 trouble: '燈會一直閃', fix: '加了兩個門檻', learn: '門檻要兩個' };
-  ok(J.judgeShow(base).ok && !J.judgeShow(base).warn, '★ 對得起來 → 沒有提醒');
-  const bad = Object.assign({}, base, { when: '旋鈕轉到 80% 以上' });
-  ok(J.judgeShow(bad).ok, '★★ 對不起來還是**過** —— 只提醒，不擋');
-  ok(/自動模式/.test(J.judgeShow(bad).warn) && /手動模式/.test(J.judgeShow(bad).warn),
-     '★★ 但要點名「你選自動，條件卻在講手動」');
-  /* ⚠️ 沒選模式、或條件我看不懂的寫法 → 不要亂提醒。 */
-  ok(!J.judgeShow(Object.assign({}, base, { mode: '' })).warn, '   沒選模式就不提醒');
-  /* ⚠️⚠️ 這個例子要**先過得了條件檢查**，不然測到的是別的東西。
-     第一版用「太暗的時候」—— 它連 COND 都不過，judgeShow 早就
-     回 nocond 了（連 warn 這個欄位都沒有），
-     於是「不要亂提醒」那條**永遠是綠的**（突變測試當場證實）。
-     ⇒ 換成「亮度低於 20」：有比較詞（過得了 COND），
-       但兩邊的關鍵字都沾不到。 */
-  const vague = Object.assign({}, base, { when: '亮度低於 20' });
-  ok(J.judgeShow(vague).ok, '   （先確認這個例子過得了條件檢查）');
-  ok(!J.judgeShow(vague).warn,
-     '★★ 兩邊關鍵字都沾不到 → **不要亂猜**（學生可能有我沒想到的寫法）');
-
-  /* 畫面上：選了模式，第二句的範例要跟著換。 */
-  const b6 = W.document.createElement('div');
-  W.document.body.appendChild(b6);
-  const a6 = J.mount(b6, {});
-  b6.querySelector('[data-pick="手動"]')
-    .dispatchEvent(new W.Event('click', { bubbles: true }));
-  a6.show('show');
-  ok(/旋鈕/.test(b6.querySelector('#pj-when').getAttribute('placeholder')),
-     '★★ 選了手動 → 第二句的範例換成旋鈕那一組');
+  ok(J.AI_NEED.length === 3 && J.AI_NEED.every(g => g.tip && g.tip.length > 30), '三點、每點都有具體建議');
+  ok(/門檻/.test(J.AI_NEED[1].name) && /情境/.test(J.AI_NEED[1].tip), '★★ ② 改成「門檻的理由講得出來」（第二句現在寫的是理由）');
+  const v = { line: '如果 距離 < 50 …', problem: '玄關太暗', why: '人到門口三十公分', trouble: 'a', fix: 'b', learn: 'c' };
+  ok(/玄關太暗/.test(J.aiText(v)) && /如果 距離 < 50/.test(J.aiText(v)) && /人到門口三十公分/.test(J.aiText(v)), '★ 送出去的有問題、設計那一句、理由');
+  ok(J.sig(v) === J.sig(Object.assign({}, v, { log: [1, 2, 3] })), '★★ 指紋只算送出去的文字（日誌多一版不算內容變了）');
+  ok(J.sig(v) !== J.sig(Object.assign({}, v, { why: '改了' })), '★★ 改一個字 ⇒ 指紋不同');
+  const src = read('shared/projlab.js').replace(/\/\*[\s\S]*?\*\//g, '');
+  ok(/\.catch\(function \(\) \{ return \{ skipped: true \}; \}\)/.test(src), '★★ AI 失敗一律當成沒看');
+  ok(/if \(aiOn\(\) && !aiSeen\(\) && !aiBusy\)/.test(src) && /if \(a\.skipped\) return doShow\(\);/.test(src),
+     '★★ 沒有 AI／失敗 ⇒ 直接出卡');
+  ok(/names\.indexOf\(n\) >= 0/.test(src) && /slice\(0, 400\)/.test(src), '★ 只收列出的名稱、送出前截斷');
+  ok(/if \(!a\.skipped\) \{ f\.aiSig = sig\(v\);/.test(src) && /opts\.onSave === 'function'/.test(src), '★★ 真的送過才記指紋，而且當下就存');
 }
 
-section('★★ AI 助教看一遍（老師 2026-08-25：成果發表引入 AI 檢測）');
-{
-  /* ★ 三個檢查點都是本機關鍵字判不出來的 —— 尤其③的關聯性。 */
-  ok(J.AI_NEED.length === 3, '三個檢查點');
-  ok(/實際|真的/.test(J.AI_NEED[0].name + J.AI_NEED[0].tip),
-     '★★ ① 問題要是**實際存在**的情況');
-  ok(/元件/.test(J.AI_NEED[1].name) &&
-     /距離/.test(J.AI_NEED[1].tip) && /旋鈕/.test(J.AI_NEED[1].tip) &&
-     /燈條/.test(J.AI_NEED[1].tip) && /風扇/.test(J.AI_NEED[1].tip),
-     '★★ ② 條件和動作要和選的元件相關（距離／旋鈕／亮燈／轉動）');
-  ok(/對得起來|關聯/.test(J.AI_NEED[2].name) && /三個階段|同一件事/.test(J.AI_NEED[2].tip),
-     '★★ ③ 遇到／解決／學到要互相關聯');
-  ok(J.AI_NEED.every(g => g.tip && g.tip.length > 30),
-     '★ 每一點都給**具體**的建議（不是只說「不夠好」）');
-  /* ⚠️ 送出去的是三句話串起來的一段，而且要截斷（額度全班共用）。 */
-  const v2 = { mode: '自動', problem: '玄關太暗', when: '距離小於 30 公分',
-               thenL: '燈亮', thenM: '風扇轉', elsL: '燈關', elsM: '風扇停',
-               trouble: '燈會閃', fix: '兩個門檻', learn: '門檻要兩個' };
-  const txt = J.aiText(v2);
-  ok(/1/.test(txt) && /2/.test(txt) && /3/.test(txt), '★ 三句都送出去（AI 才判得出關聯）');
-  ok(/玄關太暗/.test(txt) && /門檻要兩個/.test(txt), '   內容都在');
-
-  /* ⚠️⚠️ 這個專案的鐵律：**AI 不可以有否決權**。
-     額度用完、GAS 掛掉、網路不通的時候，全班會卡在這裡交不出成果卡。 */
-  const src3 = read('shared/projlab.js').replace(/\/\*[\s\S]*?\*\//g, '');
-  ok(/\.catch\(function \(\) \{ return \{ skipped: true \}; \}\)/.test(src3),
-     '★★ AI 失敗一律當成「沒看」（不是不給過）');
-  /* ⚠️⚠️ 沒設定 AI 的環境下**連那條非同步的路都不要走** ——
-     不然「按了就出卡」會變成非同步（差一個 microtask），
-     而且按鈕旁還會寫「AI 會先看一遍」，那是騙人的。 */
-  ok(!J.aiOn(), '   （測試環境沒有 ASKAI）');
-  ok(/if \(aiOn\(\) && !aiSeen\(\) && !aiBusy\)/.test(src3),
-     '★★ 沒有 AI 就不繞那條路（按了直接出卡）');
-  ok(/aiOn\(\) && !aiSeen\(\)/.test(src3),
-     '★ 沒有 AI 的時候也不寫「AI 會先看一遍」');
-  ok(/if \(a\.skipped\) return doShow\(\);/.test(src3),
-     '★★ AI 不在／失敗 → **直接出卡**（學生不會知道有這一關）');
-  ok(/names\.indexOf\(n\) >= 0/.test(src3),
-     '★★ 只收原本列出的那三個名稱（模型自己造的丟掉 —— 不然是代判不是覆核）');
-  ok(/slice\(0, 400\)/.test(src3), '★ 送出前截斷（額度是全班共用的）');
-
-  /* 走一遍：AI 說有一點不夠 → 給建議、不出卡；再按一次才出卡。 */
-  const el7 = W.document.createElement('div');
-  W.document.body.appendChild(el7);
-  let done7 = null;
-  const a7 = J.mount(el7, { onDone: i => { done7 = i; } });
-  /* ⚠️ 規格是必填 —— 先挑模式、勾輸出，不然會被本機那一關擋在 AI 之前。 */
-  el7.querySelector('[data-pick="自動"]')
-    .dispatchEvent(new W.Event('click', { bubbles: true }));
-  a7.show('show');
-
-  const put = (id, v) => { const e = el7.querySelector('#' + id); if (e) e.value = v; };
-  put('pj-problem', '晚上回家玄關太暗，開燈要摸半天');
-  put('pj-when', '距離小於 30 公分');
-  put('pj-thenL', '燈條亮起來'); put('pj-thenM', '風扇開始轉');
-  put('pj-elsL', '燈條熄掉'); put('pj-elsM', '風扇停下來');
-  put('pj-trouble', '距離一直跳，燈會閃'); put('pj-fix', '改成兩個門檻');
-  put('pj-learn', '數字會抖，門檻不能只設一個');
-  /* 假一個 ASKAI：只認出兩點。 */
-  W.ASKAI = { enabled: () => true,
-              judge: () => Promise.resolve([{ i: 0, got: [J.AI_NEED[0].name,
-                                                          J.AI_NEED[2].name] }]) };
-  el7.querySelector('#pj-make').dispatchEvent(new W.Event('click', { bubbles: true }));
-  ok(/AI 助教看一下/.test(el7.textContent), '★ 送出去的時候看得出在等（按鈕會變）');
-  /* ⚠️ AI 是非同步的 —— 後面的斷言要等它回來，
-     所以剩下的段落搬進 rest()，由這裡的 setTimeout 叫起來。 */
-  setTimeout(function () {
-    ok(!done7, '★★ AI 給建議的時候**還不出卡**');
-    ok(/AI 助教的建議/.test(el7.textContent), '   而且講明這是建議');
-    ok(/元件/.test(el7.textContent), '★★ 只列 AI 覺得沒做到的那一點');
-    ok(!/真的會遇到的/.test(el7.textContent), '   做到的那兩點不囉嗦');
-    ok(/再按一次就出卡/.test(el7.textContent), '★★ 而且講清楚「不改也可以」');
-    el7.querySelector('#pj-make').dispatchEvent(new W.Event('click', { bubbles: true }));
-    ok(!!done7 && !!el7.querySelector('#pj-card'),
-       '★★ 再按一次 → 出卡（AI 沒有否決權）');
-    delete W.ASKAI;
-    rest();
-  }, 20);
-}
-
-function rest() {
-section('★★ 檔名帶身分（老師 2026-08-25）');
-{
-  const b8 = W.document.createElement('div');
-  W.document.body.appendChild(b8);
-  const a8 = J.mount(b8, { who: '二年三班　13 號　王小明',
-                           whoFile: '二年三班_13_王小明' });
-  b8.querySelector('[data-pick="自動"]')
-    .dispatchEvent(new W.Event('click', { bubbles: true }));
-  a8.show('show');
-  /* ⚠️ 檔名要**在表單上就先寫出來** —— 出卡之後才看到，
-     學生已經沒在注意名字對不對了。 */
-  ok(a8.fname() === '成果發表-二年三班_13_王小明.png', '★★ mount 有把身分帶進檔名');
-  ok(/成果發表-二年三班_13_王小明\.png/.test(b8.textContent),
-     '★★ 而且表單上就先寫出來（不是出卡才看到）');
-  /* ⚠️ 顯示用的那一串和檔名**不是同一種格式** ——
-     頁面各給一份，不要讓模組去反解字串。 */
-  const page2 = read('11501/5016b.html');
-  ok(/function fmtFile/.test(page2) && /whoFile: whoFile\(\)/.test(page2),
-     '★★ 頁面另外給一份檔名格式（班級_座號_姓名）');
-  ok(/\[me\.cls, me\.no, me\.name\].filter\(Boolean\).join\('_'\)/.test(page2),
-     '★ 缺哪一段跳過哪一段（不會變成「__王小明」）');
-  ok(/chkApi\.setWho\(t, fn\)/.test(page2), '★ 晚一步問到名冊時檔名也跟著補');
-}
-
-section('★★ 內容沒改就不再送 AI（老師 2026-08-25）');
-{
-  /* ⚠️ aiDone 只活在這一次掛載裡 —— 換個分頁回來、重新整理，
-     同一份內容會**再送一次**，而額度是全班共用的。 */
-  const base2 = { mode: '自動', problem: '玄關太暗', when: '距離小於 30 公分',
-                  thenL: '亮起來', thenM: '轉起來', elsL: '熄掉', elsM: '停下來',
-                  trouble: '燈會閃', fix: '兩個門檻', learn: '門檻要兩個' };
-  ok(J.sig(base2) === J.sig(Object.assign({}, base2)), '★ 一樣的內容 → 一樣的指紋');
-  ok(J.sig(base2) !== J.sig(Object.assign({}, base2, { learn: '改了' })),
-     '★★ 改了一個字 → 指紋就不一樣');
-  /* ⚠️ 指紋要算在**送出去的那段文字**上 ——
-     改個模式、換個名字不算「內容變了」。 */
-  ok(J.sig(base2) === J.sig(Object.assign({}, base2, { mode: '手動' })),
-     '★★ 換模式不算內容變了（那段文字沒變）');
-  const src6 = read('shared/projlab.js').replace(/\/\*[\s\S]*?\*\//g, '');
-  ok(/f\.aiSig && f\.aiSig === sig\(f\)/.test(src6),
-     '★★ 內容和上次送審的一樣 → 直接出卡，不送');
-  ok(/if \(!a\.skipped\) \{\n\s*f\.aiSig = sig\(f\);/.test(src6),
-     '★★ 只有**真的送出去過**才記指紋（AI 不在時記了，恢復也不會再看）');
-  /* ⚠️⚠️ 老師 2026-08-25：「每次重新進入都會看到『送給 AI 助教』，
-     但是我沒有改字」。
-     ★ 病根：「內容和上次一樣」那個判斷**只在按下按鈕時才算** ——
-       畫面一載入，那行提示一定會出現，即使一個字都沒改。
-     ⇒ 改成每次重畫都重算。 */
-  ok(/function aiSeen\(\)/.test(src6) && /aiDone \|\| !!\(f\.aiSig/.test(src6),
-     '★★ 「看過了沒」是**每次重畫都重算**，不是一個死變數');
-  /* ⚠️ 而且要當下就存 —— 等出卡才存的話，
-     學生看完建議跑去改字或直接關掉，指紋就沒留下來。 */
-  ok(/opts\.onSave === 'function'/.test(src6), '★★ AI 看過就立刻回存指紋');
-  ok(/onSave: function \(work\)/.test(read('11501/5016b.html')),
-     '★ 頁面那端接起來');
-
-  /* 走一遍：帶著上次的指紋進來 → 提示不該出現。 */
-  const el9 = W.document.createElement('div');
-  W.document.body.appendChild(el9);
-  W.ASKAI = { enabled: () => true, judge: () => Promise.resolve([{ i: 0, got: [] }]) };
-  const same = Object.assign({}, base2);
-  same.aiSig = J.sig(base2);
-  const a9 = J.mount(el9, { work: same });
-  el9.querySelector('[data-pick="自動"]')
-    .dispatchEvent(new W.Event('click', { bubbles: true }));
-  a9.show('show');
-  ok(a9.aiSeen(), '★★ 內容沒改 → 一進來就知道「看過了」');
-  ok(/AI 助教看過這一版了/.test(el9.textContent) &&
-     !/送出前 AI 助教會先看一遍/.test(el9.textContent),
-     '★★ 所以畫面上寫「看過了」，不是「會先看一遍」');
-  /* ⚠️⚠️ 那行提示要**跟著打字即時更新**。
-     ★ 第一版只在重畫的時候算 —— 但 input 事件不重畫（重畫會讓輸入框失焦），
-       所以學生改完字，畫面上還寫著「AI 助教看過這一版了」。
-       他會以為不用再送，其實按下去是會送的。 */
-  const box9 = el9.querySelector('#pj-learn');
-  box9.value = '我改了一個字，門檻要兩個';
-  box9.dispatchEvent(new W.Event('input', { bubbles: true }));
-  ok(!a9.aiSeen(), '★★ 改了字 → 立刻知道「這一版還沒看過」');
-  ok(/送出前 AI 助教會先看一遍/.test(el9.querySelector('#pj-ainote').textContent),
-     '★★ 而且那行提示**當下就換回來**（不必等按按鈕）');
-  /* ⚠️⚠️ 打字的時候**不可以整頁重畫** —— 輸入框會被換成新的元素，
-     學生打到一半就失焦（第三節那顆旋鈕踩過同一族的坑）。
-     ★ 測「字還在」抓不到這個：重畫會從資料重建，字確實還在。
-       要測的是**元素還是不是同一個**。 */
-  ok(el9.querySelector('#pj-learn') === box9,
-     '★★ 打字之後輸入框**還是同一個元素**（重畫會讓人打到一半失焦）');
-  W.document.body.removeChild(el9);
-  delete W.ASKAI;
-  ok(/aiSig: ''/.test(src6), '★ 指紋跟著作答一起存（下次載回來才記得）');
+function asyncPart() {
+  return new Promise(function (res) {
+    section('★★ AI 走一遍：給建議不出卡，再按一次就出卡；內容沒改不再送');
+    let done = null, calls = 0;
+    W.ASKAI = { enabled: () => true,
+                judge: () => { calls++; return Promise.resolve([{ i: 0, got: [J.AI_NEED[0].name, J.AI_NEED[2].name] }]); } };
+    let saved = null;
+    const m = mk({ onDone: i => { done = i; }, onSave: w => { saved = JSON.parse(JSON.stringify(w)); } });
+    simToDone(m.b);
+    m.a.show('show');
+    ok(/送出前 AI 助教會先看一遍/.test(m.b.textContent), '★ 有 AI ⇒ 先講會看一遍');
+    put(m.b, 'pj-problem', '晚上回家玄關太暗，開燈要摸半天');
+    put(m.b, 'pj-why', '人走到門口大約三十公分，設五十才來得及');
+    put(m.b, 'pj-trouble', '第一版門檻十五太晚亮'); put(m.b, 'pj-fix', '把門檻改成五十');
+    put(m.b, 'pj-learn', '門檻要看人站在哪裡');
+    tap(m.b, 'pj-make');
+    ok(/AI 助教看一下/.test(m.b.textContent), '★ 等的時候按鈕會變');
+    setTimeout(function () {
+      ok(!done && /AI 助教的建議/.test(m.b.textContent) && /門檻的理由/.test(m.b.textContent) && /再按一次就出卡/.test(m.b.textContent),
+         '★★ 只列沒做到的那一點、講明不改也可以');
+      ok(saved && saved.aiSig, '★★ 看過就當下存指紋');
+      tap(m.b, 'pj-make');
+      ok(!!done && !!m.b.querySelector('#pj-card') && calls === 1, '★★ 再按一次 ⇒ 出卡，不再送');
+      /* 帶著指紋回來 ⇒ 不再送 */
+      const m2 = mk({ work: saved });
+      m2.a.show('show');
+      ok(m2.a.aiSeen() && /AI 助教看過這一版了/.test(m2.b.textContent), '★★ 內容沒改 ⇒ 一進來就是「看過了」');
+      const box = m2.b.querySelector('#pj-learn');
+      put(m2.b, 'pj-learn', '我改了一個字');
+      ok(!m2.a.aiSeen() && /會先看一遍/.test(m2.b.querySelector('#pj-ainote').textContent) && m2.b.querySelector('#pj-learn') === box,
+         '★★ 改了字 ⇒ 提示當下換回來，輸入框不失焦');
+      delete W.ASKAI;
+      res();
+    }, 20);
+  });
 }
 
 section('★ 規矩');
@@ -1017,17 +641,20 @@ section('★ 規矩');
   ok(/if \(!global\.LABKIT\) throw new Error/.test(plan) &&
      /if \(!global\.LABKIT\) throw new Error/.test(proj),
      '★★ labkit 沒載到要明講（靜默半殘的症狀是「按了沒反應」）');
-  /* ⚠️⚠️ 設計單在暖身、展示在下面 —— 兩支不可以互相呼叫。 */
+  /* ⚠️⚠️ 設計單在暖身、模擬在下面 —— 兩支不可以互相呼叫；模擬要用的規則由頁面用 kit 傳進去。 */
   ok(!/PLANLAB/.test(proj), '★★ projlab 不直接呼叫 PLANLAB（相依只能單向）');
   ok(!/PROJLAB/.test(plan), '★★ planlab 也不知道 projlab');
   ok(!/PLANLAB|PROJLAB/.test(read('shared/labkit.js')), '★★ labkit 不知道它們的存在');
   ok(!/stars/.test(plan) && !/stars/.test(proj), '★★ 不碰 stars —— 5016B 不計星');
-  /* ★ 顏色的算法在 labkit —— 第五節現在只有**複習盤**在用（燈條舞台收掉了）。 */
-  ok(/LK\(\)\.hueRgb\(/.test(read('shared/planlab.js')) &&
-     /LK\(\)\.hueRgb\(/.test(read('shared/rgblab.js')),
+  ok(/LK\(\)\.hueRgb\(/.test(plan) && /LK\(\)\.hueRgb\(/.test(read('shared/rgblab.js')),
      '★★ 色相換顏色走 labkit（第四、五節同一份）');
-  ok(!/function hueRgb\(/.test(proj) && !/function hueRgb\(/.test(read('shared/planlab.js')),
-     '   兩支都沒有自己再寫一份');
+  ok(!/function hueRgb\(/.test(proj) && !/function hueRgb\(/.test(plan), '   兩支都沒有自己再寫一份');
+  const src = proj.replace(/\/\*[\s\S]*?\*\//g, '');
+  ok(!/MODES|thenL|elsM|data-pick/.test(src), '★★ 舊的「兩種模式」整段清掉（沒有留死碼）');
+  ok(/'老師聽發表'/.test(read('shared/labscore.js')) && !/U5_NAME:[^\n]*實作驗收/.test(read('shared/labscore.js')),
+     '★★ 第 5 節的通關叫「老師聽發表」（不接教具了）');
+  const lp = read('shared/labpass.html');
+  ok(/設計日誌/.test(lp) && /e\.why/.test(lp) && /plan\.els/.test(lp), '★★ 教師端點姓名看得到設計日誌和「否則」');
 }
 
 section('★★ 第五節接上頁面了');
@@ -1035,71 +662,42 @@ section('★★ 第五節接上頁面了');
   const page = read('11501/5016b.html');
   ok(/<script src="\.\.\/shared\/planlab\.js"><\/script>/.test(page) &&
      /<script src="\.\.\/shared\/projlab\.js"><\/script>/.test(page), '頁面載入兩支');
-  ok(/warm: 'PLANLAB', checks: 'PROJLAB', gate: false/.test(page),
-     '★★ 第五節**不上鎖**（老師 2026-08-25：「第五課不用動手檢核」）');
-  ok(/checkTitle: '🎛️ 兩種模式 ＋ 成果發表'/.test(page),
-     '★★ 那一塊不叫「動手檢核」了');
-  /* ⚠️⚠️ 這兩個標題原本寫死在 HTML 裡（「暖身關卡：超音波怎麼量距離」），
-     所以第二～四節的暖身明明是換算／旋鈕／混色，標題都寫著超音波。 */
-  ok(/id="warm-title"/.test(page) && /T\('warm-title', labCfg\.warmTitle\)/.test(page),
-     '★★ 暖身標題跟著單元走（原本寫死，第二～四節都顯示「超音波怎麼量距離」）');
+  ok(/warm: 'PLANLAB', checks: 'PROJLAB', gate: false/.test(page), '★★ 第五節不上鎖');
+  ok(/checkTitle: '🧪 模擬測試 ＋ 成果發表'/.test(page), '★★ 那一塊叫「模擬測試 ＋ 成果發表」（老師 12-02）');
+  ok(/kit: window\.PLANLAB/.test(page), '★★ 模擬的規則由頁面傳進去');
+  ok(/rec\.work = \{ work: JSON\.parse/.test(page), '★★ 存的時候本機那一份也跟著換（回頭改設計單重掛時日誌還在）');
+  ok(/id="warm-title"/.test(page) && /T\('warm-title', labCfg\.warmTitle\)/.test(page), '★ 暖身標題跟著單元走');
   ['距離怎麼換成亮度', '可變電阻怎麼接', '三盞燈怎麼混色', '專題設計單']
     .forEach(t => ok(page.indexOf(t) > 0, '   有「' + t + '」這個標題'));
 
-  /* ⚠️ 界標要**切到課程資料結束為止**。第一版切到檔案結尾，
-     於是頁尾那顆「返回基地按鈕」也被算成第五節的內容，
-     「不可以出現按鈕」那條就永遠是紅的 —— 紅的不是第五節，是切法。 */
-  const u5 = page.slice(page.indexOf('title: "自己的專案'),
-                        page.indexOf('function openCourseDetail'))
+  const u5 = page.slice(page.indexOf('title: "自己的專案'), page.indexOf('function openCourseDetail'))
     .replace(/\/\*[\s\S]*?\*\//g, '');
-  ok(!/狀態機|State Machine/.test(u5), '★★ 舊草稿那組（狀態機）已經清掉');
-  ok(!/0, 1023, 0, 255/.test(u5), '★★ 舊草稿那個 (0,1023,0,255) 的色相 bug 也一併消失');
-  /* ★★ 老師 2026-08-25：「只有四個喔」 */
-  ok(/超音波距離感測器、可變電阻（旋鈕）、RGB 全彩燈條、直流馬達/.test(u5),
-     '★★ 教材上的元件清單就那四樣，而且用的是統一過的全名');
-  ok(!/按鈕|單顆 LED/.test(u5), '★★ 教材裡也不再出現按鈕或單顆 LED');
-  /* ⚠️⚠️ 老師 2026-08-25：「一個輸入＋兩個輸出完成這個專案」。 */
-  ok(!/第二個輸入|兩個輸入/.test(u5),
-     '★★ 教材裡不再要求「第二個輸入」（自動用超音波、手動用旋鈕，輸入不換）');
-  /* ⚠️ 要釘在**挑戰關那張卡上** —— 只要頁面某處有寫就算的話，
-     卡片本身寫錯了也不會紅（第一版就是這樣，突變當場漏掉）。 */
-  const card2 = u5.slice(u5.indexOf('② 挑戰關'), u5.indexOf('③ 創意關'));
-  ok(/一個輸入 ＋ 兩個輸出/.test(card2),
-     '★★ 挑戰關那張卡上就寫著「一個輸入 ＋ 兩個輸出」');
-  ok(/第二個輸出/.test(card2) && !/第二個輸入/.test(card2),
-     '★★ 而且只要求第二個**輸出**');
-  ok(/超音波/.test(card2) && /旋鈕/.test(card2),
-     '★ 卡片上就說明白輸入怎麼挑（自動用超音波、手動用旋鈕）');
-  /* 三張任務卡留在教材區（不是關卡）。 */
-  ok(/基礎關/.test(u5) && /挑戰關/.test(u5) && /創意關/.test(u5), '★★ 三張任務卡都在教材區');
-  ok(/先讓它動/.test(u5) && /讓它更聰明/.test(u5) && /讓它解決問題/.test(u5),
-     '★★ 三個副標一字不改');
-  /* ⚠️ 老師 2026-08-25：「這句話也要修改，檢查是否還有需要調整的句子」——
-     列印那條路拿掉之後，教材上那句「可以列印（另存 PDF）或下載成圖片」
-     也得跟著改。★ 功能刪掉、文字沒跟上，比功能還在更糟：
-       學生會去找一顆不存在的按鈕。 */
-  ok(!/列印|另存 PDF/.test(u5), '★★ 教材上不再提列印／另存 PDF');
-  ok(/下載成圖片/.test(u5) && /成果發表-班級_座號_姓名/.test(u5),
-     '★★ 改成講「下載成圖片」，而且寫出檔名長什麼樣');
-  ok(/我要解決的問題是/.test(u5) &&
-     /當＿＿＿＿時，系統會＿＿＿＿；<b>否則<\/b>＿＿＿＿/.test(u5) &&
-     /我遇到＿＿＿＿，最後用＿＿＿＿解決，<b>我學到<\/b>＿＿＿＿/.test(u5),
-     '★★ 教材上的三句和模組一致（含否則、我學到）');
-  ok(/每組都從基礎關開始/.test(u5), '★ 而且寫明「每組都從基礎關開始」');
-  ok(/做自動的用超音波/.test(u5) && /做手動的用旋鈕/.test(u5),
-     '★★ 講清楚輸入怎麼挑：自動用超音波、手動用旋鈕');
-  ok(/否則/.test(u5) && /再也不會暗/.test(u5),
-     '★★ 骨架裡點出「否則」不能省（第一節「門開了沒」的老問題）');
-  ok(/1023/.test(u5) && /255/.test(u5) && /359/.test(u5),
-     '★★ 卡關檢查表把三個範圍列出來（這門課最容易混的地方）');
+  ok(!/狀態機|State Machine/.test(u5) && !/0, 1023, 0, 255/.test(u5), '★★ 舊草稿那組已經清掉');
+  ok(/超音波距離感測器、可變電阻（旋鈕）、RGB 全彩燈條、直流馬達/.test(u5), '★★ 元件清單就那四樣');
+  ok(!/按鈕|單顆 LED/.test(u5), '★★ 不出現按鈕或單顆 LED');
+  /* ★★ 老師 12-02：不寫程式、不接線 */
+  ok(/不寫程式、不接線/.test(u5) && /不接教具/.test(u5), '★★ 教材講明這一節不寫程式、不接教具');
+  ok(!/NKNU 5016B 教具模組|現場操作驗證|接腳|燒錄|基礎關|挑戰關|創意關|第二個輸出/.test(u5),
+     '★★ 分層任務卡、接線、燒錄、第二個輸出都收掉了');
+  ok(/1 個輸入＋1 個輸出/.test(u5), '★★ 規模：1 個輸入＋1 個輸出');
+  ok(/想 → 測 → 改 → 講/.test(u5) && /設計日誌/.test(u5) && /兩個測試點/.test(u5), '★★ 四步：設計單 → 模擬測試 → 設計日誌 → 發表');
+  ok(/當綠旗被點擊/.test(u5) && /如果<\/span> <span class="text-sky-400">距離<\/span> &lt; /.test(u5) && /否則/.test(u5),
+     '★★ 範例程式就是系統生成的那種（綠旗、如果…否則）');
+  ok(/① 不該 → ② 該 → ③ 回到不該/.test(u5), '★★ 說清楚動畫怎麼判（三段）');
+  ok(/我要解決的問題是/.test(u5) && /我把門檻設在＿＿，<b>因為<\/b>/.test(u5) &&
+     /我遇到＿＿＿＿，最後用＿＿＿＿解決，<b>我學到<\/b>＿＿＿＿/.test(u5), '★★ 教材上的三句和模組一致（第二句改成門檻理由）');
+  ok(/設計日誌/.test(u5.slice(u5.indexOf('第三句最容易寫壞'))), '★★ 第三句叫他翻設計日誌');
+  ok(!/列印|另存 PDF/.test(u5) && /下載成圖片/.test(u5) && /成果發表-班級_座號_姓名/.test(u5), '★ 下載成圖片、檔名');
+  ok(/越近數字越<b>小<\/b>/.test(u5) && /之間/.test(u5), '★★ 卡關檢查表改成「模擬沒過」那幾種（大於小於、門檻在中間）');
+  ok(/data\.lab\.gate === false\s*\? '🎤 <b>最後一步<\/b>：成果卡做好之後<b>舉手請老師聽你發表<\/b>/.test(page),
+     '★★ 第 5 節程式碼上方那句不再叫學生燒錄，改成舉手發表');
+  ok(/老師聽發表 15/.test(page) && !/第 5 節 40 分（設計單 10＋成果卡 15＋老師實作驗收/.test(page), '★★ 頁面上的配分寫「老師聽發表」');
 
-  ok(/planRec = info\.plan/.test(page), '★★ 暖身做完把設計單存起來');
-  ok(/line: planLine\(\)/.test(page), '★★ 掛下面那一塊時把那一句傳進去');
-  ok(/save\.save\(UNIT, 'plan'/.test(page), '★ 設計單存進紀錄（每次覆寫 —— 改主意是正常的）');
-  ok(/save\.save\(UNIT, 'work'/.test(page),
-     '★★ 成果發表的內容也要存（電腦教室關機會還原，不存就要重打）');
+  ok(/planRec = info\.plan/.test(page) && /save\.save\(UNIT, 'plan'/.test(page), '★★ 暖身做完把設計單存起來');
+  ok(/save\.save\(UNIT, 'work'/.test(page), '★★ 模擬日誌和成果發表的內容都要存');
 }
 
-console.log('\n通過 ' + pass + '／失敗 ' + fail);
-process.exit(fail ? 1 : 0);
-}
+asyncPart().then(function () {
+  console.log('\n通過 ' + pass + '／失敗 ' + fail);
+  process.exit(fail ? 1 : 0);
+});
