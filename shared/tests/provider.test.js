@@ -18,8 +18,13 @@ const section = t => console.log('\n── ' + t + ' ──');
 
 section('切換本身');
 ok(/function provider_\(\)/.test(src), '有一個地方決定用哪一家');
-ok(/PROVIDER: 'gemini'/.test(src),
-   '★ 預設是免費的 —— 「預設不會花到錢」比「預設比較好用」重要');
+/* ★★ 老師 2026-12-02：AI 助教全面改用付費 Claude —— 理由是公平
+   （免費額度早上用完，下午的班拿不到 AI 覆核／建議；備援讓同一天換模型）。
+   原本這一條是「預設是免費的」，那是 2026-08-07 的決定，已經被推翻。 */
+ok(/PROVIDER: 'claude'/.test(src), '★★ 預設是付費 Claude（老師 12-02：為了公平）');
+ok(/全面改用付費 Claude/.test(src) && /公平/.test(src.slice(src.indexOf('PROVIDER:') - 1200, src.indexOf('PROVIDER:'))),
+   '   註解寫清楚為什麼改（不然下一個人會「順手」改回免費）');
+ok(/先設好 CLAUDE_KEY 再重新部署/.test(src), '★ 提醒部署順序：先設金鑰');
 ok(/function askAI_/.test(src), '有共用的入口 askAI_');
 ok(!/askGemini_\(buildPrompt_/.test(src),
    '★ 呼叫點不可以直接叫 askGemini_ —— 那樣切換就漏了一條路');
@@ -74,9 +79,42 @@ section('模型名稱：釘死 vs 別名');
    別名（claude-haiku-4-5）會自動指向最新快照 —— 方便，但危險：
    我們對模型的要求是「守不守得住」，而那是對某一個特定版本測出來的。
    別名讓模型可以在學期中間被換掉，而且不會有人通知你。 */
-ok(/CLAUDE_MODEL: 'claude-[a-z0-9-]*\d{8}'/.test(src),
-   '★ 預設用帶日期的快照，不用會自動跳版的別名');
+/* ★★ 2026-12-02 換成 Haiku 5.5：名稱照 12-01 查官方文件時的寫法（不帶日期）——
+   列得出帶日期的快照時要改填那一個，註解要講。 */
+ok(/CLAUDE_MODEL: 'claude-haiku-5-5'/.test(src), '★★ 預設模型是 Haiku 5.5（和下學期批改同一個）');
+ok(/帶日期\*\*的 5\.5 快照/.test(src), '★ 註解提醒：有帶日期的快照就改填那一個');
 ok(/學期中間被換掉/.test(src), '   而且要寫清楚為什麼（不然下一個人會「順手」改成別名）');
+
+section('★★ Claude 5 世代（Haiku 5.5）的兩個不相容改變（2026-12-02）');
+{
+  const pick = name => { const i = src.indexOf('function ' + name + '('); let d = 0, j = src.indexOf('{', i);
+    for (let k = j; k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}' && --d === 0) return src.slice(i, k + 1); } };
+  const fns = new Function(pick('claudeGen5_') + pick('claudeBody_') + 'return { claudeGen5_, claudeBody_ };')();
+  ok(fns.claudeGen5_('claude-haiku-5-5') && !fns.claudeGen5_('claude-haiku-4-5-20251001') && !fns.claudeGen5_('claude-3-5-haiku-20241022'),
+     '認得出哪些是 5 世代');
+  const b5 = fns.claudeBody_('claude-haiku-5-5', '提示詞'), b4 = fns.claudeBody_('claude-haiku-4-5-20251001', '提示詞');
+  ok(!('temperature' in b5) && !('top_p' in b5) && !('top_k' in b5), '★★ 5 世代不送溫度（送了可能直接回錯誤）');
+  ok(b5.thinking && b5.thinking.type === 'disabled', '★★ 5 世代明講關掉思考（不然 max_tokens 被思考吃掉）');
+  ok(b5.max_tokens === 400, '   5 世代上限 400（分詞器多約 30%）');
+  ok(b4.temperature === 0.4 && b4.max_tokens === 300 && !('thinking' in b4), '★ 退回 4.5 時照舊：溫度 0.4、上限 300、不帶 thinking');
+  ok(b5.messages.length === 1 && b5.messages[0].content === '提示詞' && b5.messages[0].role === 'user', '   提示詞照原樣送');
+  ok(/payload: JSON\.stringify\(claudeBody_\(model, prompt\)\)/.test(claude), '★ askClaude_ 真的用 claudeBody_ 組內容（不是另寫一份）');
+  ok(!/temperature/.test(claude.slice(0, claude.indexOf('/* ── 送給 Claude 的內容'))), '   askClaude_ 裡沒有殘留寫死的溫度');
+  ok(/claudeGen5_\(cm\)/.test(src.slice(src.indexOf('function selfTest'))), '★ selfTest 印出用哪個模型、送了什麼');
+}
+
+section('★★ 付費之後，總量上限不可以再把下午的班切掉（2026-12-02）');
+{
+  const cl = parseInt((src.match(/DAILY_CAP_CLAUDE: (\d+)/) || [])[1], 10);
+  const per = ['PER_SID_CAP', 'JUDGE_CAP', 'COACH_CAP'].map(k => parseInt((src.match(new RegExp(k + ': (\\d+)')) || [])[1], 10));
+  ok(cl >= 120 * per.reduce((a, b) => a + b, 0), '★★ Claude 的每日次數夠 120 人每人用滿（' + cl + ' ≥ 120 × ' + per.join('＋') + '）');
+  ok(/function dailyCapDefault_/.test(src) && (src.match(/num_\('DAILY_CAP', dailyCapDefault_\(\)\)/g) || []).length >= 3,
+     '★ 問問看、覆核、一句話回饋都用跟著供應商走的預設');
+  ok(!/num_\('DAILY_CAP', DEFAULTS\.DAILY_CAP\)/.test(src), '   沒有漏掉一條還寫死 Gemini 的 130');
+  const tok = parseInt((src.match(/DAILY_TOKEN_CAP: (\d+)/) || [])[1], 10);
+  ok(tok >= cl * 1300, '★★ token 上限也夠（' + tok + ' ≥ ' + cl + ' 次 × 1300）—— 不然下午一樣被切');
+  ok(/退回 4\.5 的話/.test(src), '   註解提醒退回 4.5 時要把 token 上限調低（價格差 10 倍）');
+}
 
 section('釘死之後怎麼知道該升級了');
 ok(/function modelListed_/.test(src), '有「設定的模型還在不在」的檢查');

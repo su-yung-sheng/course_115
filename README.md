@@ -27,7 +27,7 @@
 
 | 用途 | 在哪 | 現況 |
 |---|---|---|
-| **AI 引導**（問題拆解的「問問看」） | `shared/aiguide.gs` | 可切換：**Claude（付費）** 或 Gemini（免費層） |
+| **AI 助教**（問題拆解的「問問看」、檢核 B 的覆核、第五節成果發表） | `shared/aiguide.gs` | **2026-12-02 起預設 Claude（付費）`claude-haiku-5-5`**，為了公平（免費額度早上用完、下午的班拿不到）；可切回 Gemini（免費層） |
 | **Scratch 作品批改** | Colab 後端 | Gemini（免費）為主，**Claude Haiku（付費）墊底**，見下 |
 
 ### Scratch 批改的模型梯子
@@ -171,7 +171,7 @@ Quota exceeded ... limit: 20, model: gemini-2.5-flash
 PROVIDER          claude
 CLAUDE_KEY        你的 Anthropic API 金鑰
 CLAUDE_MODEL      ⚠️ 不要照抄別人的 —— 在編輯器執行 listClaudeModels 看你這把能用什麼
-DAILY_TOKEN_CAP   300000    ← 你的煞車（見下）
+DAILY_TOKEN_CAP   2000000   ← 你的煞車（見下；12-02 起的預設，夠 120 人每人用滿自己那一份）
 PRICE_IN_PER_M    （可省略）到 Anthropic 價目頁抄，填了 costReport 才會估價
 PRICE_OUT_PER_M   （可省略）同上
 ```
@@ -233,7 +233,7 @@ PRICE_OUT_PER_M   （可省略）同上
   而失準的方向是「以為還有很多,其實已經花超過」
 - 檢查在**送出之前** —— 送出去才發現超過,錢已經花了
 - 在編輯器執行 **`costReport`** 看今天用了多少 token、估計多少錢
-- 測試台(`shared/ai-lab.html`)按「測連線」會直接顯示 `token 12345/300000`,
+- 測試台(`shared/ai-lab.html`)按「測連線」會直接顯示 `token 12345/2000000`,
   超過八成變紅字 —— **帳單月底才來,這是唯一的即時回饋**
 
 ### 切回免費 Gemini 的操作流程

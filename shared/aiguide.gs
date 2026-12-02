@@ -93,14 +93,23 @@
    編輯器測起來一切正常，學生端卻還是舊行為，而且完全看不出來。
    （這個專案已經為了同一類問題吃過好幾次虧，見 shared/classroom.js 的 VERSION。）
    ⚠️ 改這支程式的行為時，記得把這個字串一起改。 */
-var VERSION = '2026-08-10-coach';
+var VERSION = '2026-12-02-claude5';
 
 var DEFAULTS = {
   /* 用哪一家：'gemini'（免費層）或 'claude'（付費）。
-     ★ 預設留 gemini —— 沒設定 CLAUDE_KEY 的人照樣能用，
-       而且「預設不會花到錢」比「預設比較好用」重要。
-     切換只要改指令碼屬性 PROVIDER，不必動程式、不必重新部署。 */
-  PROVIDER: 'gemini',
+     ★★ 老師 2026-12-02：AI 助教**全面改用付費 Claude**（Scratch 批改不動）。
+       原本預設留 gemini（「預設不會花到錢」）。改的理由是**公平**：
+         · Gemini 免費層一天約 120 次 —— 早上的班先用完，下午的班
+           拿不到 AI 覆核（覆核只能加分）、第五節也拿不到 AI 建議；
+         · 主力用完或塞車會換備援模型，同一天的回答由不同模型判。
+       ⇒ 和〈程式設計評分標準改善紀錄〉結論 10 是同一件事：
+         免費額度決定的不只是「會不會失敗」，還有「誰來改」。
+       Claude 這條路**沒有退回 Gemini**，全天同一個模型。
+     ⚠️ 預設是 claude ⇒ 沒設 CLAUDE_KEY 時 AI 一律失敗（學生端照樣過得去：
+        問問看退回課本提示、覆核只是不加分、成果發表直接出卡）。
+        所以**先設好 CLAUDE_KEY 再重新部署**。
+     要退回免費層：指令碼屬性 PROVIDER 設成 gemini（不必動程式、不必重新部署）。 */
+  PROVIDER: 'claude',
 
   /* Claude（付費）用的模型。
 
@@ -124,15 +133,30 @@ var DEFAULTS = {
        讓你在**學生遇到之前**知道要換了。
 
      ⚠️ 不要照抄這個預設值就上線。
-        在編輯器執行 listClaudeModels 看你這把金鑰現在能用什麼。 */
-  CLAUDE_MODEL: 'claude-haiku-4-5-20251001',
+        在編輯器執行 listClaudeModels 看你這把金鑰現在能用什麼。
+
+     ★★ 2026-12-02 換成 Haiku 5.5（老師 12-01 為下學期批改查證後選定的同一個）：
+        · 名稱照 12-01 查官方文件時的寫法 claude-haiku-5-5。
+          ⚠️ listClaudeModels 若列出**帶日期**的 5.5 快照，就把那一個設進 CLAUDE_MODEL ——
+             上面「釘住版本、不要讓它在學期中間被換掉」的理由沒有變。
+        · 價格（12-01 查證）：每百萬 token 輸入 US$0.10、輸出 US$0.50（4.5 的十分之一）；
+          新分詞器同一段文字約多 30% token。
+        · 兩個不相容的改變，見 claudeBody_()：不能送 temperature、預設會先思考。
+        · 4.5 的守得住紀錄（9 題全守住）**不能直接套到 5.5** —— 換完要重跑那 10 種刁難。
+        要退回 4.5：CLAUDE_MODEL 設成 claude-haiku-4-5-20251001（claudeBody_ 會自動照舊送溫度）。 */
+  CLAUDE_MODEL: 'claude-haiku-5-5',
   /* 一天最多用掉幾個 token（輸入＋輸出）。
      ★ 付費沒有硬上限 —— 這一格就是你的上限。
        它不是為了公平，是為了「程式寫錯時不會把一個月的預算燒在一個晚上」。
      ★ 300000 大概是什麼概念：一次問答約 800～1000 tokens，
        所以大約 300～375 次，夠一天四節課還有餘裕。
      設 0 ＝ 不擋（⚠️ 不建議）。 */
-  DAILY_TOKEN_CAP: 300000,
+  /* ★★ 2026-12-02 從 300000 調成 2000000：改用付費就是為了**下午的班不要被切掉**，
+       這一格要夠全班每個人都用滿自己那一份（見 DAILY_CAP_CLAUDE 的算式）：
+         1,400 次 × 約 1,300 tokens（5.5 的分詞器多約 30%）≈ 182 萬
+       用 5.5 的價格，就算 200 萬全部算輸出價也只有 US$1；實際大多是輸入，約 US$0.2～0.3。
+     ⚠️ 退回 4.5 的話同樣 200 萬約 US$2～10 —— 那時候要把這一格一起調低。 */
+  DAILY_TOKEN_CAP: 2000000,
 
   GEMINI_MODEL: 'gemini-3.1-flash-lite',
   // 題目從這裡抓 —— 和學生看到的是同一份，不會有兩套題目
@@ -146,7 +170,15 @@ var DEFAULTS = {
        一天的天花板              約 120 次
 
      一天四節課 × 30 人 ＝ 120 人 —— **平均每人只有一次**。 */
-  DAILY_CAP: 130,      // 全部人加起來，一天最多幾次（略高於天花板，讓備援模型也用得到）
+  DAILY_CAP: 130,      // 全部人加起來，一天最多幾次（略高於天花板，讓備援模型也用得到）—— Gemini 用
+  /* ★★ 2026-12-02：用 Claude 時的每日總次數（見 dailyCapDefault_）。
+     130 是照 Gemini 免費層天花板算的；付費之後還用它，下午的班一樣會被切掉。
+     算式：一天四節 × 30 人 ＝ 120 人，每人最多
+       問問看 3（PER_SID_CAP）＋ 覆核 6（JUDGE_CAP）＋ 一句話回饋 2（COACH_CAP）＝ 11 次
+       ⇒ 120 × 11 ＝ 1,320，取 1,400。
+     ★ 這樣「公平」由每人上限負責（每個人一樣多），總量只在程式寫錯時擋；
+       錢的煞車是 DAILY_TOKEN_CAP。指令碼屬性 DAILY_CAP 有設的話照屬性。 */
+  DAILY_CAP_CLAUDE: 1400,
   /* 一個學生一天最多幾次。
      ★ 為什麼是 3 不是 30
        30 的話，一個學生就能吃掉全班四分之一的份。
@@ -416,7 +448,7 @@ function handle_(e) {
          另外每人每天有自己的上限：學生可以無限重考（那是好事），
          但不該每重考一次就叫一次 AI。超過就只用規則判定的結果，
          ⚠️ 這不影響他過不過關，只是少了「被撿回來」的機會。 */
-      if (usedToday_() >= num_('DAILY_CAP', DEFAULTS.DAILY_CAP)) {
+      if (usedToday_() >= num_('DAILY_CAP', dailyCapDefault_())) {
         return json_({ ok: true, results: [], skipped: 'daily' });
       }
       if (jSid && usedBySid_('jg.' + jSid) >= num_('JUDGE_CAP', DEFAULTS.JUDGE_CAP)) {
@@ -449,7 +481,7 @@ function handle_(e) {
 
       /* 每人每天一次就夠 —— 這一關一輩子只跑一次。
          超過就安靜地不給，不要回錯誤。 */
-      if (usedToday_() >= num_('DAILY_CAP', DEFAULTS.DAILY_CAP)) return json_({ ok: true, tip: '' });
+      if (usedToday_() >= num_('DAILY_CAP', dailyCapDefault_())) return json_({ ok: true, tip: '' });
       if (cSid && usedBySid_('co.' + cSid) >= num_('COACH_CAP', DEFAULTS.COACH_CAP)) {
         return json_({ ok: true, tip: '' });
       }
@@ -530,7 +562,7 @@ function handle_(e) {
     var perCap = debug ? num_('DEBUG_SID_CAP', DEFAULTS.DEBUG_SID_CAP)
                        : num_('PER_SID_CAP', DEFAULTS.PER_SID_CAP);
 
-    if (usedToday_() >= num_('DAILY_CAP', DEFAULTS.DAILY_CAP)) {
+    if (usedToday_() >= num_('DAILY_CAP', dailyCapDefault_())) {
       return json_({ ok: false, capped: 'daily', error: debug
         ? '撞到 DAILY_CAP 了（今天共 ' + usedToday_() + ' 次）。' +
           '這個上限對老師也一樣 —— 它顧的是額度不是公平。' +
@@ -1152,6 +1184,11 @@ function provider_() {
   return p === 'claude' ? 'claude' : 'gemini';
 }
 
+/** DAILY_CAP 沒設屬性時的預設：Gemini 照免費層天花板，Claude 照全班用滿（2026-12-02） */
+function dailyCapDefault_() {
+  return provider_() === 'claude' ? DEFAULTS.DAILY_CAP_CLAUDE : DEFAULTS.DAILY_CAP;
+}
+
 function askAI_(prompt, modelOverride) {
   return provider_() === 'claude'
     ? askClaude_(prompt, modelOverride)
@@ -1195,18 +1232,7 @@ function askClaude_(prompt, modelOverride) {
          「你少了 anthropic-version」—— 會像是請求格式有問題。 */
       'anthropic-version': '2023-06-01'
     },
-    payload: JSON.stringify({
-      model: model,
-      /* 我們只要一句 60 字的問句。給 300 是留餘裕，
-         ⚠️ 但不要設太小 —— 砍在句子中間比太長更糟。 */
-      max_tokens: 300,
-      temperature: 0.4,
-      /* ★ 整段提示詞照原樣送成一則使用者訊息，不拆成 system。
-         拆開通常對 Claude 更好，但那會讓兩家的提示詞變成兩份 ——
-         而我們測過的那 10 種刁難是對「這一份文字」測的。
-         要拆的話，拆完必須重測。 */
-      messages: [{ role: 'user', content: prompt }]
-    })
+    payload: JSON.stringify(claudeBody_(model, prompt))
   });
 
   var code = res.getResponseCode();
@@ -1253,6 +1279,42 @@ function askClaude_(prompt, modelOverride) {
        : j.stop_reason ? '（stop_reason：' + j.stop_reason + '）' : '') + '。');
   }
   return text;
+}
+
+/* ── 送給 Claude 的內容 ─────────────────────────────
+   ★★ 2026-12-02 拆出來：Claude 5 世代（Haiku 5.5）有兩個不相容的改變，
+     和 12-01 下學期批改那一處（11502 backend 的 _claude_gen5）是同一件事：
+       ① 送 temperature／top_p／top_k 可能直接回錯誤 ⇒ 5 世代不送
+       ② 預設會先「思考」，思考的字數算進 max_tokens ⇒ 明講關掉
+          （不關的話，300 個 token 可能全花在思考上，回覆是空的或被砍在中間 ——
+            Gemini 那邊 2026-08-07 也是同一個坑，見 thinkingBudget: 0）
+     4.x 照舊：溫度 0.4、上限 300。
+   ⚠️ thinking: disabled 這個寫法 12-01 只驗過「請求內容正確」，還沒有真的打過 5.5 ——
+      第一次換上去一定要在編輯器跑 selfTest：回 400 就是這一格不被接受。 */
+function claudeGen5_(model) {
+  var m = String(model || '').match(/^claude-[a-z]+-(\d+)/);
+  return !!m && parseInt(m[1], 10) >= 5;
+}
+function claudeBody_(model, prompt) {
+  var body = {
+    model: model,
+    /* 我們只要一句 60 字的問句（覆核是一小段 JSON）。給 300 是留餘裕，
+       ⚠️ 但不要設太小 —— 砍在句子中間比太長更糟。
+       ★ 5 世代的分詞器同一段字多約 30% token ⇒ 給 400。 */
+    max_tokens: 300,
+    /* ★ 整段提示詞照原樣送成一則使用者訊息，不拆成 system。
+       拆開通常對 Claude 更好，但那會讓兩家的提示詞變成兩份 ——
+       而我們測過的那 10 種刁難是對「這一份文字」測的。
+       要拆的話，拆完必須重測。 */
+    messages: [{ role: 'user', content: prompt }]
+  };
+  if (claudeGen5_(model)) {
+    body.max_tokens = 400;
+    body.thinking = { type: 'disabled' };
+  } else {
+    body.temperature = 0.4;
+  }
+  return body;
 }
 
 /* ── 用量與花費 ───────────────────────────────────
@@ -1781,6 +1843,17 @@ function selfTest() {
   Logger.log('這一份 aiguide.gs：%s',
              /thinkingBudget/.test(askGemini_.toString()) ? '✅ 有關掉思考（最新版）'
                                                           : '❌ 沒有關掉思考 —— 是舊版，重貼一次');
+  /* ★ 2026-12-02：用 Claude 時講清楚是哪一個模型、送了什麼 —— 5.5 不能送溫度、要關思考 */
+  if (provider_() === 'claude') {
+    var cm = prop2_('CLAUDE_MODEL', DEFAULTS.CLAUDE_MODEL), cb = claudeBody_(cm, '');
+    Logger.log('Claude 模型：%s（%s）　送出：%s', cm,
+               prop2_('CLAUDE_MODEL', '') ? '指令碼屬性設的' : '程式預設',
+               claudeGen5_(cm) ? '不送溫度、關掉思考、上限 ' + cb.max_tokens + '（5 世代）'
+                               : '溫度 ' + cb.temperature + '、上限 ' + cb.max_tokens);
+    Logger.log('每日上限：%s 次／%s tokens（今天已用 %s tokens）',
+               num_('DAILY_CAP', dailyCapDefault_()), num_('DAILY_TOKEN_CAP', DEFAULTS.DAILY_TOKEN_CAP), tokensToday_());
+    Logger.log('⚠️ 換模型之後要用 ai-lab.html 跑那 10 種刁難 —— 守得住是綁在特定模型上的。');
+  }
 
   Logger.log('今天已用 %s 次', usedToday_());
   keyReport_().forEach(function (k) {
