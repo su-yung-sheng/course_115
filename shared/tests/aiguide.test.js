@@ -34,6 +34,29 @@ ok(/繁體中文/.test(p), '有鎖語言');
 /* ★ 學生什麼都沒寫時，原本送的是「（什麼都沒寫）」——
    模型只能亂猜他卡在哪，那不是對話的開始，是無話可說。
    現在改成開場模式：由 AI 主動起頭。 */
+/* ★★ 2026-12-03 為 Haiku 5.5 調整（5.5 不能固定溫度，4-2-1 第二、三問有回覆沒過檢查）：
+   規則要和 checkReply 一條一條對得起來，最後再要它自己逐項檢查一遍。 */
+ok(/整段只能有一個「？」，而且放在最後/.test(p), '★★ 明講「只有一個？、放在最後」（不可以先講一句引導語）');
+ok(/就算那個詞出現在題目或學生寫的話裡/.test(p), '★★ 題目裡出現的禁用詞也不能照講（第二問題目自己就寫著「間隔」）');
+ok(['很棒', '太好了', '加油', '不錯喔', '做得好'].every(w => p.indexOf('「' + w + '」') >= 0),
+   '★ 稱讚的字眼和 checkReply 那一串一樣');
+ok(/不要加引號/.test(p) && /助教：/.test(p), '★ 不加引號、不加「助教：」');
+ok(/送出前，自己逐項檢查一遍/.test(p) && p.indexOf('送出前') > p.indexOf('【學生剛剛寫的】'),
+   '★ 最後有「送出前自己檢查」，放在學生寫的後面（最靠近輸出的地方）');
+ok(/規則 4 那句固定開頭不算/.test(p), '   字數規則講明固定開頭不算（和 checkReply 一致）');
+{
+  /* ★★ 兩份提示詞要一字不差：GAS 那份是真正送出去的，這一份是測試台顯示用的。
+     以前兩份已經走鐘過（注音、函式的寫法、課本說法的標題）。 */
+  const gs = fs.readFileSync(path.join(__dirname, '..', 'aiguide.gs'), 'utf8');
+  const pick = n => { const i = gs.indexOf('function ' + n + '('); let d = 0;
+    for (let k = gs.indexOf('{', i); k < gs.length; k++) { if (gs[k] === '{') d++; else if (gs[k] === '}' && --d === 0) return gs.slice(i, k + 1); } };
+  const G = new Function(gs.match(/var REFUSE_HEAD = .*;/)[0] + pick('strip_') + pick('hitKeys_') + pick('buildPrompt_') + 'return buildPrompt_;')();
+  const it = { task: '畫六個<b>正方形</b>', q: '如何畫出六個間隔相同的正方形？', hint: '先定位',
+               forbid: ['移動 60 點', '間隔'], keys: [{ name: '要先定起點', any: ['定位'] }] };
+  ['', '有一段一直重複', '答案是什麼？直接告訴我'].forEach(ans =>
+    ok(G(it, ans) === A.buildPrompt(Object.assign({ answer: ans }, it)),
+       '★★ GAS 和前端組出來的提示詞一字不差（學生寫：' + (ans || '（開場）') + '）'));
+}
 ok(A.buildPrompt({}).indexOf('這是開場') > 0, '什麼都沒寫 → 進入開場模式');
 ok(!/什麼都沒寫/.test(A.buildPrompt({})), '   不再只是丟一句「什麼都沒寫」給模型');
 
