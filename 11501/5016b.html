@@ -1083,7 +1083,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                           '所以需要一塊新積木：<b>對應</b>。',
                 objectives: [
                     "認識 WS2812B 的「定址」特性：一條線就能分別控制每一顆燈珠",
-                    "應用<span class=\"hl\">對應</span>積木：把距離（55～1 公分）換算成<b>亮度</b>（1～200）或<b>第幾顆燈</b>（1～8）",
+                    "應用<span class=\"hl\">對應</span>積木：把距離（60～1 公分）換算成<b>亮度</b>（1～150）或<b>第幾顆燈</b>（1～8）",
                     "撰寫迴圈 (For-Loop) 來動態更新燈條的點亮與熄滅狀態"
                 ],
                 materials: [
@@ -1094,10 +1094,13 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                 /* 🎛️ 模擬器（老師 2026-11-25：「讓兩邊一致」）
                    ⚠️ 舊版模擬器是「10 到 100 公分 → 亮 1 到 8 顆（長度）」，
                       和下面的程式（對應 55→1、模式一亮度 1～200、模式二只亮第幾顆）各說各話。
-                   ⇒ 改成照程式跑：按 1／按 2 切模式、距離 1～55 公分、
+                   ⇒ 改成照程式跑：按 1／按 2 切模式、距離 1～60 公分、
                       模式二可以切「最後一行（設回 0,0,0）」有沒有寫 —— 正好是下面「兩種效果」那一段。
                    ★ 換算用 Arduino 的 map()（整數運算，小數捨去）：對應積木燒錄後就是它。
-                      55 個距離只有頭尾整除，其餘一律捨去小數。
+                      60 個距離只有頭尾整除，其餘一律捨去小數。
+                   ★ 老師 2026-12-05：實體燈條亮度 200 太亮 ⇒ 最大值改 150；距離最大改 60。
+                      程式改成 亮度 = 對應(距離, 60→1, 1→150)、燈號 = 對應(距離, 60→1, 1→8)；
+                      模擬器、模擬任務、執行動畫、暖身都跟著改（測試會比對）。
                    ★ 拉桿方向和第一節一樣：往右＝人走近。 */
                 initPlayground: function(container) {
                     container.innerHTML = `
@@ -1109,18 +1112,18 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                             <div class="flex justify-center gap-4 w-full flex-wrap">
                                 <div class="bg-slate-100 p-3 rounded-lg border border-slate-200 text-center w-32">
                                     <div class="text-[10px] text-slate-500 mb-1">距離 (cm)</div>
-                                    <div id="u-led-dist-text" class="text-sky-500 font-bold text-xl font-mono">55</div>
+                                    <div id="u-led-dist-text" class="text-sky-500 font-bold text-xl font-mono">60</div>
                                 </div>
                                 <div class="bg-slate-100 p-3 rounded-lg border border-slate-200 text-center w-40">
-                                    <div class="text-[10px] text-slate-500 mb-1" id="u-led-out-label">亮度（1～200）</div>
+                                    <div class="text-[10px] text-slate-500 mb-1" id="u-led-out-label">亮度（1～150）</div>
                                     <div id="u-led-out-text" class="text-indigo-600 font-bold text-xl font-mono">1</div>
                                 </div>
                             </div>
                             <div class="text-xs text-slate-500 font-mono text-center" id="u-led-formula"></div>
                             <div class="w-full max-w-md">
-                                <input type="range" id="u-led-slider" min="1" max="55" value="1" class="w-full big-range" style="--thumb:#0ea5e9">
+                                <input type="range" id="u-led-slider" min="1" max="60" value="1" class="w-full big-range" style="--thumb:#0ea5e9">
                                 <div class="flex justify-between text-xs text-slate-500 mt-1">
-                                    <span>← 遠 (55cm)</span><span>近 (1cm) →</span>
+                                    <span>← 遠 (60cm)</span><span>近 (1cm) →</span>
                                 </div>
                             </div>
                             <div class="bg-[#0f172a] p-5 rounded-2xl border-2 border-slate-200 w-full flex flex-col items-center gap-2 shadow-inner">
@@ -1150,8 +1153,8 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
 
                     /* Arduino map()：整數運算、小數捨去（對應積木燒錄後就是它） */
                     function amap(x, a, b, c, d) { return Math.trunc((x - a) * (d - c) / (b - a)) + c; }
-                    const brightAt = d => amap(d, 55, 1, 1, 200);    // 模式一：對應(距離, 55→1, 1→200)
-                    const ledAt    = d => amap(d, 55, 1, 1, 8);      // 模式二：對應(距離, 55→1, 1→8)
+                    const brightAt = d => amap(d, 60, 1, 1, 150);    // 模式一：對應(距離, 60→1, 1→150)
+                    const ledAt    = d => amap(d, 60, 1, 1, 8);      // 模式二：對應(距離, 60→1, 1→8)
 
                     const leds = [];
                     for (let i = 0; i < 8; i++) {
@@ -1166,7 +1169,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                         nums.appendChild(n);
                     }
 
-                    let mode = 1, dist = 55, lit = new Set();
+                    let mode = 1, dist = 60, lit = new Set();
                     function paint() {
                         modeBtns.forEach(b => {
                             const on = Number(b.dataset.mode) === mode;
@@ -1177,10 +1180,10 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                         distText.textContent = dist;
                         if (mode === 1) {
                             const b = brightAt(dist);
-                            outLabel.textContent = '亮度（1～200）';
+                            outLabel.textContent = '亮度（1～150）';
                             outText.textContent = b;
-                            formula.textContent = `亮度 = 對應(${dist}, 55→1, 1→200) = ${b}　→ 全部 (${b}, ${b}, ${b})`;
-                            const g = Math.round(40 + (b / 200) * 215), a = (b / 200).toFixed(2);
+                            formula.textContent = `亮度 = 對應(${dist}, 60→1, 1→150) = ${b}　→ 全部 (${b}, ${b}, ${b})`;
+                            const g = Math.round(40 + (b / 150) * 215), a = (b / 150).toFixed(2);
                             leds.forEach(led => {
                                 led.style.backgroundColor = `rgb(${g},${g},${g})`;
                                 led.style.boxShadow = `0 0 ${Math.round(4 + b / 10)}px rgba(255,255,255,${a})`;
@@ -1191,10 +1194,12 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                             lit.add(n);
                             outLabel.textContent = '燈號（1～8）';
                             outText.textContent = n;
-                            formula.textContent = `燈號 = 對應(${dist}, 55→1, 1→8) = ${n}　→ 第 ${n} 顆 (50, 50, 50)`;
+                            formula.textContent = `燈號 = 對應(${dist}, 60→1, 1→8) = ${n}　→ 第 ${n} 顆 (50, 50, 50)`;
                             leds.forEach((led, i) => {
                                 const on = lit.has(i + 1);
-                                led.style.backgroundColor = on ? (i + 1 === n ? '#fde68a' : '#94a3b8') : '#1e293b';
+                                /* ★ 老師 2026-12-05：留著的燈原本畫成灰色，看起來像「關掉了」，會誤會 ——
+                                   它其實還亮著（實體是紅燈）⇒ 用略淺的紅色，現在這一顆最亮。 */
+                                led.style.backgroundColor = on ? (i + 1 === n ? '#fde68a' : '#fca5a5') : '#1e293b';
                                 led.style.boxShadow = on && i + 1 === n ? '0 0 14px 3px rgba(253,230,138,.7)' : 'none';
                             });
                         }
@@ -1204,7 +1209,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                             keep: keepBox.checked, lit: [...lit].sort((x, y) => x - y)
                         });
                     }
-                    slider.addEventListener('input', (e) => { dist = 56 - parseInt(e.target.value); paint(); });
+                    slider.addEventListener('input', (e) => { dist = 61 - parseInt(e.target.value); paint(); });
                     modeBtns.forEach(b => b.addEventListener('click', () => { mode = Number(b.dataset.mode); lit = new Set(); paint(); }));
                     keepBox.addEventListener('change', () => { lit = new Set(); paint(); });
                     /* 燈留著之後，實機要重新開機（或重新燒錄）才會熄 —— 這顆按鈕就是那個動作 */
@@ -1234,8 +1239,8 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
 <span class="col-span-2"><span class="text-rose-600">當按下按鍵</span> <span class="text-indigo-600">1</span></span>
 <span class="col-span-2"><span class="text-rose-600">無限重複執行</span></span>
 <span class="col-span-2">  <span class="text-sky-600">變數</span> 距離 <span class="text-rose-600">設為</span> <span class="text-amber-600">讀取超音波</span> (Trig <span class="text-indigo-600">A2</span>, Echo <span class="text-indigo-600">A3</span>)</span>
-<span class="col-span-2 text-emerald-600">  // 距離 55 對到 1（最暗）、距離 1 對到 200（最亮）→ 越近越亮</span>
-<span class="col-span-2">  <span class="text-sky-600">變數</span> 亮度 <span class="text-rose-600">設為</span> <span class="text-amber-600">對應</span> (<span class="text-sky-600">距離</span>, <span class="text-indigo-600">55</span> → <span class="text-indigo-600">1</span>, <span class="text-indigo-600">1</span> → <span class="text-indigo-600">200</span>)</span>
+<span class="col-span-2 text-emerald-600">  // 距離 60 對到 1（最暗）、距離 1 對到 150（最亮）→ 越近越亮</span>
+<span class="col-span-2">  <span class="text-sky-600">變數</span> 亮度 <span class="text-rose-600">設為</span> <span class="text-amber-600">對應</span> (<span class="text-sky-600">距離</span>, <span class="text-indigo-600">60</span> → <span class="text-indigo-600">1</span>, <span class="text-indigo-600">1</span> → <span class="text-indigo-600">150</span>)</span>
 <span class="col-span-2">  <span class="text-amber-600">設定燈條</span> <span class="text-indigo-600">全部</span> <span class="text-amber-600">顏色</span> = (<span class="text-sky-600">亮度</span>, <span class="text-sky-600">亮度</span>, <span class="text-sky-600">亮度</span>)</span>
 <span class="col-span-2 text-emerald-600">  // 紅綠藍都填同一個數 → 白光，數字越大就越亮</span>
 <span class="col-span-2">  <span class="text-rose-600">等待</span> <span class="text-indigo-600">0.4</span> <span class="text-rose-600">秒</span></span>
@@ -1256,8 +1261,8 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
 <span class="col-span-2"><span class="text-rose-600">當按下按鍵</span> <span class="text-indigo-600">2</span></span>
 <span class="col-span-2"><span class="text-rose-600">無限重複執行</span></span>
 <span class="col-span-2">  <span class="text-sky-600">變數</span> 距離 <span class="text-rose-600">設為</span> <span class="text-amber-600">讀取超音波</span> (Trig <span class="text-indigo-600">A2</span>, Echo <span class="text-indigo-600">A3</span>)</span>
-<span class="col-span-2 text-emerald-600">  // 一樣是 55 → 1，但這次換到「第幾顆」：1 → 8</span>
-<span class="col-span-2">  <span class="text-sky-600">變數</span> 燈號 <span class="text-rose-600">設為</span> <span class="text-amber-600">對應</span> (<span class="text-sky-600">距離</span>, <span class="text-indigo-600">55</span> → <span class="text-indigo-600">1</span>, <span class="text-indigo-600">1</span> → <span class="text-indigo-600">8</span>)</span>
+<span class="col-span-2 text-emerald-600">  // 一樣是 60 → 1，但這次換到「第幾顆」：1 → 8</span>
+<span class="col-span-2">  <span class="text-sky-600">變數</span> 燈號 <span class="text-rose-600">設為</span> <span class="text-amber-600">對應</span> (<span class="text-sky-600">距離</span>, <span class="text-indigo-600">60</span> → <span class="text-indigo-600">1</span>, <span class="text-indigo-600">1</span> → <span class="text-indigo-600">8</span>)</span>
 <span class="col-span-2">  <span class="text-amber-600">設定燈條</span> 第 <span class="text-sky-600">燈號</span> <span class="text-amber-600">顆 顏色</span> = (<span class="text-indigo-600">50</span>, <span class="text-indigo-600">50</span>, <span class="text-indigo-600">50</span>)</span>
 <span class="col-span-2">  <span class="text-rose-600">等待</span> <span class="text-indigo-600">0.4</span> <span class="text-rose-600">秒</span></span>
 <span class="col-span-2">  <span class="text-amber-600">設定燈條</span> 第 <span class="text-sky-600">燈號</span> <span class="text-amber-600">顆 顏色</span> = (<span class="text-indigo-600">0</span>, <span class="text-indigo-600">0</span>, <span class="text-indigo-600">0</span>)</span>
@@ -1268,10 +1273,10 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
 
                     <div class="mt-6 grid md:grid-cols-3 gap-4">
                         <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4">
-                            <div class="font-black text-amber-900 mb-1">為什麼是 55 → 1？</div>
+                            <div class="font-black text-amber-900 mb-1">為什麼是 60 → 1？</div>
                             <p class="text-sm text-amber-900 leading-relaxed">
                                 <span class="hl">箭頭是倒過來的</span>：距離大（遠）對到小的數字、距離小（近）對到大的數字。
-                                寫成 1 → 55 的話就變成<b>越遠越亮</b> ——
+                                寫成 1 → 60 的話就變成<b>越遠越亮</b> ——
                                 ⚠️ 而且<span class="hl">燈照樣會亮</span>，要把手靠近才看得出整個反了。
                             </p>
                         </div>

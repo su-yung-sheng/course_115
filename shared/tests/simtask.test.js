@@ -39,9 +39,10 @@ function load() {
 const C = load(), S = C.SIMTASK;
 
 /* 模擬器的換算（和 5016b.html 同一套；下面第 ⑤ 段會比對頁面原始碼） */
-/* 第二節：Arduino map()（整數運算、小數捨去），對應(距離, 55→1, 1→200／1→8) */
+/* 第二節：Arduino map()（整數運算、小數捨去），對應(距離, 60→1, 1→150／1→8)
+   ★ 老師 2026-12-05：實體燈條 200 太亮 ⇒ 最大 150；距離最大 55 → 60 */
 const amap = (x, a, b, c, d) => Math.trunc((x - a) * (d - c) / (b - a)) + c;
-const brightAt = d => amap(d, 55, 1, 1, 200), ledAt = d => amap(d, 55, 1, 1, 8);
+const brightAt = d => amap(d, 60, 1, 1, 150), ledAt = d => amap(d, 60, 1, 1, 8);
 /* 第三、四節：類比對應(A7, 下限, 上限) 四捨五入；第四節紅綠藍照程式的 sin 公式（2026-11-25 模擬器照程式重寫） */
 const amapA7 = (v, lo, hi) => Math.round(lo + (v / 1023) * (hi - lo));
 const spdOf = v => amapA7(v, -250, 250), angOf = v => amapA7(v, 0, 180), hueOf = v => amapA7(v, 0, 359), ledOf = v => amapA7(v, 1, 8);
@@ -66,7 +67,7 @@ section('② 每一個數字都拉得到（2000 組）');
     const [a, b, c] = S.makeSet('u1', rng).map(x => x.p.x);
     /* 模擬器：距離 5～60；< 10 開門、> 30 關門 ⇒ 任務一要能開、任務二在中間地帶、任務三要能關 */
     if (!(a >= 5 && a < 10 && b >= 10 && b <= 30 && c > 30 && c <= 60)) bad.push('u1 ' + [a, b, c]);
-    const u2 = S.makeSet('u2', rng).map(x => x.p.n), D = range(1, 55);
+    const u2 = S.makeSet('u2', rng).map(x => x.p.n), D = range(1, 60);
     if (!D.some(d => brightAt(d) === u2[0])) bad.push('u2a ' + u2[0]);
     if (!D.some(d => ledAt(d) === u2[1]) || u2[1] < 1 || u2[1] > 8) bad.push('u2b ' + u2[1]);
     /* 拿掉最後一行、從遠走到近：一公分一公分走，燈號每次最多跳 1 ⇒ 第 1～N 顆一定都會經過 */
@@ -83,9 +84,10 @@ section('② 每一個數字都拉得到（2000 組）');
   }
   ok(!bad.length, '★ 任務的數字都在模擬器拉得到的地方、而且拉得到剛好' + (bad.length ? '：' + bad.slice(0, 5).join('／') : ''));
 }
-ok(range(1, 54).every(d => ledAt(d) - ledAt(d + 1) <= 1) && ledAt(55) === 1 && ledAt(1) === 8 && brightAt(55) === 1 && brightAt(1) === 200,
-   '第二節換算：55 公分 → 第 1 顆／亮度 1，1 公分 → 第 8 顆／亮度 200；走一公分燈號最多跳一格');
-ok(S.amap(2, 55, 1, 1, 8) === 7 && S.amap(28, 55, 1, 1, 8) === 4, '   小數捨去（2 公分算出 7.87 → 第 7 顆；28 公分 4.5 → 第 4 顆），和 Arduino map() 一樣');
+ok(range(1, 59).every(d => ledAt(d) - ledAt(d + 1) <= 1) && ledAt(60) === 1 && ledAt(1) === 8 && brightAt(60) === 1 && brightAt(1) === 150,
+   '第二節換算：60 公分 → 第 1 顆／亮度 1，1 公分 → 第 8 顆／亮度 150；走一公分燈號最多跳一格');
+ok(Math.max(...range(1, 60).map(brightAt)) === 150, '★ 亮度最大 150（老師 12-05：實體 200 太亮）');
+ok(S.amap(2, 60, 1, 1, 8) === 7 && S.amap(28, 60, 1, 1, 8) === 4, '   小數捨去（2 公分算出 7.88 → 第 7 顆；28 公分 4.80 → 第 4 顆），和 Arduino map() 一樣');
 ok(S.COLORS.map(c => c.name + c.hue).join() === '黃色30,紅色90,洋紅色150,藍色210,青色270,綠色330',
    '★ 第四節的顏色照程式的 sin 公式（30 黃、90 紅、150 洋紅、210 藍、270 青、330 綠）');
 ok(S.COLORS.every(c => { const x = rgbOf(c.hue), mx = Math.max(...x), mn = Math.min(...x); return mx - mn >= 190; }) &&
@@ -234,12 +236,16 @@ ok(/const NEAR = 10, FAR = 30;/.test(H) && /const RUN_MS = 2000;/.test(H), '   �
 ok(/SIMTASK\.report\('u2', \{\s*mode: mode, dist: dist, bright: brightAt\(dist\), led: ledAt\(dist\),\s*keep: keepBox\.checked, lit:/.test(H),
    'u2 回報模式、距離、亮度、燈號、最後一行、亮著的燈');
 ok(/function amap\(x, a, b, c, d\) \{ return Math\.trunc\(\(x - a\) \* \(d - c\) \/ \(b - a\)\) \+ c; \}/.test(H) &&
-   /const brightAt = d => amap\(d, 55, 1, 1, 200\);/.test(H) && /const ledAt    = d => amap\(d, 55, 1, 1, 8\);/.test(H),
-   '★★ u2 模擬器照程式換算：對應(距離, 55→1, 1→200)、(距離, 55→1, 1→8)（和 simtask、測試同一條）');
+   /const brightAt = d => amap\(d, 60, 1, 1, 150\);/.test(H) && /const ledAt    = d => amap\(d, 60, 1, 1, 8\);/.test(H),
+   '★★ u2 模擬器照程式換算：對應(距離, 60→1, 1→150)、(距離, 60→1, 1→8)（和 simtask、測試同一條）');
 const prog2 = H.slice(H.indexOf('title: "迎賓走廊'), H.indexOf('title: "無段風扇'));
-ok(/對應<\/span> \(<span class="text-sky-600">距離<\/span>, <span class="text-indigo-600">55<\/span> → <span class="text-indigo-600">1<\/span>, <span class="text-indigo-600">1<\/span> → <span class="text-indigo-600">200<\/span>\)/.test(prog2) &&
-   /<span class="text-indigo-600">55<\/span> → <span class="text-indigo-600">1<\/span>, <span class="text-indigo-600">1<\/span> → <span class="text-indigo-600">8<\/span>\)/.test(prog2),
-   '   程式碼那邊確實是 55→1、1→200／1→8（改程式要一起改模擬器）');
+ok(/對應<\/span> \(<span class="text-sky-600">距離<\/span>, <span class="text-indigo-600">60<\/span> → <span class="text-indigo-600">1<\/span>, <span class="text-indigo-600">1<\/span> → <span class="text-indigo-600">150<\/span>\)/.test(prog2) &&
+   /<span class="text-indigo-600">60<\/span> → <span class="text-indigo-600">1<\/span>, <span class="text-indigo-600">1<\/span> → <span class="text-indigo-600">8<\/span>\)/.test(prog2),
+   '   程式碼那邊確實是 60→1、1→150／1→8（改程式要一起改模擬器）');
+ok(/i \+ 1 === n \? '#fde68a' : '#fca5a5'\) : '#1e293b'/.test(prog2) && !/'#94a3b8'/.test(prog2),
+   '★ 拿掉最後一行時，留著的燈畫略淺的紅色（老師 12-05：灰色看起來像關掉了）');
+ok(!/55 ?→ ?1|55→|1→200|1～200|max="55"|56 - parseInt/.test(prog2.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<span[^>]*>|<\/span>/g, '')), '★ 第二節不再殘留 55／200 的舊說法（註解裡的歷史紀錄不算）');
+ok(/b \/ 150\) \* 215/.test(prog2) && /\(b \/ 150\)\.toFixed/.test(prog2), '   模擬器的亮度顯示也照 150 換算（最亮那一格才是最亮）');
 ok(/按 1：亮度模式/.test(prog2) && /按 2：位置模式/.test(prog2) && /拿掉程式最後一行/.test(prog2) && !/10～100/.test(prog2),
    '   模擬器有按 1／按 2、能拿掉最後一行（＝下面「兩種效果」）；舊的 10～100 公分說法拿掉了');
 const pg3 = H.slice(H.indexOf('title: "無段風扇'), H.indexOf('title: "情境照明'));
@@ -255,8 +261,8 @@ ok(/SIMTASK\.report\('u4', state\)/.test(pg4) && /state = \{ mode: 1, pot: val, 
 { const W = {}; new Function('window', read('shared/labkit.js'))(W);
   ok([0, 30, 90, 150, 210, 270, 330, 359].every(h => W.LABKIT.hueRgb(h).join() === rgbOf(h).join()),
      '★★ LABKIT.hueRgb 就是程式那三行 sin（暖身、檢核、模擬器、第五節共用）'); }
-ok(/min="5" max="60"/.test(H) && /id="u-led-slider" min="1" max="55"/.test(H) && /dist = 56 - parseInt\(e\.target\.value\)/.test(H),
-   '   模擬器拉桿的範圍和任務的檢查一致（第二節 1～55 公分，往右＝走近）');
+ok(/min="5" max="60"/.test(H) && /id="u-led-slider" min="1" max="60"/.test(H) && /dist = 61 - parseInt\(e\.target\.value\)/.test(H),
+   '   模擬器拉桿的範圍和任務的檢查一致（第二節 1～60 公分，往右＝走近）');
 ok(/getElementById\('u-led-clear'\)\.addEventListener\('click', \(\) => \{ lit = new Set\(\); paint\(\); \}\)/.test(H) && /按「🔄 清掉燈條」/.test(read('shared/simtask.js')),
    '   第二節：「🔄 清掉燈條」按鈕（站太近才勾、或走過頭時重來；任務 3 的提示有寫）');
 ok(/if \(!warmOk\) return lockChecks[\s\S]{0,200}if \(!simOk\) return lockChecks\([^)]*三個模擬任務/.test(H), '★★ 動手檢核要暖身＋模擬任務都完成才打開');

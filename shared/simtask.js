@@ -32,7 +32,7 @@
   var B = function (t) { return '<b class="text-indigo-700">' + t + '</b>'; };
   /* Arduino map()：整數運算、小數捨去 —— 和 5016b.html 第二節模擬器同一條（測試會比對） */
   function amap(x, a, b, c, d) { return Math.trunc((x - a) * (d - c) / (b - a)) + c; }
-  function brightAt(d) { return amap(d, 55, 1, 1, 200); }
+  function brightAt(d) { return amap(d, 60, 1, 1, 150); }
 
   /* 第四節用的顏色：照程式的 sin 公式，這幾個角度剛好是純色（2026-11-25 改；原本是一般色相 60／120／…） */
   var COLORS = [
@@ -59,8 +59,8 @@
         text: function (p) { return '人走遠了：退到 ' + B(p.x + ' 公分') + '，讓門關上（等馬達轉完）。'; },
         ok: function (s, p) { return s.dist === p.x && !s.open && !s.moving; } }
     ],
-    /* 第二節：迎賓走廊（模擬器照程式跑：距離 1～55 公分；按 1 亮度＝對應(距離,55→1,1→200)、
-       按 2 位置＝對應(距離,55→1,1→8)；模式二可以拿掉最後一行，走過的燈會留著）
+    /* 第二節：迎賓走廊（模擬器照程式跑：距離 1～60 公分；按 1 亮度＝對應(距離,60→1,1→150)、
+       按 2 位置＝對應(距離,60→1,1→8)；★ 老師 2026-12-05：亮度最大 200 → 150、距離最大 55 → 60；模式二可以拿掉最後一行，走過的燈會留著）
        ★ 老師 2026-11-25「讓兩邊一致」：舊版是「10～100 公分 → 亮幾顆」，和程式對不起來。 */
     u2: [
       { key: 'bright', make: function (rng) { return { n: brightAt(ri(rng, 5, 50)) }; },
