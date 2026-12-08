@@ -153,37 +153,34 @@
     },
     u3: {
       title: '無段風扇',
-      comps: ['knob', 'motor', 'stage'],
+      comps: ['knob', 'motor'],
       input: { kind: 'knob', track: track([[0, 0], [9, 1023], [11, 1023], [15, 512], [19, 512], [28, 0], [30, 0]]) },
       modes: [{
         key: 'main', label: '',
-        blocks: [{ title: '角色一：指針', lines: [
-          [0, '當綠旗被點擊'],
-          [0, '無限重複執行'],
-          [1, '變數 角度 設為 類比對應 (A7, 0, 180)'],
-          [1, '面向 角度 度']
-        ] }, { title: '角色二：風扇', lines: [
+        /* ★★ 老師 2026-12-08：只控制轉速 —— 拿掉角色「指針」和「右轉 (轉速 ÷ 5) 度」 */
+        /* ★★ 同一天再加「中間停止區」：轉速在 −30～30 之間（不含 ±30）⇒ 馬達設 0 */
+        blocks: [{ title: '風扇（直流馬達）', lines: [
           [0, '當綠旗被點擊'],
           [0, '無限重複執行'],
           [1, '變數 轉速 設為 類比對應 (A7, −250, 250)'],
-          [1, '設定馬達 (腳位2、3) = 轉速'],
-          [1, '右轉 (轉速 ÷ 5) 度']
+          [1, '如果 轉速 > −30 而且 轉速 < 30 則'],
+          [2, '設定馬達 (腳位2、3) = 0'],
+          [1, '否則'],
+          [2, '設定馬達 (腳位2、3) = 轉速']
         ] }],
-        /* ★ 兩個角色各自有「當綠旗被點擊」⇒ 兩段程式**同時**在跑，兩邊各亮一行 */
         progs: [function* (io) {
           yield { l: 0 };
           for (;;) {
             yield { l: 1 };
-            io.v['角度'] = amapA7(io.read(), 0, 180); yield { l: 2 };
-            io.out.pointer = io.v['角度']; yield { l: 3 };
-          }
-        }, function* (io) {
-          yield { l: 0 };
-          for (;;) {
-            yield { l: 1 };
             io.v['轉速'] = amapA7(io.read(), -250, 250); yield { l: 2 };
-            io.out.motor = io.v['轉速']; yield { l: 3 };
-            io.out.fanSprite = (io.out.fanSprite || 0) + io.v['轉速'] / 5; yield { l: 4 };
+            var c = io.v['轉速'] > -30 && io.v['轉速'] < 30;
+            yield { l: 3, note: c };
+            if (c) {
+              io.out.motor = 0; yield { l: 4 };
+            } else {
+              yield { l: 5 };
+              io.out.motor = io.v['轉速']; yield { l: 6 };
+            }
           }
         }]
       }]
@@ -349,21 +346,6 @@
           R.kv.textContent = Math.round(st.input);
         }
       };
-    },
-    stage: function () {
-      return {
-        html: '<div style="text-align:center"><div style="display:flex;gap:18px;justify-content:center;background:#f8fafc;border-radius:10px;padding:10px 14px">' +
-              '<div style="width:70px;height:70px;position:relative"><div data-r="ptr" style="position:absolute;left:35px;top:33px;width:32px;height:4px;background:#e11d48;transform-origin:0 2px;border-radius:2px"></div>' +
-                '<div style="position:absolute;left:29px;top:29px;width:12px;height:12px;border-radius:50%;background:#1e293b"></div></div>' +
-              '<div style="width:70px;height:70px;display:flex;align-items:center;justify-content:center"><div data-r="fs" style="font-size:46px;line-height:1;color:#0ea5e9">✤</div></div></div>' +
-              '<div class="ra-cap">電腦舞台上的角色：指針（面向 <b data-r="pv" style="color:#fda4af">90</b> 度）、風扇圖</div></div>',
-        draw: function (st, R) {
-          /* Scratch 的方向：0＝朝上、90＝朝右 ⇒ CSS 角度＝方向 − 90 */
-          R.ptr.style.transform = 'rotate(' + ((st.out.pointer || 0) - 90) + 'deg)';
-          R.pv.textContent = Math.round(st.out.pointer || 0);
-          R.fs.style.transform = 'rotate(' + (st.out.fanSprite || 0) + 'deg)';
-        }
-      };
     }
   };
 
@@ -385,7 +367,7 @@
     function modeObj() { return L.modes.filter(function (m) { return m.key === me.mode; })[0] || L.modes[0]; }
     function reset() {
       st = { unit: unit, mode: me.mode, t: 0, input: L.input.track(0),
-             out: { motor: 0, leds: blank(), pointer: 90, fanSprite: 0 }, v: {}, door: 0, motorAngle: 0 };
+             out: { motor: 0, leds: blank() }, v: {}, door: 0, motorAngle: 0 };
       var io = { v: st.v, out: st.out, read: function () { return st.input; } };
       runners = modeObj().progs.map(function (p) { return { gen: p(io), cur: null, left: 0 }; });
       runners.forEach(advance);

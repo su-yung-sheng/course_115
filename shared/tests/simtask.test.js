@@ -45,7 +45,7 @@ const amap = (x, a, b, c, d) => Math.trunc((x - a) * (d - c) / (b - a)) + c;
 const brightAt = d => amap(d, 60, 1, 1, 150), ledAt = d => amap(d, 60, 1, 1, 8);
 /* 第三、四節：類比對應(A7, 下限, 上限) 四捨五入；第四節紅綠藍照程式的 sin 公式（2026-11-25 模擬器照程式重寫） */
 const amapA7 = (v, lo, hi) => Math.round(lo + (v / 1023) * (hi - lo));
-const spdOf = v => amapA7(v, -250, 250), angOf = v => amapA7(v, 0, 180), hueOf = v => amapA7(v, 0, 359), ledOf = v => amapA7(v, 1, 8);
+const spdOf = v => amapA7(v, -250, 250), hueOf = v => amapA7(v, 0, 359), ledOf = v => amapA7(v, 1, 8);
 const sinD = d => Math.sin(d * Math.PI / 180);
 const rgbOf = h => [Math.floor(sinD(h) * 127 + 128), Math.floor(sinD(h + 120) * 127 + 128), Math.floor(sinD(h + 240) * 127 + 128)];
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
@@ -75,7 +75,7 @@ section('② 每一個數字都拉得到（2000 組）');
     if (range(1, u2[2]).some(n => walk.indexOf(n) < 0)) bad.push('u2c ' + u2[2]);
     const u3 = S.makeSet('u3', rng).map(x => x.p.n), V = range(0, 1023);
     if (!V.some(v => spdOf(v) === u3[0]) || u3[0] === 0) bad.push('u3a ' + u3[0]);
-    if (!V.some(v => angOf(v) === u3[1])) bad.push('u3b ' + u3[1]);
+    if (!V.some(v => spdOf(v) === 0) || u3[1] !== undefined) bad.push('u3b');      // 任務 2：轉回正中間停住（拉得到 0）
     if (!V.some(v => spdOf(v) === u3[2]) || u3[2] <= 0) bad.push('u3c ' + u3[2]);
     const u4 = S.makeSet('u4', rng).map(x => x.p);
     if (!V.some(v => ledOf(v) === u4[0].n)) bad.push('u4a ' + u4[0].n);
@@ -177,17 +177,26 @@ section('④ 每一節的任務');
 }
 {
   const m = mountOn('u3', 's3'), [a, b, c] = [0, 1, 2].map(k => m.p(k).n);
-  const at = v => ({ pot: v, speed: spdOf(v), angle: angOf(v) }), V = range(0, 1023);
+  const dz = s => (s > -30 && s < 30 ? 0 : s);      // 中間停止區（老師 12-08）
+  const at = v => ({ pot: v, speed: spdOf(v), motor: dz(spdOf(v)) }), V = range(0, 1023);
   S.report('u3', at(V.find(v => spdOf(v) === a + 1))); C.tick(S.HOLD);
   ok(m.api.step() === 0, 'u3 任務 1：轉速差 1 ⇒ 不算（要剛好）');
   S.report('u3', at(V.find(v => spdOf(v) === -a))); C.tick(S.HOLD);
   ok(m.api.step() === 0, '★   方向相反（' + (-a) + '）⇒ 不算');
   S.report('u3', at(V.find(v => spdOf(v) === a))); C.tick(S.HOLD);
   ok(m.api.step() === 1, '   轉速剛好 ' + a + ' ⇒ 算');
-  S.report('u3', at(V.find(v => angOf(v) === b + 1))); C.tick(S.HOLD);
-  ok(m.api.step() === 1, 'u3 任務 2：指針差 1 度 ⇒ 不算');
-  S.report('u3', at(V.find(v => angOf(v) === b))); C.tick(S.HOLD);
-  ok(m.api.step() === 2, '   指針面向 ' + b + ' 度 ⇒ 算');
+  /* ★★ 老師 2026-12-08：程式只控制轉速（拿掉指針）⇒ 任務 2 改成「轉起來再停下來」 */
+  ok(S.TASKS.u3[1].key === 'stop' && !S.TASKS.u3.some(t => t.key === 'angle'), '★★ u3 任務 2 是「轉起來再停下來」（不再有指針）');
+  ok(m.api.step() === 1, '   （任務 1 剛完成，轉速還是 ' + a + '：馬達正在轉，任務 2 直接記到「轉起來 ✓」）');
+  S.report('u3', at(V.find(v => spdOf(v) === 0))); C.tick(S.HOLD);
+  ok(m.api.step() === 2, '   任務 2 開始時馬達已經在轉 ⇒ 轉回中間停住就算');
+  {
+    const T = S.TASKS.u3[1], mem = {};
+    ok(!T.ok({ pot: 512, speed: 0, motor: 0 }, {}, mem), '★ 一開始就停在中間 ⇒ 不算（要先轉起來）');
+    ok(!T.ok({ pot: 552, speed: 20, motor: 0 }, {}, mem) && !mem.min, '★ 轉速 20 在停止區裡 ⇒ 馬達沒轉，不算「轉起來」');
+    ok(!T.ok({ pot: 900, speed: spdOf(900), motor: spdOf(900) }, {}, mem) && mem.min, '   轉起來 ⇒ 記下 ✓，還沒算完成');
+    ok(T.ok({ pot: 552, speed: 20, motor: 0 }, {}, mem), '★★ 轉回中間附近（轉速 20，在停止區）⇒ 馬達停了就算，不必剛好 0');
+  }
   S.report('u3', at(V.find(v => spdOf(v) === c))); C.tick(S.HOLD);
   ok(m.api.step() === 2, '★ u3 任務 3：沒有先反轉到最快 ⇒ 不算');
   S.report('u3', at(0)); S.report('u3', at(V.find(v => spdOf(v) === c))); C.tick(S.HOLD);
@@ -250,10 +259,11 @@ ok(/按 1：亮度模式/.test(prog2) && /按 2：位置模式/.test(prog2) && /
    '   模擬器有按 1／按 2、能拿掉最後一行（＝下面「兩種效果」）；舊的 10～100 公分說法拿掉了');
 const pg3 = H.slice(H.indexOf('title: "無段風扇'), H.indexOf('title: "情境照明'));
 const pg4 = H.slice(H.indexOf('title: "情境照明'), H.indexOf('title: "自己的專案') > 0 ? H.indexOf('title: "自己的專案') : H.length);
-ok(/SIMTASK\.report\('u3', \{ pot: val, speed: speed, angle: angle \}\)/.test(pg3) &&
-   /speed = amapA7\(val, -MAXS, MAXS\)/.test(pg3) && /const MAXS = 250;/.test(pg3) && /const angle = amapA7\(val, 0, 180\)/.test(pg3) &&
+ok(/SIMTASK\.report\('u3', \{ pot: val, speed: speed, motor: motor \}\)/.test(pg3) &&
+   /const DEAD = 30;/.test(pg3) && /motor = \(speed > -DEAD && speed < DEAD\) \? 0 : speed;/.test(pg3) &&
+   /speed = amapA7\(val, -MAXS, MAXS\)/.test(pg3) && /const MAXS = 250;/.test(pg3) && !/angle|ptr-arrow|指針/.test(pg3.replace(/\/\*[\s\S]*?\*\//g, '')) &&
    /const amapA7 = \(v, lo, hi\) => Math\.round\(lo \+ \(v \/ 1023\) \* \(hi - lo\)\)/.test(pg3),
-   '★★ u3 模擬器照程式：類比對應(A7, −250, 250) 轉速、(A7, 0, 180) 指針（和任務、動畫同一條）');
+   '★★ u3 模擬器照程式：類比對應(A7, −250, 250) 轉速；沒有指針（老師 12-08：只控制轉速）');
 ok(!/PWM 輸出|A0\)/.test(pg3.slice(pg3.indexOf('initPlayground'), pg3.indexOf('demoHTML'))), '   舊的「A0 → PWM 0～255」拿掉了');
 ok(/SIMTASK\.report\('u4', state\)/.test(pg4) && /state = \{ mode: 1, pot: val, led: n \}/.test(pg4) && /state = \{ mode: 2, pot: val, hue: h, rgb: c \}/.test(pg4) &&
    /const n = amapA7\(val, 1, 8\)/.test(pg4) && /h = amapA7\(val, 0, 359\)/.test(pg4) && /window\.LABKIT\.hueRgb\(h\)/.test(pg4),

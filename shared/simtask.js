@@ -16,7 +16,7 @@
    各節回報的狀態：
      u1 { dist, open, moving }          距離（公分）、門開著沒、馬達正在轉沒
      u2 { mode, dist, bright, led, keep, lit }  模式 1／2、距離、亮度、燈號、拿掉最後一行沒、亮著的燈
-     u3 { pot, speed, angle }           A7 讀到 0～1023、轉速 −250～250、指針角度 0～180
+     u3 { pot, speed, motor }           A7 讀到 0～1023、轉速 −250～250、設定馬達的值（中間停止區裡是 0）
      u4 { mode, pot, led | hue, rgb }   模式 1／2、A7、燈號 1～8｜顏色 0～359 與紅綠藍
    ⚠️ 不計分、不給星：完成只寫 modules.arduino.uN.sim（頁面的 LABSAVE 寫）。
    ===================================================================== */
@@ -81,7 +81,9 @@
         } }
     ],
     /* 第三節：無段風扇（模擬器照程式跑：A7 0～1023；轉速＝類比對應(A7,−250,250)，中間停、兩邊正反轉；
-       指針角度＝類比對應(A7,0,180)）。★ 老師 2026-11-25「讓兩邊一致」：舊版是 PWM 0～255、只會正轉。 */
+       ）。★ 老師 2026-11-25「讓兩邊一致」：舊版是 PWM 0～255、只會正轉。
+       ★★ 老師 2026-12-08：程式只控制轉速（拿掉指針）⇒ 任務 2 從「指針面向幾度」改成「轉起來再停下來」。
+       ★★ 同一天加「中間停止區」（轉速 −30～30 ⇒ 馬達 0）⇒ 任務 2 看的是**馬達**停了沒，不必轉到剛好 0。 */
     u3: [
       { key: 'speed', make: function (rng) { var n = ri(rng, 40, 200); return { n: rng() < 0.5 ? -n : n }; },
         text: function (p) {
@@ -89,9 +91,14 @@
                  '<span class="text-xs text-slate-500">（拉不準的話，點一下滑桿再按鍵盤的 ← →）</span>';
         },
         ok: function (s, p) { return s.speed === p.n; } },
-      { key: 'angle', make: function (rng) { return { n: ri(rng, 2, 16) * 10 }; },
-        text: function (p) { return '讓舞台上的指針面向 ' + B(p.n + ' 度') + '（0＝朝上、90＝朝右、180＝朝下）。'; },
-        ok: function (s, p) { return s.angle === p.n; } },
+      /* ★ 一開始旋鈕就在正中間（轉速 0）⇒ 要先轉起來，才算「轉回中間停住」 */
+      { key: 'stop', make: function () { return {}; },
+        text: function (p, mem) {
+          return '先讓風扇<b>轉起來</b>（正轉、反轉都可以）' + (mem.min ? ' <span class="text-emerald-600">✓</span>' : '') +
+                 '，再把旋鈕轉回<b>正中間附近</b>，讓馬達' + B('停下來') + '。' +
+                 '<span class="text-xs text-slate-500">（不必剛好 0：轉速在 −30～30 之間，程式就會讓馬達停 —— 這就是「中間停止區」）</span>';
+        },
+        ok: function (s, p, mem) { if (s.motor !== 0) mem.min = true; return !!mem.min && s.motor === 0; } },
       { key: 'flip', make: function (rng) { return { n: ri(rng, 60, 200) }; },
         text: function (p, mem) {
           return '先讓風扇<b>反轉到最快</b>（轉速 −250）' + (mem.min ? ' <span class="text-emerald-600">✓</span>' : '') +

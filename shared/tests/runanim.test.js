@@ -36,7 +36,7 @@ Object.keys(TITLES).forEach(u => {
   blocks.forEach((b, i) => b.lines.forEach(ln => { if (!codes[i] || codes[i].indexOf(norm(ln[1]).replace(/\s+/g, '')) < 0) bad.push(ln[1]); }));
   ok(!bad.length, '★★ ' + u + '：每一行都在頁面的程式碼裡（照順序同一段）' + (bad.length ? '：' + bad.slice(0, 3).join('／') : ''));
 });
-const comps = { u1: 'sonar,motor,door', u2: 'sonar,strip', u3: 'knob,motor,stage', u4: 'knob,strip' };
+const comps = { u1: 'sonar,motor,door', u2: 'sonar,strip', u3: 'knob,motor', u4: 'knob,strip' };
 Object.keys(comps).forEach(u => ok(L[u].comps.join() === comps[u], u + '：只畫程式用到的元件（' + comps[u] + '）'));
 
 /* 用假的 io 跑程式：回傳每一步 */
@@ -75,10 +75,21 @@ section('② 照程式跑出來的結果');
 }
 {
   const r = run('u3', 'main', () => 0, 6).log;
-  ok(r.some(s => s.gi === 1 && s.v['轉速'] === -250 && s.motor === -250), 'u3：旋鈕最左 ⇒ 轉速 −250（反轉）');
+  ok(r.some(s => s.gi === 0 && s.v['轉速'] === -250 && s.motor === -250), 'u3：旋鈕最左 ⇒ 轉速 −250（反轉）');
   ok(run('u3', 'main', () => 512, 6).log.some(s => s.v['轉速'] === 0), '   正中間 ⇒ 0（停）');
-  ok(run('u3', 'main', () => 1023, 6).log.some(s => s.v['轉速'] === 250 && s.v['角度'] === 180), '   最右 ⇒ 轉速 250、指針 180 度');
-  ok(L.u3.modes[0].progs.length === 2, '★ u3：兩段「當綠旗被點擊」同時跑（兩邊各亮一行）');
+  /* ★★ 老師 2026-12-08：中間停止區 —— 轉速 −30～30（不含 ±30）⇒ 馬達設 0 */
+  { const r20 = run('u3', 'main', () => 552, 10).log, r30 = run('u3', 'main', () => 573, 10).log;
+    ok(r20.some(s => s.v['轉速'] === 20 && s.step && s.step.l === 3 && s.step.note === true) && r20.every(s => s.motor === 0),
+       '★★ u3：轉速 20 ⇒「如果」成立、馬達設 0（中間停止區）');
+    ok(r30.some(s => s.v['轉速'] === 30 && s.step && s.step.l === 3 && s.step.note === false) && r30.some(s => s.motor === 30),
+       '   轉速 30 ⇒ 不在停止區（不含 ±30），走「否則」、馬達 = 30'); }
+  ok(L.u3.modes[0].blocks[0].lines.map(x => x[1]).join('｜') ===
+     '當綠旗被點擊｜無限重複執行｜變數 轉速 設為 類比對應 (A7, −250, 250)｜如果 轉速 > −30 而且 轉速 < 30 則｜設定馬達 (腳位2、3) = 0｜否則｜設定馬達 (腳位2、3) = 轉速',
+     '★★ u3 動畫的程式就是那七行（和頁面同一份）');
+  ok(run('u3', 'main', () => 1023, 6).log.some(s => s.v['轉速'] === 250), '   最右 ⇒ 轉速 250（正轉最快）');
+  /* ★★ 老師 2026-12-08：第三課只控制轉速 —— 拿掉角色「指針」和「右轉 (轉速 ÷ 5) 度」 */
+  ok(L.u3.modes[0].progs.length === 1 && L.u3.modes[0].blocks.length === 1, '★★ u3：只有一段程式（只控制馬達轉速）');
+  ok(!/右轉|面向|指針|角度/.test(JSON.stringify(L.u3.modes[0].blocks)), '★★ u3：程式裡沒有「右轉」「面向」「指針」');
 }
 {
   const r = run('u4', '2', () => 0, 8).log;
@@ -121,7 +132,7 @@ else {
   const b2 = w.document.createElement('div'); w.document.body.appendChild(b2);
   const h3 = w.RUNANIM.mount(b2, 'u3');
   h3.step(10);
-  ok(b2.querySelectorAll('.ra-ln.now').length === 2, '★ u3：兩段程式同時跑 ⇒ 亮兩行');
+  ok(b2.querySelectorAll('.ra-ln.now').length === 1 && !/指針/.test(b2.textContent), '★ u3：只有一段程式 ⇒ 亮一行，畫面上也沒有指針');
   const b4 = w.document.createElement('div'); w.document.body.appendChild(b4);
   const h4 = w.RUNANIM.mount(b4, 'u4');
   ok(b4.querySelectorAll('[data-mode]').length === 2 && /燈號 設為 類比對應/.test(b4.textContent), 'u4：按 1／按 2 切換，預設模式一');
