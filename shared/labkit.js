@@ -235,6 +235,21 @@
     if (deg > DIAL_SWEEP / 2) deg = DIAL_SWEEP / 2;
     return Math.round((deg + DIAL_SWEEP / 2) / DIAL_SWEEP * 100);
   }
+  /* 拖曳中的下一個百分比 —— **要記得上一刻在哪裡**。
+     ⚠️⚠️ 老師 2026-12-09：「轉到最右邊後再轉會跳到最左邊，不符合現實狀態」。
+        ★ 病根：上面那個夾法只看「這一刻的角度」。最右是 135 度，再往下轉會經過正下方（180 度），
+          一過正下方角度就變成 −179 —— 只看角度的話，它離**最左**比較近，於是彈到 0。
+          真的可變電阻轉到底就**卡住**，再用力也不會跑到另一端。
+     ⇒ ① 角度落在下面那段死區（不是旋鈕轉得到的地方）⇒ 停在**剛剛靠近的那一端**；
+       ② 一次跳超過一半（50）⇒ 那是繞過死區跑到另一邊，不是真的轉過去 ⇒ 一樣卡在原本那一端。
+     ★ 按下去那一下（pointerdown）可以直接點到任何位置 —— 只有拖曳時要記上一刻。 */
+  function dialNextPct(last, deg) {
+    var end = last >= 50 ? 100 : 0;
+    if (deg < -DIAL_SWEEP / 2 || deg > DIAL_SWEEP / 2) return (last == null) ? dialPctFromAngle(deg) : end;
+    var p = dialPctFromAngle(deg);
+    if (last != null && Math.abs(p - last) > 50) return end;
+    return p;
+  }
   /** 旋鈕的 SVG。o: { cls, needleId, legs }
       ⚠️ 指針獨立成一個 g 並給 id —— 轉動時**只改它的 transform**，
          不可以重畫整個 SVG（見 dialBind 的說明）。 */
@@ -279,12 +294,12 @@
            要先問 dragging()（手指還按著就先記著，放開再畫）。 */
   function dialBind(svg, o) {
     if (!svg) return { dragging: function () { return false; } };
-    var dragging = false;
-    function pctFromPoint(cx, cy) {
+    var dragging = false, last = null;
+    function degFromPoint(cx, cy) {
       var r = svg.getBoundingClientRect();
       var dx = cx - (r.left + r.width / 2);
       var dy = cy - (r.top + r.height * 0.47);
-      return dialPctFromAngle(Math.atan2(dx, -dy) * 180 / Math.PI);  // 12 點鐘方向為 0
+      return Math.atan2(dx, -dy) * 180 / Math.PI;                     // 12 點鐘方向為 0
     }
     var stop = function () {
       dragging = false;
@@ -293,12 +308,16 @@
     svg.addEventListener('pointerdown', function (e) {
       dragging = true;
       if (svg.setPointerCapture) { try { svg.setPointerCapture(e.pointerId); } catch (x) {} }
-      o.set(pctFromPoint(e.clientX, e.clientY));
+      var deg = degFromPoint(e.clientX, e.clientY);
+      /* 點到任何位置都可以；只有點在下面死區時，停在「現在比較靠近」的那一端 */
+      last = (deg < -DIAL_SWEEP / 2 || deg > DIAL_SWEEP / 2) ? dialNextPct(o.get(), deg) : dialPctFromAngle(deg);
+      o.set(last);
     });
     svg.addEventListener('pointermove', function (e) {
       if (!dragging) return;
       e.preventDefault();
-      o.set(pctFromPoint(e.clientX, e.clientY));
+      last = dialNextPct(last, degFromPoint(e.clientX, e.clientY));   // ★ 記著上一刻：轉到底就卡住
+      o.set(last);
     });
     svg.addEventListener('pointerup', stop);
     svg.addEventListener('pointercancel', stop);

@@ -168,6 +168,37 @@ section('★★ 三個節點真的走得完');
   ok(P.pctFromAngle(-170) === 0,
      '★★ 轉過最左（−170 度）→ 夾在 0，**不會跳到另一端**');
   ok(P.pctFromAngle(170) === 100, '★★ 另一端也一樣');
+  /* ⚠️⚠️ 老師 2026-12-09：「轉到最右邊後再轉會跳到最左邊，不符合現實狀態」。
+     ★ 只看「這一刻的角度」不夠：過了正下方（180 度）角度變成 −179，離最左比較近 ⇒ 彈到 0。
+       真的可變電阻轉到底會**卡住** ⇒ 拖曳要記著上一刻在哪裡（labkit.dialBind）。
+     ★ jsdom 量不到滑鼠，但事件可以自己送：假的外框 120×120，照角度算出滑鼠座標。 */
+  {
+    const NS = 'http://www.w3.org/2000/svg', svg = W.document.createElementNS(NS, 'svg');
+    W.document.body.appendChild(svg);
+    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 120, height: 120 });
+    let v = 50;
+    W.LABKIT.dialBind(svg, { get: () => v, set: x => { v = Math.max(0, Math.min(100, x)); } });
+    const at = deg => ({ clientX: 60 + 40 * Math.sin(deg * Math.PI / 180), clientY: 120 * 0.47 - 40 * Math.cos(deg * Math.PI / 180) });
+    const send = (type, deg) => svg.dispatchEvent(new W.MouseEvent(type, Object.assign({ bubbles: true, cancelable: true }, at(deg))));
+    send('pointerdown', 0);
+    ok(v === 50, '   （按在正上方 ⇒ 50）');
+    const seen = [];
+    [45, 90, 120, 135, 160, 179, -179, -160, -120, -90].forEach(d => { send('pointermove', d); seen.push(v); });
+    ok(seen.slice(4).every(x => x === 100),
+       '★★ 轉到最右之後繼續往下轉、繞過正下方 ⇒ **卡在 100**，不會跳到最左（' + seen.join('→') + '）');
+    send('pointermove', 90);
+    ok(v === 83, '   往回轉 ⇒ 從最右那一端正常退回來（90 度 ⇒ 83）');
+    send('pointerup', 90);
+    send('pointerdown', -90); const left0 = v;
+    [-135, -160, 179, 160, 120].forEach(d => send('pointermove', d));
+    ok(left0 === 17 && v === 0, '★★ 另一端也一樣：轉到最左再往下繞 ⇒ 卡在 0（不會跳到最右）');
+    send('pointerup', 120);
+    v = 90; send('pointerdown', 175);
+    ok(v === 100, '   按在下面死區 ⇒ 停在現在比較靠近的那一端（90 ⇒ 100）');
+    send('pointerup', 175);
+    ok(/function dialNextPct\(last, deg\)/.test(read('shared/labkit.js')) && /last = dialNextPct\(last, degFromPoint/.test(read('shared/labkit.js')),
+       '   規則在 labkit（第三、四、五節的旋鈕同一份）');
+  }
   api.setPct(-30); ok(api.pct() === 0, '   setPct 自己也夾一次（雙保險）');
   api.setPct(300); ok(api.pct() === 100, '   同上');
 
