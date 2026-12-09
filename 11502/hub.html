@@ -246,9 +246,10 @@
        2026-08-11 修：原本還留著 flowchart／list／music 三個
        下學期根本沒有的模組（從上學期複製過來的）。 */
     const DEMO_DATA = { studentId:'DEMO', name:'範例學生', modules:{
-      ethics:{status:'pass',stars:26,level:10},
+      ethics:{status:'pass',stars:26,level:10, units:{'6-2':{star:2},'6-1':{star:3}}},
       thinking:{status:'in-progress',stars:14,level:7},
-      scratch:{status:'in-progress',stars:12,level:4},
+      // unitStars／units：讓範例畫面的學習地圖有東西看（Stage 1 通關、Stage 2 進行中）
+      scratch:{status:'in-progress',stars:12,level:4, unitStars:{'4-2-1':4,'4-2-2':3,'4-2-3':2,'4-3-1':2}},
       arduino:{status:'todo'}
     }};
 
@@ -537,40 +538,118 @@
     }
 
     // ===== 畫面 =====
-    /* ── 闖關路線看板（老師 2026-11-18：Stage 名稱、徽章、還差什麼）──
-       ⚠️ 只是畫面：開不開放由 shared/route.js 決定，這裡不另外判斷。 */
-    function stageBoard(rt){
-      const R = window.CONFIG.ROUTE, all = R.stages.concat([R.final]);
-      const badges = all.map((st, i) => {
-        const no = i + 1, isFinal = i === R.stages.length;
-        const got = isFinal ? rt.final.done : !!rt.done[no];
-        const cur = rt.stage === no && !got;
-        const label = isFinal ? 'Final' : 'Stage ' + no;
-        const cls = got ? 'bg-amber-100 border-amber-400 text-amber-800'
-                  : cur ? 'bg-indigo-50 border-indigo-400 text-indigo-800 ring-2 ring-indigo-300'
+    /* ── 學習地圖（老師 2026-12-10：入口要讓學生一眼看到自己走到哪裡）──
+       原本的 Stage 看板（2026-11-18：Stage 名稱、徽章、還差什麼）擴充成地圖：
+       四個 Stage 排成一條路，每一站列出「先做／再做」的每一個任務 ——
+         ✅ 完成（附星數）　▶ 開放中（點了直接去做）　🔒 還沒開
+       目前所在的那一站插「📍 你在這裡」，完成的站換成 🎖️ 徽章，最下面照舊是「下一道門：還差什麼」。
+       ⚠️ 只是畫面：開不開放、完成了沒，全部由 shared/route.js 決定（RT.units／RT.sections／ROUTE.unitDone），
+          這裡不另外判斷，和關卡頁、閱讀測驗、運算思維用的是同一份規則。 */
+    function stageBoard(rt, doc, roster){
+      const C = window.CONFIG, R = C.ROUTE, NS = R.stages.length;
+      const d = ROUTE.fromProgress(doc || {}, roster, C);
+      const unitNo = id => (C.unitNo ? C.unitNo(id) : 0);
+      const unitName = id => ((C.UNITS || []).find(u => u[0] === id) || [id, id])[1];
+      const noUpload = id => !!(window.GRADING && GRADING.GATE && GRADING.GATE.needsUpload && !GRADING.GATE.needsUpload(id));
+      const secDone = id => (Number(d.secStars[id]) || 0) >= 1;
+      const reached = no => rt.openAll || rt.stage >= no;
+      const stars = n => n > 0 ? `<span class="ml-auto pl-1 text-amber-500 font-black whitespace-nowrap">⭐${n}</span>` : '';
+
+      // 一個任務 ⇒ 一行。open 的才做成連結（鎖住的點不進去，和卡片一致）
+      const item = (st, icon, label, href, extra) => {
+        const cls = st === 'done' ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : st === 'open' ? 'bg-white border-indigo-300 text-indigo-800 hover:bg-indigo-50 hover:border-indigo-400 shadow-sm'
                   : 'bg-slate-50 border-slate-200 text-slate-400';
-        return `<div class="flex-1 min-w-[120px] rounded-xl border-2 ${cls} px-3 py-2 text-center">
-            <div class="text-2xl ${got || cur ? '' : 'grayscale opacity-60'}">${got ? '🎖️' : st.icon}</div>
-            <div class="text-[11px] font-black tracking-wide">${label}</div>
-            <div class="text-sm font-black leading-tight">${st.name}</div>
-            <div class="text-[10px] font-bold mt-0.5">${got ? '通關！' : cur ? '進行中' : '🔒'}</div>
+        const mark = st === 'done' ? '✅' : st === 'open' ? '▶️' : '🔒';
+        const inner = `<span class="flex-shrink-0">${mark}</span><span class="flex-shrink-0">${icon}</span><span class="leading-snug">${label}</span>${extra || ''}`;
+        return st === 'open' && href
+          ? `<a href="${href}" class="flex items-center gap-1.5 text-xs font-bold rounded-lg border px-2 py-1.5 transition ${cls}">${inner}</a>`
+          : `<div class="flex items-center gap-1.5 text-xs font-bold rounded-lg border px-2 py-1.5 ${cls}">${inner}</div>`;
+      };
+      const unitItem = id => {
+        const done = ROUTE.unitDone(id, d), open = rt.openAll || !!rt.units[id];
+        const lbl = `第 ${unitNo(id)} 關 ${unitName(id)}${noUpload(id) ? '<span class="font-medium opacity-70">（體驗）</span>' : ''}`;
+        return { done, html: item(done ? 'done' : open ? 'open' : 'lock', '🐱', lbl, 'level.html?unit=' + encodeURIComponent(id),
+                                  done && !noUpload(id) ? stars(Number(d.unitStars[id]) || 0) : '') };
+      };
+      const secItem = (id, no) => {
+        const done = secDone(id), open = rt.openAll || !!rt.sections[id];
+        const lbl = /-all$/.test(id) ? `第${id.charAt(0) === '5' ? '五' : '六'}章 整章挑戰` : `閱讀 ${id}`;
+        return { done, html: item(done ? 'done' : open ? 'open' : 'lock', '⚖️', lbl, 'social.html',
+                                  done ? stars(Number(d.secStars[id]) || 0) : '') };
+      };
+      const thinkItem = (need, no) => {
+        const have = Math.min(d.thinking, need), done = d.thinking >= need;
+        const open = reached(no);
+        const bar = `<span class="ml-auto pl-1 flex items-center gap-1 whitespace-nowrap"><span class="w-10 h-1.5 bg-slate-200 rounded-full overflow-hidden inline-block"><span class="block h-full bg-green-500" style="width:${Math.round(have / need * 100)}%"></span></span>${have}/${need}</span>`;
+        return { done, html: item(done ? 'done' : open ? 'open' : 'lock', '🧠', `運算思維 ${need === 5 ? '任選 5 題' : '做滿 10 題'}`, 'thinking.html', bar) };
+      };
+
+      const all = R.stages.concat([R.final]);
+      const pins = all.map((st, i) => {
+        const no = i + 1, isFinal = i === NS;
+        const got = isFinal ? rt.final.done : !!rt.done[no];
+        const cur = (isFinal ? rt.stage > NS : rt.stage === no) && !got;
+        const lock = !got && !cur && !(isFinal ? rt.final.open : reached(no));
+        // 這一站的任務
+        let pre = [], main = [];
+        if (isFinal) {
+          main = (R.final.challenges || []).map(x => secItem(x, no));
+        } else {
+          if (st.thinking) pre.push(thinkItem(st.thinking, no));
+          (st.sections || []).forEach(x => pre.push(secItem(x, no)));
+          main = (st.units || []).map(unitItem);
+          (st.extraSections || []).forEach(x => main.push(secItem(x, no)));
+        }
+        const list = pre.concat(main), nDone = list.filter(x => x.done).length;
+        const pct = list.length ? Math.round(nDone / list.length * 100) : 0;
+        const label = isFinal ? 'Final' : 'Stage ' + no;
+        const box = got ? 'bg-amber-50 border-amber-300'
+                  : cur ? 'bg-indigo-50/60 border-indigo-400 ring-2 ring-indigo-200'
+                  : 'bg-white border-slate-200';
+        const pin = got ? 'bg-amber-400 text-white border-amber-500'
+                  : cur ? 'bg-indigo-600 text-white border-indigo-700'
+                  : 'bg-white text-slate-400 border-slate-300';
+        const group = (title, arr) => arr.length ? `<div class="mt-2"><div class="text-[10px] font-black text-slate-400 mb-1">${title}</div><div class="space-y-1">${arr.map(x => x.html).join('')}</div></div>` : '';
+        return `<div class="relative rounded-2xl border-2 ${box} p-3 pt-4 flex flex-col">
+            ${cur ? `<div class="absolute -top-3 right-3 bg-indigo-600 text-white text-[11px] font-black px-2 py-0.5 rounded-full shadow animate-bounce">📍 你在這裡</div>` : ''}
+            <div class="flex items-center gap-2">
+              <div class="w-9 h-9 rounded-full border-2 ${pin} flex items-center justify-center font-black text-sm flex-shrink-0 shadow-sm">${isFinal ? '★' : no}</div>
+              <div class="text-3xl ${lock ? 'grayscale opacity-50' : ''}">${got ? '🎖️' : st.icon}</div>
+              <div class="min-w-0">
+                <div class="text-[10px] font-black tracking-wide ${cur ? 'text-indigo-600' : got ? 'text-amber-700' : 'text-slate-400'}">${label}</div>
+                <div class="text-base font-black leading-tight ${lock ? 'text-slate-400' : 'text-slate-800'}">${st.name}</div>
+              </div>
+            </div>
+            <div class="mt-2 flex items-center gap-2">
+              <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full rounded-full ${got ? 'bg-amber-400' : 'bg-indigo-500'}" style="width:${pct}%"></div></div>
+              <span class="text-[11px] font-black ${got ? 'text-amber-700' : 'text-slate-500'}">${got ? '通關！' : nDone + '/' + list.length}</span>
+            </div>
+            ${group(pre.length ? '① 先做（讀概念、練思考）' : '', pre)}
+            ${group(pre.length ? '② 再做（寫程式）' : (isFinal ? '整章挑戰' : '程式關卡'), main)}
           </div>`;
       }).join('');
+
       const nx = rt.next;
       const tip = rt.openAll
-        ? `<div class="mt-3 text-xs font-bold text-orange-700 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2">🛠️ 備課模式：全部關卡暫時開放（${window.CONFIG.OPEN_ALL_UNTIL || ''} 之後照路線解鎖）</div>`
+        ? `<div class="mt-3 text-xs font-bold text-orange-700 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2">🛠️ 備課模式：全部關卡暫時開放（${C.OPEN_ALL_UNTIL || ''} 之後照路線解鎖）</div>`
         : nx ? `<div class="mt-3 text-sm bg-white border border-slate-200 rounded-lg px-3 py-2">
               <span class="font-black text-slate-700">🔒 下一道門：${nx.title}</span>
               <span class="block text-slate-600 mt-1">還差：${nx.missing.map(x => `<span class="inline-block bg-rose-50 text-rose-700 border border-rose-200 rounded-full px-2 py-0.5 text-xs font-bold mr-1 mb-1">${x}</span>`).join('')}</span>
             </div>`
         : `<div class="mt-3 text-sm font-black text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 text-center">🏆 路線全部開放了！</div>`;
       const passNote = rt.stagePass ? `<span class="ml-2 text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 rounded-full px-2 py-0.5">老師已放行到 Stage ${rt.stagePass}</span>` : '';
+      const nBadge = all.filter((st, i) => i === NS ? rt.final.done : !!rt.done[i + 1]).length;
       return `<section class="mb-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 pop">
-          <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
-            <h2 class="text-base font-black text-slate-700">🗺️ 闖關路線 · 目前在 ${rt.stage > R.stages.length ? 'Final' : 'Stage ' + rt.stage}${passNote}</h2>
-            <span class="text-[11px] text-slate-400">先完成程式設計，閱讀測驗和運算思維會依進度打開</span>
+          <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+            <h2 class="text-lg font-black text-slate-700">🗺️ 學習地圖 · 目前在 ${rt.stage > NS ? 'Final' : 'Stage ' + rt.stage}${passNote}</h2>
+            <span class="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2.5 py-1">🎖️ 徽章 ${nBadge} / ${all.length}</span>
           </div>
-          <div class="flex gap-2 overflow-x-auto pb-1">${badges}</div>
+          <div class="relative">
+            <div class="hidden lg:block absolute left-6 right-6 top-[34px] border-t-4 border-dashed border-slate-200" aria-hidden="true"></div>
+            <div class="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">${pins}</div>
+          </div>
+          <div class="mt-2 text-[11px] text-slate-400">✅ 完成　▶️ 開放中（點了直接去做）　🔒 還沒開　· 程式 2⭐ 算完成，閱讀測驗 1⭐ 算完成</div>
           ${tip}
         </section>`;
     }
@@ -861,7 +940,7 @@
             </div>
           </header>
 
-          ${RT ? stageBoard(RT) : ''}
+          ${RT ? stageBoard(RT, data, isDemo ? null : state.roster) : ''}
 
           ${nextModule ? `
             <a href="${nextModule.href}" class="block mb-8 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl p-4 sm:p-5 shadow-md transition flex items-center justify-between gap-3 pop">

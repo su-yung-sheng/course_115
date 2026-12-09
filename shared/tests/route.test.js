@@ -119,7 +119,40 @@ const hub = pg('11502/hub.html');
 ok(/ROUTE\.forDoc\(data, isDemo \? null : state\.roster, window\.CONFIG\)/.test(hub) && /state\.roster = r;/.test(hub), '★★ 闖關基地：用進度＋名冊（放行旗標）算路線');
 ok(/m\.id === 'ethics' && !Object\.keys\(RT\.sections\)\.length/.test(hub) && /m\.id === 'thinking' && !\(RT\.thinkingMax > 0\)/.test(hub),
    '★★ 闖關基地：閱讀測驗、運算思維在 Stage 2 之前是鎖住的灰卡');
-ok(/function stageBoard\(rt\)/.test(hub) && /下一道門/.test(hub) && /🎖️/.test(hub), '★★ 闖關基地：Stage 看板（名稱、徽章、還差什麼）');
+ok(/function stageBoard\(rt, doc, roster\)/.test(hub) && /下一道門/.test(hub) && /🎖️/.test(hub), '★★ 闖關基地：Stage 看板（名稱、徽章、還差什麼）');
+ok(/stageBoard\(RT, data, isDemo \? null : state\.roster\)/.test(hub), '　學習地圖拿得到進度和名冊');
+
+section('⑫b 學習地圖（老師 2026-12-10：入口一眼看到進度）');
+{
+  const src = hub.slice(hub.indexOf('function stageBoard('), hub.indexOf('\n    function render('));
+  const board = new Function('window', 'ROUTE', 'GRADING', src + '\nreturn stageBoard;')(w, R, w.GRADING);
+  const doc = { modules: {
+    scratch: { unitStars: { '4-2-1': 4, '4-2-2': 3, '4-2-3': 2, '4-3-1': 2 } },
+    thinking: { units: { 1: { star: 2 }, 2: { star: 2 }, 3: { star: 1 } } },
+    ethics: { units: { '6-2': { star: 2 } } } } };
+  const rt = R.evaluate(RT, Object.assign(R.fromProgress(doc, null, CFG), { openAll: false }), CFG.UNITS);
+  const h = board(rt, doc, null);
+  const cards = h.split('relative rounded-2xl border-2').slice(1);
+  ok(rt.stage === 2 && cards.length === 4, '四站：Stage 1～3＋Final');
+  ok((h.match(/你在這裡/g) || []).length === 1 && /你在這裡/.test(cards[1]), '★★★ 「📍 你在這裡」只有一個，插在目前那一站（Stage 2）');
+  ok(/🎖️/.test(cards[0]) && /通關！/.test(cards[0]) && /4\/4|通關！/.test(cards[0]), '★★ 完成的 Stage 1 換成徽章、標通關');
+  ok(/⭐4/.test(cards[0]) && /⭐2/.test(cards[0]), '　完成的關卡附星數');
+  ok(!/href="level\.html\?unit=4-2-1"/.test(h), '　做完的關卡不是連結（不會誤以為還沒做）');
+  ok(/href="thinking\.html"/.test(cards[1]) && /3\/5/.test(cards[1]), '★★ Stage 2 先做：運算思維開放中、顯示 3/5');
+  ok(/✅/.test(cards[1].split('閱讀 6-2')[0].slice(-200)) && /⭐2/.test(cards[1]), '　閱讀 6-2 已完成（1⭐ 以上）');
+  ok(!/href="level\.html\?unit=6-2-1"/.test(h) && /第 6 關 選擇排序法/.test(cards[1]), '★★★ 先做還沒完成 ⇒ Stage 2 的程式關卡鎖住、點不進去（和路線同一份判斷）');
+  ok(/第 5 關 排隊比高矮<span[^>]*>（體驗）/.test(cards[1]), '　不交作品的關標「體驗」');
+  ok(!/href=/.test(cards[2]) && !/href=/.test(cards[3]), '★★ 還沒到的 Stage 3、Final 沒有任何連結');
+  ok(/第五章 整章挑戰/.test(cards[3]) && /第六章 整章挑戰/.test(cards[3]), '　Final 是兩個整章挑戰');
+  ok(/下一道門/.test(h) && /運算思維再完成 2 題/.test(h), '★★ 最下面照舊講還差什麼');
+  ok(/徽章 1 \/ 4/.test(h), '　徽章數 1/4');
+  const rtAll = R.evaluate(RT, Object.assign(R.fromProgress(doc, null, CFG), { openAll: true }), CFG.UNITS);
+  const hAll = board(rtAll, doc, null);
+  ok(/href="level\.html\?unit=6-3-2"/.test(hAll) && /href="social\.html"/.test(hAll) && /備課模式/.test(hAll), '　備課模式：全部可以點、顯示橘色提示');
+  const r1 = R.evaluate(RT, { unitStars: {} }, CFG.UNITS), h1 = board(r1, {}, null);
+  ok(/你在這裡/.test(h1.split('relative rounded-2xl border-2')[1]) && /href="level\.html\?unit=4-2-1"/.test(h1) && /徽章 0 \/ 4/.test(h1),
+     '★ 開學第一天：在 Stage 1，第 1 關可以點，徽章 0');
+}
 ok(/isOpenNow = m => \(.*\) && !routeLocked\(m\)/.test(hub), '★ 「建議下一關」不會指到被路線鎖住的模組');
 for (const f of ['11502/scratch.html', '11502/level.html']) {
   const t = pg(f);
