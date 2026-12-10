@@ -121,6 +121,25 @@
       '</div></div>';
   }
 
+  /** 傷害統計（闖關基地）：全班總傷害＋自己的傷害（老師 2026-12-10）
+      ★ 自己的只給自己看（學生端本來就讀得到自己的進度）；不顯示別人的、不排名、不算佔全班幾 %。
+      mine ＝ 自己完成的任務數；mineNew ＝ 上次登入之後新增的。 */
+  function damageRow(p, opt) {
+    if (opt.mine == null) return '';
+    var nw = Number(opt.mineNew) || 0;
+    var tile = function (label, val, sub) {
+      return '<div class="flex-1 min-w-[140px] bg-black/20 rounded-xl px-3 py-2">' +
+        '<div class="text-[11px] font-bold opacity-80">' + label + '</div>' +
+        '<div class="text-2xl font-black leading-tight">' + val + '<span class="text-sm font-bold ml-1">點</span></div>' +
+        (sub ? '<div class="text-[11px] font-bold opacity-85">' + sub + '</div>' : '') + '</div>';
+    };
+    return '<div class="mt-2 flex gap-2 flex-wrap">' +
+      tile('⚔️ 全班總傷害', p.done, p.students ? '全班 ' + p.students + ' 位勇者一起打的' : '') +
+      tile('🗡️ 你打出的傷害', Number(opt.mine) || 0,
+           nw > 0 ? '<span class="text-amber-200">上次登入之後 +' + nw + ' 🔥</span>' : '每完成一個任務 ＝ 1 點') +
+    '</div>';
+  }
+
   /** 闖關基地的小卡（點「讀故事」打開全部章節） */
   function card(story, snap, opt) {
     opt = opt || {};
@@ -138,6 +157,7 @@
       '</div>' +
       bar(story, p, false) +
       monsterBox(p, false) +
+      damageRow(p, opt) +
       '<div class="text-sm font-bold mt-2">全班完成 ' + p.done + ' / ' + p.total + ' 個任務　·　' + nextLine(p) + '</div>' +
       '<div class="text-[11px] opacity-75 mt-1">你完成的每一關、每一題、每一節閱讀都算一份。' +
         (snap && snap.updated_at ? '　更新：' + fmtTime(snap.updated_at) + '（老師開教師端時更新）' : '') + '</div>' +

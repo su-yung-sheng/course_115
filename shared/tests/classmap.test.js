@@ -118,5 +118,16 @@ ok(/prev\.seen_done/.test(te) && /\.set\(\{ seen_done: sm\.done, seen_at: Date\.
    '★★★ 教師端：讀上次投影的數字 → 播傷害 → 存這次的（merge，不洗掉加總）');
 ok(/data-classmap-continue/.test(te) && /data-classmap-replay/.test(te) && /CLASSMAP\.play\(box\)/.test(te), '　繼續看故事、重播傷害、動畫');
 
+section('⑦ 學生端：全班總傷害＋自己的傷害（老師 2026-12-10）');
+const c3 = CM.card(S, { done: 380, total: T, students: 28 }, { cls: '801', mine: 13, mineNew: 2 });
+ok(c3.includes('全班總傷害') && /380<span[^>]*>點/.test(c3) && c3.includes('28 位勇者'), '★ 全班總傷害（＝全班完成的任務數）');
+ok(c3.includes('你打出的傷害') && /13<span[^>]*>點/.test(c3) && c3.includes('上次登入之後 +2'), '★★ 自己打出的傷害＋上次登入之後新增多少');
+ok(!CM.card(S, { done: 380, total: T, students: 28 }, { cls: '801', mine: 13, mineNew: 0 }).includes('上次登入之後'), '　沒有新增就不寫');
+ok(!CM.card(S, { done: 380, total: T }, { cls: '801' }).includes('你打出的傷害'), '　沒給自己的數字（例如教師端）就不顯示');
+ok(!/%/.test(c3.split('全班總傷害')[1].split('</div></div>')[0]), '　不算「佔全班幾 %」（不比較）');
+ok(/CLASSMAP\.studentTasks\(data, isDemo \? null : state\.roster, window\.CONFIG\)\.done/.test(hub) && /mine, mineNew:/.test(hub),
+   '★★ 闖關基地：自己的傷害讀自己的進度（和全班加總同一個算法）');
+ok(/localStorage\.getItem\(myKey\)/.test(hub) && /state\.myBase=null/.test(hub), '　「上次登入之後」的基準存在這台電腦、每次登入重新抓');
+
 console.log('\n通過 ' + pass + '／失敗 ' + fail);
 process.exit(fail ? 1 : 0);

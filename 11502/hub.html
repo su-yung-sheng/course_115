@@ -241,6 +241,7 @@
          // 範例預覽模式
       showWeek: false,     // 是否顯示「本週成績卡」
       classmap: null,      // 全班冒險地圖：這一班的加總（教師端寫的 {學期}-classmap/{班級}）
+      myBase: null,        // 全班冒險地圖：這次登入時「上次登入完成幾個任務」（算「上次登入之後 +N」用）
       showStory: false     // 是否打開「讀故事」
     };
     let unsub = null;
@@ -380,7 +381,7 @@
     }
     // 開始一段登入 session（驗證通過或 SSO 自動登入後呼叫）
     async function startSession(t){
-      state.loginError=''; state.studentId=t; state.demo=false; state.status='main'; state.data=null;
+      state.loginError=''; state.studentId=t; state.demo=false; state.status='main'; state.data=null; state.myBase=null;
       sessionStorage.setItem(SAVED_KEY, t);  // 記住學號，回來自動登入（SSO）
       recordAttendance(t);   // 記錄今天的首次登入（當作出席，見上面）
 
@@ -941,7 +942,19 @@
         const cmP = CLASSMAP.progress(CLASS_STORY, CM);
         let seen = null;
         try { const v = localStorage.getItem(classMapKey()); seen = v == null ? null : Number(v); } catch (e) {}
-        cmCard = CLASSMAP.card(CLASS_STORY, CM, { cls: isDemo ? '範例' : state.cls, isNew: cmP.cur > (seen == null ? 0 : seen) });
+        /* 自己打出的傷害 ＝ 自己完成的任務數（讀自己的進度，和全班加總同一個算法）。
+           「上次登入之後 +N」：這次登入第一次算到時，拿這台電腦記的上次數字當基準；之後每次都記下最新的。
+           ⚠️ 只是畫面提示（換電腦就從這次重新算），不是學生紀錄。 */
+        const mine = CLASSMAP.studentTasks(data, isDemo ? null : state.roster, window.CONFIG).done;
+        const myKey = 'classmap-mine-11502-' + (isDemo ? 'demo' : state.studentId);
+        if (state.myBase == null && (isDemo || state.data)) {
+          let base = null;
+          try { const v = localStorage.getItem(myKey); base = (v == null || isNaN(Number(v))) ? null : Number(v); } catch (e) {}
+          state.myBase = isDemo ? Math.max(0, mine - 2) : (base == null ? mine : Math.min(base, mine));
+        }
+        if (!isDemo && state.data) { try { localStorage.setItem(myKey, String(mine)); } catch (e) {} }
+        cmCard = CLASSMAP.card(CLASS_STORY, CM, { cls: isDemo ? '範例' : state.cls, isNew: cmP.cur > (seen == null ? 0 : seen),
+                                                 mine, mineNew: state.myBase == null ? 0 : mine - state.myBase });
         if (state.showStory) storyCard = `
           <div id="story-mask" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
             <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[88vh] flex flex-col pop">
@@ -1012,7 +1025,7 @@
     // ===== 事件 =====
     document.addEventListener('click', e=>{
       if(e.target.closest('#google-go')){ googleLogin(); return; }
-      if(e.target.closest('#demo')){ state.demo=true; state.status='main'; render(); return; }
+      if(e.target.closest('#demo')){ state.demo=true; state.status='main'; state.myBase=null; render(); return; }
       if(e.target.closest('#logout')){ logout(); return; }
       if(e.target.closest('#open-week')){ state.showWeek=true; render(); return; }
       if(e.target.closest('#close-week')){ state.showWeek=false; render(); return; }
