@@ -1458,7 +1458,10 @@
        ★ 學生讀不到同學的進度 ⇒ 這裡（讀得到全班）算好各班加總，寫進 {學期}-classmap/{班級}，
          闖關基地只讀自己那一班。每次載入教師端就更新一次。
        ⚠️ 寫進去的只有數字（完成數、總數、人數、第幾章、更新時間），沒有個人資料。
-       ★ 「🌟 全班冒險」按鈕：目前這一班的故事投影畫面（← → 翻已解鎖的章節，Esc 關閉）。 */
+       ★ 「🌟 全班冒險」按鈕：目前這一班的故事投影畫面（← → 翻已解鎖的章節，Esc 關閉）。
+       ★ 全班合力打怪（老師 2026-12-10）：打開投影時先播「上次投影之後全班打出多少傷害」，
+         上次的數字記在同一份文件的 seen_done／seen_at（打開投影就更新；右上角「⚔️ 重播傷害」可以再看一次）。
+         ⚠️ 所以 syncClassMap 一定要 merge —— 不然每次載入教師端都會把 seen_done 洗掉，傷害永遠從 0 算。 */
     function classMapSummary(cls) {
       return CLASSMAP.summarize((spreadsheetData[cls] || []).map(s =>
         CLASSMAP.studentTasks({ modules: s.__modules || {}, history: s.history || [] }, null, window.CONFIG)));
@@ -1471,7 +1474,7 @@
         await Promise.all(classes.map(cls => {
           const sm = classMapSummary(cls);
           return extDb.collection(col).doc(cls).set({ cls, done: sm.done, total: sm.total, students: sm.students,
-            chapter: CLASSMAP.progress(CLASS_STORY, sm).cur, updated_at: Date.now() });
+            chapter: CLASSMAP.progress(CLASS_STORY, sm).cur, updated_at: Date.now() }, { merge: true });
         }));
       } catch (e) {
         console.warn('全班冒險地圖沒有更新', e);
@@ -1479,12 +1482,17 @@
           ? 'Firestore 安全規則還沒發布新版（要有 11502-classmap 那一段）' : (e && e.message) || e), true);
       }
     }
-    let _cmView = null;
+    let _cmView = null, _cmBattle = '';
     function paintClassMap() {
       const box = document.getElementById('classmap-stage');
-      if (box) box.innerHTML = CLASSMAP.stage(CLASS_STORY, classMapSummary(activeSheet), { cls: activeSheet, view: _cmView });
+      if (box) box.innerHTML = CLASSMAP.stage(CLASS_STORY, classMapSummary(activeSheet), { cls: activeSheet, view: _cmView, replay: !!_cmBattle });
     }
-    window.openClassMap = function () {
+    function playBattle() {
+      const box = document.getElementById('classmap-stage');
+      if (!box || !_cmBattle) return;
+      box.innerHTML = _cmBattle; CLASSMAP.play(box);
+    }
+    window.openClassMap = async function () {
       if (!window.CLASSMAP || !window.CLASS_STORY || !activeSheet) { showToast('還沒有班級資料', true); return; }
       let box = document.getElementById('classmap-stage');
       if (!box) {
@@ -1493,7 +1501,19 @@
         box.className = 'fixed inset-0 z-[300]';
         document.body.appendChild(box);
       }
-      _cmView = null; paintClassMap(); box.classList.remove('hidden');
+      const col = window.CONFIG.COLLECTIONS.CLASSMAP, cls = activeSheet;
+      const sm = classMapSummary(cls);
+      // 上次投影時全班完成幾個（第一次投影 ⇒ 從 0 算）。總數、人數用現在的，前後才比得起來。
+      let prev = null;
+      try { const d = await extDb.collection(col).doc(cls).get(); prev = d.exists ? d.data() : null; } catch (e) { console.warn('讀不到上次投影的紀錄', e); }
+      _cmView = null;
+      _cmBattle = CLASSMAP.battle(CLASS_STORY,
+        { done: Number(prev && prev.seen_done) || 0, total: sm.total, students: sm.students, seen_at: prev && prev.seen_at },
+        sm, { cls });
+      if (_cmBattle) playBattle(); else paintClassMap();
+      box.classList.remove('hidden');
+      try { await extDb.collection(col).doc(cls).set({ seen_done: sm.done, seen_at: Date.now() }, { merge: true }); }
+      catch (e) { console.warn('上次投影的紀錄沒有存進去（下次會再播一次同樣的傷害）', e); }
     };
     function classMapNav(dir) {
       const p = CLASSMAP.progress(CLASS_STORY, classMapSummary(activeSheet));
@@ -1504,6 +1524,8 @@
       const box = document.getElementById('classmap-stage');
       if (!box || box.classList.contains('hidden')) return;
       if (e.target.closest('[data-classmap-close]')) { box.classList.add('hidden'); return; }
+      if (e.target.closest('[data-classmap-continue]')) { paintClassMap(); return; }
+      if (e.target.closest('[data-classmap-replay]')) { playBattle(); return; }
       const nav = e.target.closest('[data-classmap-nav]');
       if (nav && !nav.disabled) classMapNav(Number(nav.dataset.classmapNav) || 0);
     });
@@ -1511,6 +1533,7 @@
       const box = document.getElementById('classmap-stage');
       if (!box || box.classList.contains('hidden')) return;
       if (e.key === 'Escape') box.classList.add('hidden');
+      else if (!box.querySelector('[data-classmap-nav]')) { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); paintClassMap(); } }   // 傷害畫面：按 Enter／空白／→ 繼續
       else if (e.key === 'ArrowLeft') classMapNav(-1);
       else if (e.key === 'ArrowRight') classMapNav(1);
     });

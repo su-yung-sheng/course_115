@@ -74,11 +74,49 @@ for (const [f, h] of [['hub', hub], ['teacher', te]])
 ok(/getDoc\(doc\(db, col, state\.cls\)\)/.test(hub) && /loadClassMap\(\);/.test(hub), '★★ 闖關基地只讀自己這一班（state.cls）');
 ok(/\$\{cmCard\}\s*\$\{RT \? stageBoard/.test(hub), '　小卡在學習地圖上面');
 ok(/localStorage\.setItem\(classMapKey\(\)/.test(hub) && /try\s*\{\s*const v = localStorage\.getItem/.test(hub), '　「看過第幾章」存在這台電腦（包 try，讀不到不影響）');
-ok(/syncClassMap\(\);/.test(te) && /\.set\(\{ cls, done: sm\.done, total: sm\.total, students: sm\.students,\s*chapter: CLASSMAP\.progress\(CLASS_STORY, sm\)\.cur, updated_at: Date\.now\(\) \}\)/.test(te),
+ok(/syncClassMap\(\);/.test(te) && /\.set\(\{ cls, done: sm\.done, total: sm\.total, students: sm\.students,\s*chapter: CLASSMAP\.progress\(CLASS_STORY, sm\)\.cur, updated_at: Date\.now\(\) \}, \{ merge: true \}\)/.test(te),
    '★★★ 教師端載入時寫各班加總 —— 只有數字（完成數、總數、人數、第幾章、更新時間）');
 ok(/onclick="openClassMap\(\)"/.test(te) && /e\.key === 'ArrowLeft'/.test(te) && /e\.key === 'Escape'/.test(te), '　🌟 全班冒險按鈕：投影、← → 翻章、Esc 關閉');
 ok(/match \/11502-classmap\/\{cls\} \{\s*allow get: if isSignedIn\(\);\s*allow list, write: if isTeacher\(\);\s*\}/.test(rules),
    '★★★ 安全規則：學生只能讀單筆、不能列出全部班級、不能寫');
+
+section('⑥ 全班合力打怪（老師 2026-12-10：每章一隻怪＋終章魔王、投影先播傷害）');
+ok(S.chapters.slice(1).every(c => c.monster && c.monster.name && c.monster.icon && c.monster.line && c.monster.down) && !S.chapters[0].monster,
+   '★ 序章以外每一章前面都有守門怪（名字、圖示、出場台詞、倒下台詞）');
+ok(S.chapters[S.chapters.length - 1].monster.boss === true && S.chapters.slice(1, -1).every(c => !c.monster.boss), '★ 終章前面是魔王，其他都不是');
+const T = 840, at8 = x => Math.ceil(x * T);
+p = CM.progress(S, { done: 0, total: T, students: 28 });
+ok(p.monster === S.chapters[1].monster && p.hpMax === at8(S.chapters[1].at) && p.hp === p.hpMax, '★★ 開學：第一隻怪滿血（血量 ＝ 到第一章要完成的任務數）');
+p = CM.progress(S, { done: 380, total: T, students: 28 });
+ok(p.cur === 4 && p.monster === S.chapters[5].monster && p.hpMax === at8(S.chapters[5].at) - at8(S.chapters[4].at) && p.hp === at8(S.chapters[5].at) - 380,
+   '★★ 中途：擋在下一章前面的那一隻，血量上限 ＝ 這一段的任務數，剩下 ＝ 還差幾個');
+const card2 = CM.card(S, { done: 380, total: T, students: 28 }, { cls: '801' });
+ok(card2.includes(p.monster.name) && card2.includes('HP ' + p.hp + ' / ' + p.hpMax), '★ 闖關基地小卡：守門怪名字和血量');
+ok(CM.storyList(S, { done: 380, total: T, students: 28 }).includes(p.monster.name) &&
+   !CM.storyList(S, { done: 380, total: T, students: 28 }).includes(S.chapters[6].monster.name), '　讀故事：只看得到下一隻怪，再後面的還是秘密');
+let stg = CM.stage(S, { done: 380, total: T, students: 28 }, { cls: '801' });
+ok(stg.includes(p.monster.line) && stg.includes('先打倒' + p.monster.name), '★ 投影：目前這一章下面有怪物和台詞，下一章按鈕寫「先打倒…」');
+ok(!CM.stage(S, { done: 380, total: T, students: 28 }, { cls: '801', view: 1 }).includes(p.monster.line), '　翻回前面的章節不顯示怪物');
+ok(CM.stage(S, { done: 380, total: T }, { replay: true }).includes('data-classmap-replay') && !stg.includes('data-classmap-replay'), '　有傷害動畫才有「重播傷害」按鈕');
+
+const B = (a, b) => CM.battle(S, { done: a, total: T, students: 28, seen_at: 1 }, { done: b, total: T, students: 28 }, { cls: '801' });
+ok(B(380, 380) === '' && B(400, 380) === '', '★ 沒有新傷害 ⇒ 不播（直接看故事）');
+let bt = B(300, 380);
+ok(bt.includes('-80') && bt.includes(S.chapters[4].monster.name + ' 被打倒了') && bt.includes(S.chapters[4].monster.down), '★★★ 300 → 380：打出 80 點、守門怪倒下、說出倒下台詞');
+ok(bt.includes('下一個敵人出現了：' + S.chapters[5].monster.icon + ' ' + S.chapters[5].monster.name), '　接著出現下一隻');
+ok(/data-to="0"/.test(bt) && /data-killed="1"/.test(bt), '　血條掉到 0、動畫要讓怪物倒下');
+bt = B(0, 380);
+ok(bt.includes('一共打倒 4 隻') && S.chapters.slice(1, 5).every(c => bt.includes(c.monster.name)), '★ 第一次投影、已經過了四章 ⇒ 一次列出打倒的四隻');
+bt = B(379, 400);
+ok(bt.includes('-21') && bt.includes('還剩 ' + (at8(S.chapters[5].at) - 400) + ' 點血') && /data-killed="0"/.test(bt), '★ 沒打倒 ⇒ 顯示還剩多少血、平均每人再幾個');
+bt = B(700, at8(S.chapters[S.chapters.length - 1].at));
+ok(bt.includes('魔王倒下了') && bt.includes(S.chapters[S.chapters.length - 1].monster.name), '★★ 打倒魔王 ⇒ 晨星燈塔的門打開');
+ok(B(at8(0.9), 800) === '', '　魔王倒下之後就沒有怪物了（不播）');
+ok(/上次投影：/.test(B(300, 380)) && !/上次投影：/.test(CM.battle(S, { done: 0, total: T }, { done: 10, total: T })), '　有上次的時間才寫「上次投影」');
+
+ok(/prev\.seen_done/.test(te) && /\.set\(\{ seen_done: sm\.done, seen_at: Date\.now\(\) \}, \{ merge: true \}\)/.test(te),
+   '★★★ 教師端：讀上次投影的數字 → 播傷害 → 存這次的（merge，不洗掉加總）');
+ok(/data-classmap-continue/.test(te) && /data-classmap-replay/.test(te) && /CLASSMAP\.play\(box\)/.test(te), '　繼續看故事、重播傷害、動畫');
 
 console.log('\n通過 ' + pass + '／失敗 ' + fail);
 process.exit(fail ? 1 : 0);
