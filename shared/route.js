@@ -182,6 +182,26 @@
     return n;
   }
 
+  /** 這位學生在路線上完成了幾個任務（全班冒險地圖用，老師 2026-12-10）
+      任務 ＝ 程式每一關＋運算思維每一題（最多到最後一個 Stage 要求的題數）＋每一節閱讀＋每一個整章挑戰。
+      「完成」的定義和 evaluate 一樣（程式 2⭐／體驗做完、閱讀 1⭐、運算思維看題數）。
+      @returns { done, total } */
+  function taskCount(route, d) {
+    if (!route || !route.stages) return { done: 0, total: 0 };
+    d = d || {};
+    var units = [], secs = [], thinkMax = 0;
+    route.stages.forEach(function (s) {
+      units = units.concat(s.units || []);
+      secs = secs.concat(s.sections || [], s.extraSections || []);
+      if ((s.thinking || 0) > thinkMax) thinkMax = s.thinking;
+    });
+    secs = secs.concat((route.final && route.final.challenges) || []);
+    var done = units.filter(function (u) { return unitDone(u, d); }).length
+             + Math.min(Number(d.thinking) || 0, thinkMax)
+             + secs.filter(function (x) { return secDone(x, d); }).length;
+    return { done: done, total: units.length + thinkMax + secs.length };
+  }
+
   /** 給學生看的一句話：「🔒 📊 Stage 2 的程式關卡：還差 運算思維再完成 5 題、閱讀測驗 6-2 至少 1⭐」 */
   function lockText(rt) {
     if (!rt || !rt.next) return '';
@@ -189,5 +209,5 @@
   }
 
   global.ROUTE = { evaluate: evaluate, fromProgress: fromProgress, forDoc: forDoc, unitDone: unitDone,
-                   unitCap: unitCap, lockText: lockText };
+                   unitCap: unitCap, lockText: lockText, taskCount: taskCount };
 })(typeof window !== 'undefined' ? window : globalThis);

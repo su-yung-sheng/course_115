@@ -18,7 +18,10 @@
   <!-- 老師 email 的判斷（與 shared/firestore.rules 的 isTeacher 同一份定義）-->
   <script src="../shared/auth.js"></script>
   <script src="../shared/grading.js"></script>
-  <script src="../shared/route.js"></script>   <!-- 闖關路線：學生在哪個 Stage、老師放行（老師 2026-11-18） -->
+  <script src="../shared/route.js"></script>
+  <!-- 全班冒險地圖（老師 2026-12-10）：載入時把各班加總寫進 11502-classmap，🌟 按鈕投影故事 -->
+  <script src="content/classmap.js"></script>
+  <script src="../shared/classmap.js"></script>   <!-- 闖關路線：學生在哪個 Stage、老師放行（老師 2026-11-18） -->
   <!-- 可疑紀錄的判斷（學生面板的 ⏱⚠ 和 shared/audit.html 用同一份） -->
   <script src="../shared/audit.js"></script>
   <!-- 課表與「這週有沒有上課日」的判定（學生端 hub 同一支）-->
@@ -142,6 +145,8 @@
                 </svg>
                 <span id="student-count">載入中...</span>
               </div>
+              <button onclick="openClassMap()" title="全班冒險地圖（投影給全班看）"
+                      class="text-sm font-bold bg-amber-50 text-amber-700 border border-amber-200 px-3 py-1.5 rounded-full hover:bg-amber-100 transition">🌟 全班冒險</button>
               
               <input
                 type="text"
@@ -691,6 +696,7 @@
       try {
         await fetchGoogleSheetData();
         showToast('已從雲端 (Firebase) 載入名冊與成績！', false);
+        syncClassMap();   // 全班冒險地圖：各班加總寫給學生端（不等它，失敗只提示）
         document.getElementById('status-text').innerText = "資料已同步（Firebase 雲端）";
       } catch (error) {
         console.error('載入雲端資料失敗', error);
@@ -1447,6 +1453,67 @@
         <p class="text-[11px] text-slate-400 mt-3">出席以「當天是否登入闖關基地」判定，時間為當日<b>第一次登入</b>。停課日不列入應到。</p>`;
     }
     window.renderStudentAttendance = renderStudentAttendance;
+
+    /* ── 全班冒險地圖（老師 2026-12-10；計算與畫面在 shared/classmap.js，學生端同一份）──
+       ★ 學生讀不到同學的進度 ⇒ 這裡（讀得到全班）算好各班加總，寫進 {學期}-classmap/{班級}，
+         闖關基地只讀自己那一班。每次載入教師端就更新一次。
+       ⚠️ 寫進去的只有數字（完成數、總數、人數、第幾章、更新時間），沒有個人資料。
+       ★ 「🌟 全班冒險」按鈕：目前這一班的故事投影畫面（← → 翻已解鎖的章節，Esc 關閉）。 */
+    function classMapSummary(cls) {
+      return CLASSMAP.summarize((spreadsheetData[cls] || []).map(s =>
+        CLASSMAP.studentTasks({ modules: s.__modules || {}, history: s.history || [] }, null, window.CONFIG)));
+    }
+    async function syncClassMap() {
+      const col = window.CONFIG.COLLECTIONS.CLASSMAP;
+      if (!col || !window.CLASSMAP || !window.CLASS_STORY || !window.CONFIG.ROUTE) return;
+      const classes = Object.keys(spreadsheetData || {}).filter(c => c && c !== '未分班' && !/[\/]/.test(c));
+      try {
+        await Promise.all(classes.map(cls => {
+          const sm = classMapSummary(cls);
+          return extDb.collection(col).doc(cls).set({ cls, done: sm.done, total: sm.total, students: sm.students,
+            chapter: CLASSMAP.progress(CLASS_STORY, sm).cur, updated_at: Date.now() });
+        }));
+      } catch (e) {
+        console.warn('全班冒險地圖沒有更新', e);
+        showToast('全班冒險地圖沒有更新：' + (e && e.code === 'permission-denied'
+          ? 'Firestore 安全規則還沒發布新版（要有 11502-classmap 那一段）' : (e && e.message) || e), true);
+      }
+    }
+    let _cmView = null;
+    function paintClassMap() {
+      const box = document.getElementById('classmap-stage');
+      if (box) box.innerHTML = CLASSMAP.stage(CLASS_STORY, classMapSummary(activeSheet), { cls: activeSheet, view: _cmView });
+    }
+    window.openClassMap = function () {
+      if (!window.CLASSMAP || !window.CLASS_STORY || !activeSheet) { showToast('還沒有班級資料', true); return; }
+      let box = document.getElementById('classmap-stage');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'classmap-stage';
+        box.className = 'fixed inset-0 z-[300]';
+        document.body.appendChild(box);
+      }
+      _cmView = null; paintClassMap(); box.classList.remove('hidden');
+    };
+    function classMapNav(dir) {
+      const p = CLASSMAP.progress(CLASS_STORY, classMapSummary(activeSheet));
+      _cmView = Math.max(0, Math.min(p.cur, (_cmView == null ? p.cur : _cmView) + dir));
+      paintClassMap();
+    }
+    document.addEventListener('click', e => {
+      const box = document.getElementById('classmap-stage');
+      if (!box || box.classList.contains('hidden')) return;
+      if (e.target.closest('[data-classmap-close]')) { box.classList.add('hidden'); return; }
+      const nav = e.target.closest('[data-classmap-nav]');
+      if (nav && !nav.disabled) classMapNav(Number(nav.dataset.classmapNav) || 0);
+    });
+    document.addEventListener('keydown', e => {
+      const box = document.getElementById('classmap-stage');
+      if (!box || box.classList.contains('hidden')) return;
+      if (e.key === 'Escape') box.classList.add('hidden');
+      else if (e.key === 'ArrowLeft') classMapNav(-1);
+      else if (e.key === 'ArrowRight') classMapNav(1);
+    });
 
     /* ── 闖關路線（老師 2026-11-18；判斷在 shared/route.js，學生端同一份）── */
     function routeOf(student) {

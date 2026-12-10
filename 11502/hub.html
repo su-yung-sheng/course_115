@@ -40,6 +40,9 @@
   <script src="../shared/schedule.js"></script>
   <!-- 闖關路線：依進度解鎖（老師 2026-11-18）。路線內容在 config.js 的 ROUTE -->
   <script src="../shared/route.js"></script>
+  <!-- 全班冒險地圖（老師 2026-12-10）：故事在 content/classmap.js，計算與畫面在 shared/classmap.js -->
+  <script src="content/classmap.js"></script>
+  <script src="../shared/classmap.js"></script>
   <script src="../shared/labscore.js"></script>   <!-- 5016B Arduino 智慧專題的百分制成績（老師 2026-11-30；不算星） -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -236,7 +239,9 @@
       demo: false,
       detected: null,     // 偵測到「這台電腦已有人用學校帳號登入」
          // 範例預覽模式
-      showWeek: false      // 是否顯示「本週成績卡」
+      showWeek: false,     // 是否顯示「本週成績卡」
+      classmap: null,      // 全班冒險地圖：這一班的加總（教師端寫的 {學期}-classmap/{班級}）
+      showStory: false     // 是否打開「讀故事」
     };
     let unsub = null;
 
@@ -339,6 +344,24 @@
           「只限 schedule 這一份、只限單筆 get」的例外。
           規則沒發布的話這裡會拿到 permission-denied，
           出席一律判成 false ——「全班都缺席」就是那個症狀。 */
+    /* ── 全班冒險地圖（老師 2026-12-10）──
+       學生讀不到同學的進度，所以全班的加總由教師端算好寫進 {學期}-classmap/{班級}，這裡只讀自己這一班。
+       ⚠️ 安全規則沒發布 ⇒ permission-denied ⇒ 卡片不出現（不影響其他功能）。
+       ⚠️ 老師沒開教師端就不會更新；卡片上會寫更新時間。 */
+    async function loadClassMap(){
+      const col = window.CONFIG.COLLECTIONS.CLASSMAP;
+      if(!col || !state.cls || !window.CLASSMAP || !window.CLASS_STORY) return;
+      try{
+        const s = await getDoc(doc(db, col, state.cls));
+        state.classmap = s.exists() ? s.data() : null;
+        render();
+      }catch(e){ console.warn('讀不到全班冒險地圖（安全規則可能還沒發布）', e); }
+    }
+    // 範例畫面用的全班進度（第四章、市集）
+    const DEMO_CLASSMAP = { done: 380, total: 840, students: 28, updated_at: Date.now() };
+    const classMapKey = () => 'classmap-seen-11502-' + (state.demo ? 'demo' : state.cls);
+    const classMapNow = () => (window.CLASSMAP && window.CLASS_STORY) ? (state.demo ? DEMO_CLASSMAP : state.classmap) : null;
+
     async function loadSchedule(){
       try{
         const s = await getDoc(doc(db, CFG_COL, 'schedule'));
@@ -380,6 +403,7 @@
           state.studentName = me.name;
           state.cls = me.cls;          // 出席判定要知道是哪一班（見 loadSchedule）
           loadSchedule();
+          loadClassMap();              // 全班冒險地圖（只讀自己這一班）
         }
       }catch(e){ console.warn('取名冊失敗，關卡頁會自行補讀', e); }
 
@@ -909,8 +933,31 @@
           </div>
         </div>` : '';
 
+      /* 全班冒險地圖：自己這一班的故事章節（新章節解鎖 ⇒ 卡片亮一下，打開故事後就不再亮）
+         ⚠️ 「看過第幾章」存在這台電腦的 localStorage —— 只是畫面提示，不是學生紀錄。 */
+      const CM = classMapNow();
+      let cmCard = '', storyCard = '';
+      if (CM) {
+        const cmP = CLASSMAP.progress(CLASS_STORY, CM);
+        let seen = null;
+        try { const v = localStorage.getItem(classMapKey()); seen = v == null ? null : Number(v); } catch (e) {}
+        cmCard = CLASSMAP.card(CLASS_STORY, CM, { cls: isDemo ? '範例' : state.cls, isNew: cmP.cur > (seen == null ? 0 : seen) });
+        if (state.showStory) storyCard = `
+          <div id="story-mask" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[88vh] flex flex-col pop">
+              <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+                <h3 class="font-black text-lg text-slate-800">📖 ${CLASS_STORY.title}</h3>
+                <button id="close-story" class="text-slate-400 hover:text-slate-700 text-sm bg-slate-50 px-3 py-1 rounded-md border border-slate-200">✕ 關閉</button>
+              </div>
+              <div class="p-5 overflow-y-auto space-y-3">${CLASSMAP.storyList(CLASS_STORY, CM)}</div>
+              <div class="px-5 py-3 border-t border-slate-200 text-[11px] text-slate-400">全班一起完成任務，故事就會往下走。每一關、每一題運算思維、每一節閱讀都算。</div>
+            </div>
+          </div>`;
+      }
+
       el.innerHTML = `
         ${weekCard}
+        ${storyCard}
         <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
           ${isDemo?`<div class="mb-4 text-center"><span class="inline-block bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full border border-amber-300">🔎 範例預覽模式（非真實資料）</span></div>`:''}
 
@@ -939,6 +986,8 @@
               </div>
             </div>
           </header>
+
+          ${cmCard}
 
           ${RT ? stageBoard(RT, data, isDemo ? null : state.roster) : ''}
 
@@ -969,6 +1018,14 @@
       if(e.target.closest('#close-week')){ state.showWeek=false; render(); return; }
       // 點卡片外的暗色區域也可關閉
       if(state.showWeek && e.target.id==='week-mask'){ state.showWeek=false; render(); return; }
+      // 全班冒險地圖：讀故事（打開就記下「看過這一章」，卡片不再閃）
+      if(e.target.closest('[data-classmap-open]')){
+        const cm = classMapNow();
+        if(cm){ try{ localStorage.setItem(classMapKey(), String(CLASSMAP.progress(CLASS_STORY, cm).cur)); }catch(_){} }
+        state.showStory=true; render(); return;
+      }
+      if(e.target.closest('#close-story')){ state.showStory=false; render(); return; }
+      if(state.showStory && e.target.id==='story-mask'){ state.showStory=false; render(); return; }
     });
 
     render();

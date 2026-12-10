@@ -110,7 +110,10 @@ window.CONFIG = {
     ROSTER:   'roster',
     CONFIG:   '11502-config',
     GRADER:   '11502-grader',
-    SUBMISSIONS: '11502-scratch-submissions'
+    SUBMISSIONS: '11502-scratch-submissions',
+    // 全班冒險地圖（老師 2026-12-10）：每班一份「全班完成幾個任務」，教師端寫、學生端讀
+    //   ⚠️ 只有加總，沒有任何個人資料（學生讀得到）
+    CLASSMAP: '11502-classmap'
   },
 
   // 跨學期共用的集合（同一批學生，只需要一份）
