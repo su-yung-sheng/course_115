@@ -6,7 +6,13 @@ const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 let pass = 0, fail = 0;
 const ok = (c, l) => { c ? pass++ : fail++; console.log((c ? '  ✅ ' : '  ❌ ') + l); };
-const te = fs.readFileSync(path.join(ROOT, '11502', 'teacher.html'), 'utf8');
+const TE = { 11501: fs.readFileSync(path.join(ROOT, '11501', 'teacher.html'), 'utf8'),
+             11502: fs.readFileSync(path.join(ROOT, '11502', 'teacher.html'), 'utf8') };
+const te = TE[11502];
+// 兩學期共用同一份名冊 ⇒ 兩個教師端都要有匯出按鈕，而且是同一段程式（老師 2026-12-11 在 11501 找不到）
+const seg = t => t.slice(t.indexOf('let r116 = {'), t.indexOf('window.download116Roster = download116Roster;'));
+ok(/onclick="export116Roster\(\)"/.test(TE[11501]) && /onclick="export116Roster\(\)"/.test(TE[11502]), '★★ 上下學期的教師端名冊管理都有「匯出給九年級網站」');
+ok(seg(TE[11501]).length > 500 && seg(TE[11501]) === seg(TE[11502]), '★ 兩邊是同一段程式（改一邊要改另一邊）');
 
 // course_116 名冊管理頁的檢查（照抄它的 parse：學號 7 位、班級 9 開頭三位、座號 1～40、有姓名、學號不重複）
 function parse116(text) {
