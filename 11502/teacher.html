@@ -504,6 +504,19 @@
           <textarea id="roster-bulk" rows="5" class="w-full mt-2 p-2 border border-gray-300 rounded-lg text-sm font-mono" placeholder="1410112,王小明&#10;1410204,李小華"></textarea>
           <button onclick="bulkImportRoster()" class="mt-2 px-4 py-2 bg-gray-800 text-white text-sm font-bold rounded-lg hover:bg-gray-700 transition-colors">匯入</button>
         </details>
+        <!-- 匯出給九年級網站（course_116，老師 2026-12-11）-->
+        <details class="mt-3">
+          <summary class="cursor-pointer text-sm font-bold text-gray-600 select-none">⬆ 匯出給九年級網站（course_116）（點開）</summary>
+          <p class="text-xs text-gray-400 mt-2">產生全部班級的名冊，班級自動從 8xx 換成 9xx（801 → 901）。格式 <code class="bg-gray-100 px-1 rounded">學號,班級,座號,姓名</code>，
+            按「複製」後到九年級網站的 <b>名冊管理</b>（<code class="bg-gray-100 px-1 rounded">shared/roster.html</code>）貼上 → 檢查 → 寫入名冊。九年級若重新編班或換座號，改好再貼即可（同一個學號會更新）。</p>
+          <div class="flex gap-2 flex-wrap mt-2">
+            <button onclick="export116Roster()" class="px-4 py-2 bg-indigo-600 text-white text-sm font-bold rounded-lg hover:bg-indigo-700 transition-colors">產生名冊</button>
+            <button onclick="copy116Roster()" class="px-4 py-2 bg-white border border-indigo-300 text-indigo-700 text-sm font-bold rounded-lg hover:bg-indigo-50 transition-colors">📋 複製</button>
+            <button onclick="download116Roster()" class="px-4 py-2 bg-white border border-gray-300 text-gray-700 text-sm font-bold rounded-lg hover:bg-gray-50 transition-colors">⬇ 下載 CSV（給 Excel 修改用）</button>
+            <span id="r116-status" class="text-xs text-gray-500 self-center"></span>
+          </div>
+          <textarea id="r116-text" rows="6" readonly class="w-full mt-2 p-2 border border-gray-300 rounded-lg text-sm font-mono bg-gray-50" placeholder="按「產生名冊」"></textarea>
+        </details>
       </div>
     </div>
   </div>
@@ -2775,6 +2788,55 @@ controlHTML = `<span class="font-bold text-yellow-500 text-lg">⭐ ${currentStar
       window.saveRosterCode = saveRosterCode;
       window.clearRosterCode = clearRosterCode;
       window.bulkImportRoster = bulkImportRoster;
+
+      /* ── 匯出給九年級網站（course_116；老師 2026-12-11）──
+         course_116 是另一個 Firebase 專案（suyungsheng-116），兩邊資料庫不能直接複製，
+         所以這裡產生它的名冊管理頁（course_116/shared/roster.html）吃的格式，老師複製貼上：
+           一行一位「學號,班級,座號,姓名」；班級要 9 開頭三位數、座號 1～40、姓名 12 字內（那一頁會檢查）。
+         ★ 班級 8xx → 9xx（同班升上九年級）。九年級若重新編班、換座號，用 CSV 在 Excel 改好再貼。
+         ⚠️ 只讀名冊（姓名／班級／座號），不帶驗證碼、進度或任何成績。
+         ⚠️ 不能放標題列：那一頁會把「學號」那一行當成格式錯誤、整批擋下 —— 所以複製的文字沒有標題，CSV 才有。 */
+      let r116 = { rows: [], skipped: [] };
+      async function export116Roster(){
+        const st = document.getElementById('r116-status');
+        st.textContent = '讀取名冊中…';
+        try {
+          const snap = await rdb.collection(COL).get();
+          const rows = [], skipped = [];
+          snap.forEach(d => {
+            const r = d.data() || {};
+            const sid = String(r.studentId || d.id || '').trim(), cls = String(r.cls || '').trim();
+            const no = Number(r.no), name = String(r.name || '').trim();
+            if (!/^\d{7}$/.test(sid) || !/^8\d{2}$/.test(cls) || !(no >= 1 && no <= 40) || !name) {
+              skipped.push(sid || d.id); return;
+            }
+            rows.push({ sid, cls: '9' + cls.slice(1), no, name: name.slice(0, 12) });
+          });
+          rows.sort((a, b) => a.cls.localeCompare(b.cls) || a.no - b.no);
+          r116 = { rows, skipped };
+          document.getElementById('r116-text').value = rows.map(r => [r.sid, r.cls, r.no, r.name].join(',')).join('\n');
+          const nCls = new Set(rows.map(r => r.cls)).size;
+          st.innerHTML = `✅ ${rows.length} 位、${nCls} 個班` +
+            (skipped.length ? `　<span class="text-amber-600">⚠️ 略過 ${skipped.length} 位（班級不是 8xx、座號不在 1～40 或沒有姓名）：${skipped.slice(0, 5).map(esc).join('、')}${skipped.length > 5 ? '…' : ''}</span>` : '');
+        } catch (e) { st.textContent = '讀不到名冊：' + e.message; }
+      }
+      async function copy116Roster(){
+        const t = document.getElementById('r116-text');
+        if (!t.value) { showToast('先按「產生名冊」', true); return; }
+        try { await navigator.clipboard.writeText(t.value); showToast(`✅ 已複製 ${r116.rows.length} 位，到九年級網站的名冊管理貼上`, false); }
+        catch (e) { t.select(); document.execCommand('copy'); showToast('✅ 已複製（若沒成功，請在框裡按 Ctrl+A、Ctrl+C）', false); }
+      }
+      function download116Roster(){
+        if (!r116.rows.length) { showToast('先按「產生名冊」', true); return; }
+        const csv = '\ufeff學號,班級,座號,姓名\n' + r116.rows.map(r => [r.sid, r.cls, r.no, r.name].join(',')).join('\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+        a.download = '九年級名冊_給course_116.csv';
+        document.body.appendChild(a); a.click(); a.remove();
+      }
+      window.export116Roster = export116Roster;
+      window.copy116Roster = copy116Roster;
+      window.download116Roster = download116Roster;
       window.clearStudentProgress = clearStudentProgress;
     })();
   </script>
