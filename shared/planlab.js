@@ -44,6 +44,27 @@
     { key: 'stair', t: '樓梯夜燈',     d: '有人經過才亮，一顆一顆跟著走' },
     { key: 'focus', t: '專注計時燈',   d: '旋鈕設定時間，燈條慢慢跑完就提醒' }
   ];
+  /* ★ 老師 2026-12-14：「選了 A，回答 B 也行？」⇒ **提醒但不擋**（老師選的）。
+       每個情境「通常」配哪個輸入／輸出；選得不一樣只跳一句提醒 —— 換個配法也可能是好點子，
+       但成果發表第一句就要講得出為什麼。自己寫的情境不檢查（不知道它該配什麼）。 */
+  var SCENE_FIT = {
+    hall: { in: ['us'], out: ['strip'] }, desk: { in: ['us'], out: ['strip'] },
+    closet: { in: ['us'], out: ['strip'] }, park: { in: ['us'], out: ['strip'] },
+    water: { in: ['us'], out: ['strip'] }, stair: { in: ['us'], out: ['strip'] },
+    fan: { in: ['us', 'pot'], out: ['moto'] }, focus: { in: ['pot'], out: ['strip'] }
+  };
+  function sceneFit(p) {
+    if (!p || !p.input || !p.output) return '';
+    var s = null;
+    SCENES.forEach(function (x) { if (x.t === p.scene) s = x; });
+    var fit = s && SCENE_FIT[s.key];
+    if (!fit || (fit.in.indexOf(p.input) >= 0 && fit.out.indexOf(p.output) >= 0)) return '';
+    var nm = function (list, k) { return (byKey(list, k) || {}).t; };
+    var usual = fit.in.map(function (k) { return nm(INPUTS, k); }).join('或') + '＋' +
+                fit.out.map(function (k) { return nm(OUTPUTS, k); }).join('或');
+    return '💡 「' + s.t + '」通常用 ' + usual + '；你選的是 ' + nm(INPUTS, p.input) + '＋' + nm(OUTPUTS, p.output) +
+           ' —— 也可以，但成果發表第一句要講清楚為什麼這樣配。';
+  }
 
   /* ── ② 輸入／輸出 ───────────────────────────────────
      ★ 只列前四節用過的。⚠️ 每一個都標出「它給你什麼數字」——
@@ -175,13 +196,14 @@
     if (!p.input) return '選一個**輸入** —— 系統要靠什麼知道「該動作了」？';
     if (!p.output) return '選一個**輸出** —— 你希望它做什麼給你看？';
     var i = byKey(INPUTS, p.input);
+    var ex = i && (i.key === 'us' ? '超音波填 30（人走到 30 公分以內）' : '旋鈕填 60（轉過 60 % 才動作）');
     if (i && (p.value === '' || !isFinite(Number(p.value))))
-      return '⚠️ 那個門檻要填一個**數字** —— 到多少才算「該動作了」？';
+      return '⚠️ 那個門檻要填一個**數字** —— 到多少才算「該動作了」？例：' + ex + '。';
     if (i) {
       var n = Number(p.value);
       if (n < i.lo || n > i.hi)
-        return '⚠️ ' + i.t + '只讀得到 ' + i.lo + '～' + i.hi + ' ' + i.unit +
-               '，填在範圍外的話**永遠不會觸發**。';
+        return '⚠️ 你填了 ' + p.value + '，但' + i.t + '只讀得到 ' + i.lo + '～' + i.hi + ' ' + i.unit +
+               '，填在範圍外的話**永遠不會觸發**。改成範圍內的數字，例：' + ex + '。';
     }
     if (!p.act) return '選一個動作 —— 輸出要「怎麼動」？';
     if (!p.els) return '選「否則」要做什麼 —— **條件不成立的時候**，它要變回什麼樣子？';
@@ -270,11 +292,24 @@
   }
 
   /** 兩個測試點有沒有填對（數字、範圍、不能一樣） */
+  /* ★ 老師 2026-12-14：錯誤訊息要**說哪一格、錯在哪、怎麼改、舉個例子** —— 只說「要填數字」學生不知道是哪一格。 */
+  function testEx(inKey) { return inKey === 'pot' ? { yes: 80, no: 10 } : { yes: 30, no: 150 }; }
   function sayTest(p, yes, no) {
-    var i = byKey(INPUTS, p.input) || INPUTS[0];
-    var ok = function (x) { return String(x).trim() !== '' && isFinite(Number(x)) && Number(x) >= i.lo && Number(x) <= i.hi; };
-    if (!ok(yes) || !ok(no)) return '⚠️ 兩個測試點都要填 **' + i.lo + '～' + i.hi + ' ' + i.unit + '** 之間的數字。';
-    if (Number(yes) === Number(no)) return '⚠️ 兩個測試點不能一樣 —— 一個是「該做」的時候，一個是「不該做」的時候。';
+    var i = byKey(INPUTS, p.input) || INPUTS[0], u = ' ' + i.unit, ex = testEx(i.key);
+    var range = '**' + i.lo + '～' + i.hi + u + '**';
+    var box = function (x, name, e) {
+      var t = String(x == null ? '' : x).trim();
+      if (t === '') return '⚠️ 兩個測試點都要填：' + name + '那一格還沒填 —— 填 ' + range + ' 之間的數字，例如 ' + e + '。';
+      if (!isFinite(Number(t))) return '⚠️ ' + name + '那一格填的「' + t + '」不是數字 —— 只填數字就好（單位不用打），例如 ' + e + '。';
+      if (Number(t) < i.lo || Number(t) > i.hi)
+        return '⚠️ ' + name + '那一格填了 ' + t + '，但' + i.t + '只讀得到 ' + range + ' —— 改成範圍內的數字，例如 ' + e + '。';
+      return '';
+    };
+    var bad = box(yes, '「該做」', ex.yes) || box(no, '「不該做」', ex.no);
+    if (bad) return bad;
+    if (Number(yes) === Number(no))
+      return '⚠️ 兩個測試點都是 ' + Number(yes) + u + ' —— 兩個測試點不能一樣：一個是「該做」的時候，一個是「不該做」的時候，' +
+             '要挑**不一樣**的情況（例如該做 ' + ex.yes + '、不該做 ' + ex.no + '）。';
     return '';
   }
   /** 跑一輪「不該 → 該 → 回到不該」，回傳 { ok, phases:[{raw, cond, look}], fails:[{code, msg}] } */
@@ -282,16 +317,47 @@
     var i = byKey(INPUTS, p.input) || INPUTS[0], u = ' ' + i.unit, v = i.vname;
     var sym = p.dir === 'gt' ? '>' : '<';
     var s1 = stepOf(p, no, idleState()), s2 = stepOf(p, yes, s1), s3 = stepOf(p, no, s2);
-    var fails = [];
+    var fails = [], fix = '', cond = '「' + v + ' ' + sym + ' ' + p.value + '」';
+    var Y = Number(yes), N = Number(no), T = Number(p.value);
     if (condOf(p, no))
-      fails.push({ code: 'no-cond', msg: '❌ 在「不該做」的 **' + no + u + '**，條件（' + v + ' ' + sym + ' ' + p.value + '）就**成立了** —— 門檻或大於／小於要再想想。' });
+      fails.push({ code: 'no-cond', msg: '❌ ① 不該做的時候（' + v + ' **' + no + u + '**）：條件' + cond + '**成立了** ⇒ 不該「' + p.act + '」卻做了。' });
     if (!condOf(p, yes))
-      fails.push({ code: 'yes-cond', msg: '❌ 到了「該做」的 **' + yes + u + '**，條件（' + v + ' ' + sym + ' ' + p.value + '）**還是不成立** —— 門檻或大於／小於要再想想。' });
-    if (!fails.length && p.els === ELSE_KEEP && !sameLook(s2, idleState()))
-      fails.push({ code: 'no-else', msg: '❌ 回到 **' + no + u + '**，「那麼」做的事**沒有停下來** —— 少了「否則」，做了就回不去（第一節那一課）。' });
-    if (!fails.length && sameLook(thenState(p, yes), p.els === ELSE_KEEP ? idleState() : elseState(p, idleState())))
-      fails.push({ code: 'same', msg: '❌ 「那麼」和「否則」做的是**同一件事** —— 條件成不成立都長一樣，看不出差別。' });
-    return { ok: !fails.length, phases: [{ raw: Number(no), cond: condOf(p, no), look: s1 },
+      fails.push({ code: 'yes-cond', msg: '❌ ② 該做的時候（' + v + ' **' + yes + u + '**）：條件' + cond + '**不成立** ⇒ 該「' + p.act + '」卻沒有做。' });
+    if (fails.length) {
+      /* ★ 直接算給他看：門檻要落在哪一段、大於還是小於。
+         該做的讀值比不該做的小 ⇒「小於」，門檻在 (Y, N]；反過來 ⇒「大於」，門檻在 [N, Y)。 */
+      var need = Y < N ? 'lt' : 'gt', dT = function (d) { return d === 'gt' ? '大於' : '小於'; };
+      var lo = need === 'lt' ? Y + 1 : N, hi = need === 'lt' ? N : Y - 1;
+      if (lo > hi) { lo = Math.min(Y, N); hi = Math.max(Y, N); }
+      var span = '**' + lo + '～' + hi + u + '** 之間的數字（例如 ' + Math.round((lo + hi) / 2) + '）';
+      if (p.dir !== need)
+        fix = '👉 大於／小於選反了：「該做」的 ' + Y + ' 比「不該做」的 ' + N + (need === 'lt' ? ' 小' : ' 大') +
+              '，所以要選「**' + dT(need) + '**」（你選的是「' + dT(p.dir) + '」）；門檻填 ' + span + '。';
+      else {
+        var small = need === 'lt' ? T <= Y : T < N;
+        fix = '👉 大於／小於沒選錯，是門檻不在兩個測試點中間：要讓' + cond.replace(String(p.value), '門檻') +
+              '在 ' + Y + ' 成立、在 ' + N + ' 不成立，門檻要填 ' + span + ' —— 現在的 ' + p.value + ' **太' + (small ? '小' : '大') + '**了。';
+      }
+    }
+    var o = byKey(OUTPUTS, p.output) || OUTPUTS[0];
+    var elsFix = function (notLike) {
+      var hit = '';
+      o.els.forEach(function (e) {
+        if (!hit && e !== ELSE_KEEP && !sameLook(elseState(Object.assign({}, p, { els: e }), idleState()), notLike)) hit = e;
+      });
+      return hit;
+    };
+    if (!fails.length && p.els === ELSE_KEEP && !sameLook(s2, idleState())) {
+      fails.push({ code: 'no-else', msg: '❌ ③ 回到不該做的時候（' + v + ' **' + no + u + '**），還停在「' + p.act + '」—— 你選了「不寫否則」，做了就**回不去**。' });
+      var e1 = elsFix(s2);
+      if (e1) fix = '👉 把「否則」改成「**' + e1 + '**」—— 條件不成立的時候，它才會變回來。';
+    }
+    if (!fails.length && sameLook(thenState(p, yes), p.els === ELSE_KEEP ? idleState() : elseState(p, idleState()))) {
+      fails.push({ code: 'same', msg: '❌ 「那麼」（' + p.act + '）和「否則」（' + p.els + '）看起來是**同一件事** —— 條件成不成立都長一樣，看不出差別。' });
+      var e2 = elsFix(thenState(p, yes));
+      fix = '👉 ' + (e2 ? '把「否則」改成「**' + e2 + '**」，或' : '') + '「那麼」換一個動作 —— 兩邊做的事要**不一樣**。';
+    }
+    return { ok: !fails.length, fix: fix, phases: [{ raw: Number(no), cond: condOf(p, no), look: s1 },
                                           { raw: Number(yes), cond: condOf(p, yes), look: s2 },
                                           { raw: Number(no), cond: condOf(p, no), look: s3 }], fails: fails };
   }
@@ -575,6 +641,8 @@
                 '<span class="pl-tag">' + esc(o.from) + '用過</span></button>';
             }).join('') +
           '</div>' +
+          (sceneFit(p) ? '<div class="pl-fit" style="margin-top:12px;padding:8px 12px;border-radius:10px;background:#fffbeb;' +
+            'border:1px solid #fcd34d;color:#92400e;font-weight:700;font-size:14px;line-height:1.7">' + esc(sceneFit(p)) + '</div>' : '') +
           '<div class="pl-row" style="justify-content:center;margin-top:14px">' +
             '<button class="dl-go" id="pl-b2" style="background:#94a3b8">上一步</button>' +
             '<button class="dl-go" id="pl-n2">下一步</button></div>';
@@ -756,7 +824,7 @@
   global.PLANLAB = {
     SCENES: SCENES, INPUTS: INPUTS, OUTPUTS: OUTPUTS, ACTS: ACTS, SPD: SPD, LEDS: LEDS,
     ELSE_KEEP: ELSE_KEEP, codeOf: codeOf, stepOf: stepOf, condOf: condOf, idleState: idleState,
-    checkRun: checkRun, sayTest: sayTest, diffOf: diffOf,
+    checkRun: checkRun, sayTest: sayTest, diffOf: diffOf, sceneFit: sceneFit, testEx: testEx,
     actsOf: actsOf, effectOf: effectOf,
     byKey: byKey, planLine: planLine, planReady: planReady, sayPlan: sayPlan,
     mount: mount

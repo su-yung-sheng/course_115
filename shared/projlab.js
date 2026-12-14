@@ -65,29 +65,64 @@
     return log.length >= NEED_VERSIONS && !!log[log.length - 1].ok;
   }
   function judgeShow(v) {
-    if (!simDone(v.log)) return { ok: false, how: 'nosim' };
+    var lg = v.log || [], last = lg[lg.length - 1];
+    if (!simDone(lg)) return { ok: false, how: 'nosim', n: lg.length, lastV: last ? last.v : 0, lastOk: !!(last && last.ok) };
     /* ⚠️ 這一條要排在長度檢查前面：學生打的就是「沒有」兩個字，
        先說「太短」只會把他推向「沒有遇到問題」。 */
     if (NO_TROUBLE.test(norm(v.trouble))) return { ok: false, how: 'notrouble' };
-    var miss = [];
+    var miss = [], len = {};
     ['problem', 'why', 'trouble', 'fix', 'learn'].forEach(function (k) {
-      if (norm(v[k]).length < MIN) miss.push(k);
+      len[k] = norm(v[k]).length;
+      if (len[k] < MIN) miss.push(k);
     });
-    if (miss.length) return { ok: false, how: 'short', miss: miss };
+    if (miss.length) return { ok: false, how: 'short', miss: miss, len: len };
     return { ok: true, how: 'fit' };
   }
   var LABEL = { problem: '我要解決的問題', why: '門檻為什麼設在這裡',
                 trouble: '我遇到…', fix: '最後用…解決', learn: '我學到…' };
+  /* 每一格的範例（從 SHOW_Q 的灰字拿，不另寫一份） */
+  var EXAMPLE = { problem: SHOW_Q[0].ph[0], why: SHOW_Q[1].ph[0],
+                  trouble: SHOW_Q[2].ph[0], fix: SHOW_Q[2].ph[1], learn: SHOW_Q[2].ph[2] };
+  /* ★ 老師 2026-12-14：錯誤訊息要說**哪一格、差多少、舉個例子** —— 只說「還沒填完」學生不知道從哪改。 */
   function sayShow(r) {
-    if (r.how === 'nosim')
+    if (r.how === 'nosim') {
+      if (r.n != null && r.n < NEED_VERSIONS)
+        return '⚠️ 先完成上一頁的 **🧪 模擬測試**：設計日誌現在 ' + r.n + ' 版，至少 ' + NEED_VERSIONS + ' 版（還差 ' + (NEED_VERSIONS - r.n) + ' 版）' +
+               ' —— 改一個地方（門檻、大於／小於、否則…）再按「執行」就多一版。';
+      if (r.n != null && !r.lastOk)
+        return '⚠️ 先完成上一頁的 **🧪 模擬測試**：最新一版 v' + r.lastV + ' 還沒通過 —— 照紅色的 👉 提示改，改到通過再來。';
       return '⚠️ 先完成上一頁的 **🧪 模擬測試**：至少 ' + NEED_VERSIONS + ' 版，而且最新一版要通過。';
+    }
     if (r.how === 'notrouble')
       return '⛔ 「沒有遇到問題」不能算 —— 看看你的**設計日誌**：' +
              '第一版哪裡不對？為什麼改？那就是你遇到的問題。';
     if (r.how === 'short')
-      return '⚠️ 還有沒填完的：**' +
-             r.miss.map(function (k) { return LABEL[k]; }).join('、') + '**。';
+      return '⚠️ 還有沒填完的（每一格至少 ' + MIN + ' 個字）：' +
+             r.miss.map(function (k) {
+               return '\n· **' + LABEL[k] + '**：' + (r.len ? '現在 ' + r.len[k] + ' 個字' : '還不夠') +
+                      ' —— ' + EXAMPLE[k];
+             }).join('');
     return '';
+  }
+
+  /* ★ 老師 2026-12-14：「選了 A，回答 B 也行？」⇒ **提醒但不擋**（老師選的）。
+       寫的句子提到**另一個**元件（例：設計是超音波，理由卻寫「旋鈕轉到…」）就跳一句提醒。
+       ⚠️ 只抓明確的元件名稱 —— 「燈」「距離」太常見（「開燈要摸半天」），抓了會誤報。 */
+  var OTHER_WORDS = {
+    us: ['旋鈕', '可變電阻'], pot: ['超音波', '公分'],
+    strip: ['馬達', '風扇', '轉速'], moto: ['燈條', '燈號', 'LED', '亮燈', '變色']
+  };
+  var MIX_LABEL = { problem: '第一句', why: '門檻的理由', trouble: '我遇到…', fix: '最後用…解決', learn: '我學到…', why0: '設計日誌的理由' };
+  function mixWarn(v, inKey, outKey, names) {
+    var hits = [], words = (OTHER_WORDS[inKey] || []).concat(OTHER_WORDS[outKey] || []);
+    Object.keys(MIX_LABEL).forEach(function (k) {
+      var t = String((v && v[k]) || '');
+      words.forEach(function (w) { if (t.indexOf(w) >= 0 && !hits.some(function (h) { return h.w === w; })) hits.push({ k: k, w: w }); });
+    });
+    if (!hits.length) return '';
+    return '💡 你的設計是「' + ((names && names.join('＋')) || '') + '」，但' +
+      hits.map(function (h) { return MIX_LABEL[h.k] + '寫到了「' + h.w + '」'; }).join('、') +
+      ' —— 是不是寫成別的元件了？要配合你的設計（不改也可以送出）。';
   }
 
   /* ═══ AI 助教看一遍 ════════════════════════════════
@@ -316,6 +351,7 @@
   '.pj-n{width:92px;font-size:16px;font-weight:900;padding:8px 10px;border:2px solid #cbd5e1;border-radius:10px;text-align:center;background:#fffef5}' +
   '.pj-sel{font-size:15px;font-weight:900;padding:7px 9px;border:2px solid #cbd5e1;border-radius:10px;background:#fff}' +
   '.pj-note{font-size:13px;color:#64748b;font-weight:700;line-height:1.8;margin-top:6px}' +
+  '.pj-warn{font-size:13px;font-weight:800;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:7px 10px;margin-top:8px;line-height:1.8}' +
   '.pj-hint{font-size:13px;font-weight:800;color:#7c3aed;background:#f5f3ff;border-radius:10px;padding:7px 10px;margin-top:5px;line-height:1.8}' +
   '.pj-who{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#f8fafc;' +
     'border:2px solid #e2e8f0;border-radius:12px;padding:10px 13px;margin:8px 0;font-size:15px;font-weight:900;color:#0f172a}' +
@@ -390,7 +426,8 @@
   function mount(el, opts) {
     opts = opts || {};
     ensureCss();
-    var esc = LK().esc, md = LK().md, K = opts.kit || null;
+    /* ★ 2026-12-14：訊息裡的換行要真的換行 —— 原本 \n 在畫面上被吃成空白，錯在哪、怎麼改、範例全擠成一行 */
+    var esc = LK().esc, md = function (t) { return LK().md(t).replace(/\n/g, '<br>'); }, K = opts.kit || null;
     var plan = opts.plan || null;
     var scene = (plan && plan.scene) || '我的專題';
     var tab = 'sim';
@@ -467,17 +504,23 @@
     function lastLog() { return f.log[f.log.length - 1] || null; }
     function changes() { var l = lastLog(); return l ? K.diffOf(l, cur()) : []; }
     function needWhy() { return !lastLog() || changes().length > 0; }
+    /* 理由的範例照輸入換 —— 選旋鈕的人看到「30 公分」只會更混亂 */
+    function whyEx(first) {
+      var pot = (inSpec() || {}).key === 'pot';
+      if (first) return pot ? '例：旋鈕轉過一半才算想要它動，所以門檻設 50' : '例：人走到門口大約 30 公分，所以門檻設 15 應該夠';
+      return pot ? '例：上一版轉到 80 % 還不會轉，太晚了' : '例：上一版人走到 30 公分還不會亮，太晚了';
+    }
     function whyBox() {
       var l = lastLog(), ch = changes();
       if (!l) return '<div class="pj-why-h">💭 設計日誌 v1（第一版）</div>' +
         '<div class="pj-fill"><span class="pj-pre">一開始這樣設計，是因為</span>' +
-        '<input class="pj-t" id="pj-whyv" value="' + esc(f.why0) + '" placeholder="例：人走到門口大約 30 公分，所以門檻設 15 應該夠">' +
+        '<input class="pj-t" id="pj-whyv" value="' + esc(f.why0) + '" placeholder="' + esc(whyEx(true)) + '">' +
         '<span class="pj-post">。</span></div>';
       if (!ch.length) return '<div class="pj-why-h">📒 設計沒有改 —— 按「執行」只會重播 v' + l.v + '，不會多記一版。</div>' +
         '<div class="pj-note">想改的話：改上面的大於／小於、門檻、那麼、否則或測試點，這裡就會請你寫「為什麼這樣改」。</div>';
       return '<div class="pj-why-h">✏️ 設計日誌 v' + (l.v + 1) + '：這一版改了 <b>' + esc(ch.join('、')) + '</b>（系統自動記）</div>' +
         '<div class="pj-fill"><span class="pj-pre">我這樣改，是因為</span>' +
-        '<input class="pj-t" id="pj-whyv" value="' + esc(f.why0) + '" placeholder="例：上一版人走到 30 公分還不會亮，太晚了">' +
+        '<input class="pj-t" id="pj-whyv" value="' + esc(f.why0) + '" placeholder="' + esc(whyEx(false)) + '">' +
         '<span class="pj-post">。</span></div>';
     }
     function needHtml() {
@@ -574,18 +617,23 @@
     /* ▶ 執行：檢查 → 記一版（有改的話）→ 跑動畫 → 講結果 */
     function doRun() {
       grabSim();
-      var i = inSpec(), n = Number(f.design.value);
-      if (f.design.value === '' || !isFinite(n) || n < i.lo || n > i.hi)
-        return simMsg('⚠️ 門檻要填 **' + i.lo + '～' + i.hi + ' ' + i.unit + '** 之間的數字 —— 填在範圍外**永遠不會觸發**。');
+      var i = inSpec(), n = Number(f.design.value), rg = '**' + i.lo + '～' + i.hi + ' ' + i.unit + '**';
+      var tEx = '例如 ' + (i.key === 'pot' ? '50' : '40');
+      if (f.design.value === '') return simMsg('⚠️ 「如果」那一行的門檻還沒填 —— 填 ' + rg + ' 之間的數字，' + tEx + '。');
+      if (!isFinite(n)) return simMsg('⚠️ 門檻填的「' + f.design.value + '」不是數字 —— 只填數字就好（單位不用打），' + tEx + '。');
+      if (n < i.lo || n > i.hi)
+        return simMsg('⚠️ 門檻填了 ' + f.design.value + '，但' + i.t + '只讀得到 ' + rg + ' —— 填在範圍外**永遠不會觸發**。改成範圍內的數字，' + tEx + '。');
       var bad = K.sayTest(f.design, f.yes, f.no);
       if (bad) return simMsg(bad);
       var fresh = needWhy();
       if (fresh && norm(f.why0).length < WHY_MIN)
-        return simMsg('⚠️ 先把上面那一句寫完：**' + (lastLog() ? '我這樣改，是因為…' : '一開始這樣設計，是因為…') + '**（至少 ' + WHY_MIN + ' 個字）。' +
+        return simMsg('⚠️ 先把上面那一句寫完：**' + (lastLog() ? '我這樣改，是因為…' : '一開始這樣設計，是因為…') + '**' +
+                      '（至少 ' + WHY_MIN + ' 個字，現在 ' + norm(f.why0).length + ' 個字）。' + whyEx(!lastLog()) + '。\n' +
                       '★ 設計日誌記的就是你的想法 —— 這是成果發表最值錢的地方。');
       if (fresh && lastLog() && norm(f.why0) === norm(lastLog().why))
         return simMsg('⚠️ 這一版的理由和上一版一模一樣 —— 寫寫看**這一次**為什麼這樣改。');
       var r = K.checkRun(f.design, f.yes, f.no);
+      var mix = fresh ? mixWarn({ why0: f.why0 }, i.key, (outSpec() || {}).key, [i.t, (outSpec() || {}).t]) : '';
       if (fresh) {
         var l = lastLog();
         f.log.push({ v: f.log.length + 1, at: Date.now(), input: f.design.input, output: f.design.output, unit: i.unit,
@@ -599,8 +647,9 @@
         var after = r.ok
           ? (done() ? '✅ **通過了！** 三段都對：不該做的時候沒做、該做的時候做了、回到不該做的時候也停了。\n★ 設計日誌已經有 ' + f.log.length + ' 版 —— 可以去填 **🎤 成果發表** 了。'
                     : '✅ **這一版通過了！** 三段都對。\n★ 再試一個**不同的想法**（例如門檻換一個數字、否則換一種做法），比較看看哪一版比較好 —— 設計師都會比較好幾版。')
-          : r.fails.map(function (x) { return x.msg; }).join('\n') + '\n★ 改上面的設計，再按一次「執行」—— 改的理由會記進設計日誌。';
-        viewSim(after, r.ok ? 'good' : 'bad');
+          : r.fails.map(function (x) { return x.msg; }).join('\n') + (r.fix ? '\n' + r.fix : '') +
+            '\n★ 改上面的設計，再按一次「執行」—— 改的理由會記進設計日誌。';
+        viewSim(after + (mix ? '\n' + mix : ''), r.ok ? 'good' : 'bad');
       });
     }
     /* ── 動畫：照「不該 → 該 → 回到不該」，一圈一圈跑程式，執行到哪一行就亮哪一行 ── */
@@ -701,6 +750,7 @@
         fill('pj-trouble', 'trouble', SHOW_Q[2].pre[0], SHOW_Q[2].post[0], SHOW_Q[2].ph[0]) +
         fill('pj-fix', 'fix', SHOW_Q[2].pre[1], SHOW_Q[2].post[1], SHOW_Q[2].ph[1]) +
         fill('pj-learn', 'learn', SHOW_Q[2].pre[2], SHOW_Q[2].post[2], SHOW_Q[2].ph[2]) +
+        '<div id="pj-mix">' + mixHtml() + '</div>' +
         '<div class="dl-row"><button class="dl-go" id="pj-make"' + (aiBusy ? ' disabled' : '') + '>' +
           makeLabel() + '</button>' +
           '<span class="dl-note" id="pj-ainote">' + aiNote() + '</span></div>',
@@ -715,7 +765,14 @@
       if (!aiOn()) return '';
       return aiSeen() ? '✅ AI 助教看過這一版了。' : '送出前 AI 助教會先看一遍。';
     }
+    function mixHtml() {
+      var i = inSpec(), o = outSpec();
+      if (!i || !o) return '';
+      var w = mixWarn(f, i.key, o.key, [i.t, o.t]);
+      return w ? '<div class="pj-warn">' + md(w) + '</div>' : '';
+    }
     function aiNotePaint() {
+      var mx = el.querySelector('#pj-mix'); if (mx) mx.innerHTML = mixHtml();
       var n = el.querySelector('#pj-ainote'); if (n) n.textContent = aiNote();
       var b = el.querySelector('#pj-make'); if (b && !aiBusy) b.textContent = makeLabel();
     }
@@ -806,7 +863,7 @@
 
   global.PROJLAB = {
     MIN: MIN, WHY_MIN: WHY_MIN, NEED_VERSIONS: NEED_VERSIONS, SHOW_Q: SHOW_Q, LOG_SHOW: LOG_SHOW,
-    judgeShow: judgeShow, sayShow: sayShow, simDone: simDone, logText: logText,
+    judgeShow: judgeShow, sayShow: sayShow, simDone: simDone, logText: logText, mixWarn: mixWarn,
     AI_NEED: AI_NEED, aiText: aiText, aiReview: aiReview, aiOn: aiOn, sig: sig,
     cardHtml: cardHtml, cardLines: cardLines, drawCard: drawCard,
     fileName: fileName, safeName: safeName, downloadPng: downloadPng,

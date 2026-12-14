@@ -89,6 +89,16 @@ window.LABPASS = (function () {
     } catch (e) {}
   }
 
+  /* ★ 老師 2026-12-14：「已通關 25／29 統計，不列入示範帳號 1410100 ~ 1411200 等 00 結尾，各班一個」
+       ⇒ 學號 00 結尾（座號 00）是各班的示範帳號：**只從統計（已通關 x／y、完成人數）拿掉**，
+          頭貼、成績表照常列出（老師示範時還是要按得到）。 */
+  function isDemo(row) { return /^\d{5}00$/.test(String(row && row.id)); }
+  function realCount() { return S.rows.filter(function (r) { return !isDemo(r); }).length; }
+  function demoNote() {
+    var d = S.rows.length - realCount();
+    return d ? '<span class="text-[11px] text-slate-400">（示範帳號 ' + d + ' 個不列入）</span>' : '';
+  }
+
   /** 這一關的狀態：gray 還沒完成暖身＋檢核／green 完成、等老師檢查／blue 老師通關 */
   function stateOf(row, u) {
     if (row.info.ok && row.info.ok[u]) return 'blue';
@@ -215,11 +225,12 @@ window.LABPASS = (function () {
       blue:  { card: 'bg-blue-500 border-blue-600 hover:bg-blue-600 cursor-pointer', face: 'bg-white/25 text-white', name: 'text-white', tip: '已通關（點一下可以取消）' }
     };
     var cards = S.rows.map(function (row, idx) {
-      var st = stateOf(row, u), k = look[st];
-      n[st]++;
+      var st = stateOf(row, u), k = look[st], demo = isDemo(row);
+      if (!demo) n[st]++;
       var rej = st !== 'blue' && row.info.rej && row.info.rej[u];
       return '<div data-pass="' + idx + '" title="' + esc(rej ? '退件：' + (rej.reason || '') : k.tip) + '" data-st="' + st + '" class="' + k.card + ' ' + (row.busy ? 'opacity-50 pointer-events-none' : '') + ' border rounded-lg p-1.5 flex flex-col items-center relative transition select-none">' +
         (rej ? '<span class="absolute top-0.5 left-0.5 text-[9px] font-bold bg-rose-500 text-white rounded px-1 leading-tight">退</span>' : '') +
+        (demo ? '<span class="absolute top-0.5 left-0.5 text-[9px] font-bold bg-amber-400 text-white rounded px-1 leading-tight" title="示範帳號，不列入統計">示範</span>' : '') +
         '<div class="w-7 h-7 rounded-full flex items-center justify-center relative ' + k.face + '">' +
           '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>' +
           (st === 'blue' ? '<span class="absolute -top-1 -right-1 bg-white text-blue-600 rounded-full w-3.5 h-3.5 text-[9px] font-black flex items-center justify-center">✓</span>' : '') +
@@ -237,7 +248,7 @@ window.LABPASS = (function () {
         '<b class="text-slate-800">' + esc(S.cls) + ' 班　第 ' + no + ' 節　' + esc(L.TITLES[u]) + '</b>' +
         '<span class="text-slate-500">⬜ 未完成 <b>' + n.gray + '</b></span>' +
         '<span class="text-emerald-700">🟩 待檢查 <b>' + n.green + '</b></span>' +
-        '<span class="text-blue-700">🟦 已通關 <b>' + n.blue + '</b>／' + S.rows.length + '</span></div>' +
+        '<span class="text-blue-700">🟦 已通關 <b>' + n.blue + '</b>／' + realCount() + '</span>' + demoNote() + '</div>' +
       '<div id="labGrid" class="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-2">' + cards + '</div>';
   }
   /* ⏱️ 完成時間／用了多久（老師 11-25）：每一節一行時間、一行用時；太快或沒有計時的標紅 ⚠️ */
@@ -316,7 +327,7 @@ window.LABPASS = (function () {
       var sc = L.score(row.ar, row.info), up = L.openUpTo(row.ar, row.info, false);
       var cells = L.LESSONS.map(function (u, i) {
         var p = sc.parts[u], r = row.ar[u] || {};
-        if (p.done) sum[i]++;
+        if (p.done && !isDemo(row)) sum[i]++;
         var tries = r.checks && r.checks.tries ? '<span class="text-[11px] text-slate-400">　試 ' + esc(r.checks.tries) + ' 次</span>' : '';
         var bits = Object.keys(L.POINTS[u]).map(function (k) {
           if (k === 'verify') return '<span class="text-[11px] font-bold px-1.5 py-0.5 rounded border ' + (p.verify ? 'bg-blue-100 border-blue-300 text-blue-700' : 'bg-white border-slate-200 text-slate-400') + '">' + (p.verify ? '✔ 已通關' : '未通關') + '</span>';
@@ -333,7 +344,8 @@ window.LABPASS = (function () {
         '<td class="px-2 py-2 align-top text-lg font-black ' + (sc.total >= 100 ? 'text-emerald-600' : 'text-indigo-700') + '">' + sc.total + '</td></tr>' +
         (row.open ? '<tr class="bg-indigo-50/40"><td></td><td colspan="8" class="px-3 py-3">' + detail(row) + '</td></tr>' : '');
     });
-    h += '<tr class="bg-slate-50 font-bold text-slate-600"><td></td><td>完成人數</td>' + sum.map(function (n) { return '<td class="px-2 py-2">' + n + '／' + S.rows.length + '</td>'; }).join('') + '<td></td><td></td></tr>';
+    h += '<tr class="bg-slate-50 font-bold text-slate-600"><td></td><td>完成人數' + (S.rows.length > realCount() ? '<div class="text-[11px] font-normal text-slate-400">示範帳號不列入</div>' : '') + '</td>' +
+      sum.map(function (n) { return '<td class="px-2 py-2">' + n + '／' + realCount() + '</td>'; }).join('') + '<td></td><td></td></tr>';
     return h + '</tbody></table></div>';
   }
   function render() {

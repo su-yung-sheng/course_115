@@ -236,6 +236,16 @@ function done() {
     ok(!('open' in JSON.parse(roster['1410102'].arduino_json)), '取消放行 ⇒ open 拿掉');
     $('[data-lcls="802"]').click(); await tick(); await tick();
     ok(/802 班/.test($('#app').textContent) && st() === 'gray', '點 802 ⇒ 直接讀那一班（不用再按讀取）');
+    /* ★★ 老師 2026-12-14：學號 00 結尾是各班的示範帳號 —— 照常列出，但不列入統計 */
+    roster['1420100'] = { cls: '802', no: 0, name: '示範' };
+    prog['1420100'] = prog['1410101'];
+    $('[data-act="reload"]').click(); await tick(); await tick();
+    const g = $('#app').textContent;
+    ok(st() === 'green,gray' && /示範/.test($('#labGrid').textContent), '★★ 示範帳號照常列出（老師示範時按得到）');
+    ok(/待檢查 0/.test(g) && /已通關 0／1/.test(g) && /示範帳號 1 個不列入/.test(g), '★★ 已通關 x／y、待檢查不算示範帳號（' + (g.match(/已通關 \d+／\d+/) || [''])[0] + '）');
+    $('[data-view="table"]').click();
+    ok(/完成人數示範帳號不列入/.test($('#labTable').textContent) && /0／1/.test([...$('#labTable').querySelectorAll('tr')].pop().textContent),
+       '★★ 成績表「完成人數」也不算示範帳號');
     finish();
   })();
 }

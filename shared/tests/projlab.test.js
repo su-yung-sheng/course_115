@@ -363,7 +363,10 @@ section('★★ 🧪 模擬測試：不寫程式，系統照設計生成、跑�
   let w = a.work();
   ok(w.log.length === 1 && saved === 1, '★★ 跑一次 ⇒ 自動記成 v1，而且當下就存');
   ok(!w.log[0].ok && w.log[0].fails[0] === 'yes-cond', '★★ v1 沒過：該做的時候沒做');
-  ok(/還是不成立/.test(b.textContent), '★ 畫面講出哪一段錯');
+  ok(/不成立/.test(b.textContent) && /②/.test(b.querySelector('#pj-msg').textContent), '★ 畫面講出哪一段錯');
+  ok(/👉/.test(b.querySelector('#pj-msg').textContent) && /太小/.test(b.querySelector('#pj-msg').textContent),
+     '★★ 而且講怎麼改：門檻太小（老師 12-14：錯誤訊息要更明確）');
+  ok(/<br>/.test(b.querySelector('#pj-msg').innerHTML), '★ 訊息裡的換行真的換行（原本被吃成空白，擠成一行）');
   ok(/③/.test(b.querySelector('#pj-stage').textContent), '★ 動畫跑完三段（停在③）');
   ok(w.log[0].why === '人走到門口大概十五公分' && last.log[0].why === w.log[0].why, '★★ 理由跟著那一版存起來');
 
@@ -655,6 +658,77 @@ function asyncPart() {
       }, 20);
     }, 20);
   });
+}
+
+section('★★ 錯誤訊息：哪一格、錯在哪、怎麼改、舉例（老師 2026-12-14）');
+{
+  const p = Object.assign({}, PLAN);
+  /* 測試點：點名是哪一格 */
+  ok(/「該做」/.test(P.sayTest(p, '', '150')) && /例如 30/.test(P.sayTest(p, '', '150')), '★★ 該做那格空的 ⇒ 點名＋例子');
+  ok(/「不該做」/.test(P.sayTest(p, '30', '')) && /例如 150/.test(P.sayTest(p, '30', '')), '★★ 不該做那格空的 ⇒ 點名＋例子');
+  ok(/不是數字/.test(P.sayTest(p, '30公分', '150')), '★ 打了單位 ⇒ 說「不是數字」');
+  ok(/填了 300/.test(P.sayTest(p, '300', '30')), '★ 超出範圍 ⇒ 把他填的數字講出來');
+  ok(/例如 80/.test(P.sayTest(Object.assign({}, p, { input: 'pot', value: '50' }), '', '10')), '★ 旋鈕的例子用 %（80），不是公分');
+  ok(/都是 30/.test(P.sayTest(p, '30', '30')), '★ 兩格一樣 ⇒ 講出是哪個數字');
+  /* 門檻：算出範圍、方向 */
+  const r1 = P.checkRun(p, 30, 150);
+  ok(/31～150/.test(r1.fix) && /太小/.test(r1.fix), '★★ 門檻 15 太小 ⇒ 算出要填 31～150（' + r1.fix + '）');
+  const r2 = P.checkRun(Object.assign({}, p, { value: '50', dir: 'gt' }), 30, 150);
+  ok(/選反了/.test(r2.fix) && /「\*\*小於\*\*」/.test(r2.fix), '★★ 大於／小於選反 ⇒ 直接說要選「小於」');
+  const r3 = P.checkRun(Object.assign({}, p, { value: '200' }), 30, 150);
+  ok(/太大/.test(r3.fix), '★ 門檻 200 ⇒ 太大');
+  const pot = Object.assign({}, p, { input: 'pot', dir: 'lt', value: '50' });
+  const r4 = P.checkRun(pot, 80, 10);
+  ok(/選反了/.test(r4.fix) && /大於/.test(r4.fix) && /10～79/.test(r4.fix), '★★ 旋鈕：轉越大該做 ⇒ 要選大於，門檻 10～79');
+  /* 否則 */
+  const r5 = P.checkRun(Object.assign({}, p, { value: '50', els: P.ELSE_KEEP }), 30, 150);
+  ok(/整條熄掉/.test(r5.fix) && /③/.test(r5.fails[0].msg), '★★ 不寫否則 ⇒ 建議改成「整條熄掉」');
+  const r6 = P.checkRun(Object.assign({}, p, { value: '50', output: 'moto', act: '開始轉動', els: '開始轉動' }), 30, 150);
+  ok(/停下來/.test(r6.fix), '★★ 那麼和否則一樣 ⇒ 建議否則改「停下來」');
+  ok(P.checkRun(Object.assign({}, p, { value: '50' }), 30, 150).fix === '', '   通過 ⇒ 沒有建議');
+  /* 設計單門檻 */
+  ok(/例/.test(P.sayPlan(Object.assign({}, p, { value: '' }))), '★ 設計單門檻沒填 ⇒ 給例子');
+  /* 成果發表 */
+  ok(/還差 1 版/.test(J.sayShow(J.judgeShow({ log: [{ v: 1, ok: true }] }))), '★★ 日誌只有一版 ⇒ 講還差幾版');
+  ok(/v2 還沒通過/.test(J.sayShow(J.judgeShow({ log: [{ v: 1, ok: true }, { v: 2, ok: false }] }))), '★★ 最新一版沒過 ⇒ 講是哪一版');
+  const sh = J.sayShow(J.judgeShow({ log: [{ v: 1, ok: false }, { v: 2, ok: true }], problem: '玄關太暗看不到', why: '因為',
+    trouble: '第一版門檻太小', fix: '改', learn: '門檻要看人站哪裡' }));
+  ok(/門檻為什麼設在這裡\*\*：現在 2 個字/.test(sh) && /最後用…解決\*\*：現在 1 個字/.test(sh) && /例：/.test(sh),
+     '★★ 太短 ⇒ 每一格講現在幾個字＋例子');
+}
+
+section('★★ 元件前後一致：提醒但不擋（老師 2026-12-14 選的）');
+{
+  ok(P.sceneFit({ scene: '玄關迎賓燈', input: 'us', output: 'strip' }) === '', '★ 照常配 ⇒ 不提醒');
+  ok(/通常用/.test(P.sceneFit({ scene: '玄關迎賓燈', input: 'pot', output: 'strip' })), '★★ 玄關燈配旋鈕 ⇒ 提醒');
+  ok(/通常用/.test(P.sceneFit({ scene: '玄關迎賓燈', input: 'us', output: 'moto' })), '★★ 玄關燈配馬達 ⇒ 提醒');
+  ok(P.sceneFit({ scene: '房間自動電扇', input: 'pot', output: 'moto' }) === '' &&
+     P.sceneFit({ scene: '房間自動電扇', input: 'us', output: 'moto' }) === '', '★ 電扇：旋鈕、超音波都可以');
+  ok(P.sceneFit({ scene: '陽台植物缺水提醒燈', input: 'pot', output: 'moto' }) === '', '★ 自己寫的情境 ⇒ 不檢查');
+  ok(/旋鈕/.test(J.mixWarn({ why: '旋鈕轉到一半' }, 'us', 'strip', ['超音波距離感測器', 'RGB 全彩燈條'])), '★★ 選超音波、理由寫旋鈕 ⇒ 提醒');
+  ok(/馬達/.test(J.mixWarn({ learn: '馬達要停下來' }, 'us', 'strip', [])), '★★ 選燈條、寫馬達 ⇒ 提醒');
+  ok(J.mixWarn({ problem: '晚上回家玄關太暗，開燈要摸半天', why: '人走到 30 公分' }, 'us', 'strip', []) === '', '★ 寫的是自己的元件 ⇒ 不提醒');
+  ok(J.mixWarn({ problem: '晚上開燈要摸半天' }, 'pot', 'moto', []) === '', '★ 「燈」太常見，不抓（不誤報）');
+
+  let done = null;
+  const m = mk({ onDone: i => { done = i; } });
+  simToDone(m.b);
+  tap(m.b, 'pj-go-show');
+  put(m.b, 'pj-why', '旋鈕轉到一半就會亮');
+  ok(/旋鈕/.test(m.b.querySelector('#pj-mix').textContent) && !!m.b.querySelector('#pj-mix .pj-warn'), '★★ 打字的當下就跳提醒');
+  put(m.b, 'pj-problem', '晚上回家玄關太暗，開燈要摸半天');
+  put(m.b, 'pj-trouble', '第一版門檻十五，人到門口還不會亮'); put(m.b, 'pj-fix', '把門檻改成五十');
+  put(m.b, 'pj-learn', '門檻要看人真的會站在哪裡');
+  tap(m.b, 'pj-make');
+  ok(!!done, '★★ 但不擋：照樣出卡');
+
+  /* 設計單第三步：配得和情境不同 ⇒ 提醒 */
+  const box = W.document.createElement('div'); W.document.body.appendChild(box);
+  const pl = P.mount(box, {});
+  pl.set('scene', '玄關迎賓燈'); pl.set('input', 'pot'); pl.set('output', 'strip'); pl.go(3);
+  ok(/通常用/.test((box.querySelector('.pl-fit') || {}).textContent || ''), '★★ 設計單選完輸入輸出 ⇒ 當場提醒');
+  pl.set('input', 'us');
+  ok(!box.querySelector('.pl-fit'), '   改回超音波 ⇒ 提醒消失');
 }
 
 section('★ 規矩');
