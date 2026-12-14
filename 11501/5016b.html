@@ -653,6 +653,11 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                      ⚠️ 位置**在教材之前**是刻意的：這一節後面全都建立在
                         「那個距離數字」上，學生得先知道它是怎麼來的。
                         放在最後的話，它就變成複習，不是進場券。 -->
+                <!-- 🧭 第五節：四步總覽＋靈感牆放在設計單之前（老師 2026-12-14；U5LAYOUT 擺放，別的單元整塊隱藏） -->
+                <div id="u5-pre" class="hidden p-8 border-b border-slate-200 bg-fuchsia-50/30 space-y-8">
+                    <div id="u5-overview"></div>
+                </div>
+
                 <div id="detail-warm" class="hidden p-8 border-b border-slate-200 bg-cyan-50/40">
                     <!-- 🧭 第五節的四步進度（老師 2026-12-14；只有第五節顯示） -->
                     <div id="u5-steps" class="hidden mb-5"></div>
@@ -675,12 +680,12 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                      ⇒ 改成上下排：模擬器維持自己的高度，解析拿到整個寬度。 -->
                 <div class="p-8 space-y-8 bg-slate-100">
 
-                    <!-- 硬體行為模擬 -->
-                    <div class="space-y-4">
+                    <!-- 硬體行為模擬（第五節會被 U5LAYOUT 搬到設計單上方，標題換成靈感牆） -->
+                    <div class="space-y-4" id="play-block">
                         <div>
-                            <span class="text-xs font-bold tracking-widest text-primary uppercase bg-primary/10 px-3 py-1 rounded-full">動態實作體驗區</span>
-                            <h3 class="text-2xl font-bold text-slate-800 mt-3 mb-2">硬體行為模擬</h3>
-                            <p class="text-slate-500 text-sm">操作下方模擬元件，觀察數值變化 —— 和 NKNU 5016B 模組上跑起來的行為一致。</p>
+                            <span id="play-badge" class="text-xs font-bold tracking-widest text-primary uppercase bg-primary/10 px-3 py-1 rounded-full">動態實作體驗區</span>
+                            <h3 id="play-title" class="text-2xl font-bold text-slate-800 mt-3 mb-2">硬體行為模擬</h3>
+                            <p id="play-note" class="text-slate-500 text-sm">操作下方模擬元件，觀察數值變化 —— 和 NKNU 5016B 模組上跑起來的行為一致。</p>
                         </div>
 
                         <!-- 🎮 模擬任務：三個，依序完成；完成才打開動手檢核（老師 2026-11-25） -->
@@ -705,6 +710,8 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                             每一關都要<b>先講你認為會怎樣，再執行</b> ——
                             說對了才算過。答錯會換一組數字重來，不限次數。
                         </p>
+                        <!-- 第五節：模擬測試／成果發表要先看的說明（U5LAYOUT 放進來） -->
+                        <div id="u5-guides" class="hidden mb-4 space-y-4"></div>
                         <div id="lab-checks" class="bg-white p-5 rounded-2xl border-2 border-slate-200"></div>
                         <div id="lab-locked" class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center text-slate-500 font-bold">
                             🔒 先完成上面的<b>暖身關卡</b>，這裡才會打開。
@@ -1939,52 +1946,59 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                     INS.forEach(x => document.getElementById('idea-in').appendChild(btn(x, 'in')));
                     OUTS.forEach(x => document.getElementById('idea-out').appendChild(btn(x, 'out')));
                 },
-                demoHTML: `
+                /* ★★ 老師 2026-12-14：「課程排版有配合步驟卡流程嗎?」⇒ 第五節的教材拆開，放到每一步的上方：
+                   overview（四步總覽）→ 靈感牆 → 📋設計單 → simGuide → 🧪模擬測試 → showGuide → 🎤成果發表 → 🙋最後一步。
+                   擺放由 U5LAYOUT 做（只有第五節）；原本這些都在整頁最下面，學生做完了才讀到。 */
+                u5Parts: {
+                    overview: `
                     <div class="flex items-center gap-3 mb-2">
                         <i data-lucide="route" class="w-8 h-8 text-fuchsia-400"></i>
-                        <h3 class="text-xl font-bold text-slate-800 tracking-wide">設計師的四步：想 → 測 → 改 → 講</h3>
+                        <h3 class="text-xl font-bold text-slate-800 tracking-wide">這一節的四步：想 → 測、改 → 寫 → 講</h3>
                     </div>
                     <p class="text-slate-600 mb-4 text-sm sm:text-base leading-relaxed">
                         ⚠️ 這一節<b>不寫程式</b> —— 程式系統會幫你生成。你要做的是設計師的工作：
                         <span class="hl">決定它什麼時候該動</span>、<span class="hl-b">證明它真的對</span>、<b>說得出為什麼</b>。
+                        ★ 和下面的🧭進度條是同樣的四步，照順序往下做。
                     </p>
-
                     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <div class="bg-white border-2 border-emerald-300 rounded-2xl p-5">
                             <div class="text-xs font-black text-emerald-600 mb-1">① 想</div>
-                            <div class="font-black text-slate-800 text-lg mb-2">設計單</div>
+                            <div class="font-black text-slate-800 text-lg mb-2">📋 設計單</div>
                             <p class="text-sm text-slate-600 leading-relaxed">
-                                選情境、<b>1 個輸入＋1 個輸出</b>，
+                                先在<b>🧠 靈感牆</b>想題目，再選情境、<b>1 個輸入＋1 個輸出</b>，
                                 寫成一句「<span class="hl">如果…那麼…否則…</span>」。
                             </p>
                         </div>
                         <div class="bg-white border-2 border-sky-300 rounded-2xl p-5">
-                            <div class="text-xs font-black text-sky-600 mb-1">② 測</div>
-                            <div class="font-black text-slate-800 text-lg mb-2">模擬測試</div>
+                            <div class="text-xs font-black text-sky-600 mb-1">② 測、改</div>
+                            <div class="font-black text-slate-800 text-lg mb-2">🧪 模擬測試</div>
                             <p class="text-sm text-slate-600 leading-relaxed">
-                                自己定<b>兩個測試點</b>：什麼時候<b>該做</b>、什麼時候<b>不該做</b>。
-                                系統生成程式、跑動畫，三段都對才算過。
+                                自己定<b>兩個測試點</b>，系統生成程式、跑動畫。每改一版自動記進<b>設計日誌</b>；
+                                <b>至少 2 版</b>，最新一版要通過。
                             </p>
                         </div>
                         <div class="bg-white border-2 border-amber-300 rounded-2xl p-5">
-                            <div class="text-xs font-black text-amber-600 mb-1">③ 改</div>
-                            <div class="font-black text-slate-800 text-lg mb-2">設計日誌</div>
+                            <div class="text-xs font-black text-amber-600 mb-1">③ 寫</div>
+                            <div class="font-black text-slate-800 text-lg mb-2">🖼️ 成果卡</div>
                             <p class="text-sm text-slate-600 leading-relaxed">
-                                每改一版，系統自動記下<b>改了什麼</b>；你只要寫一句<b>為什麼這樣改</b>。
-                                <b>至少 2 版</b>，最新一版要通過。
+                                到<b>🎤 成果發表</b>把三句話填完，按「<b>產生成果卡</b>」——
+                                <b>卡片出現才算完成</b>，可以下載成圖片。
                             </p>
                         </div>
                         <div class="bg-white border-2 border-fuchsia-300 rounded-2xl p-5">
                             <div class="text-xs font-black text-fuchsia-600 mb-1">④ 講</div>
-                            <div class="font-black text-slate-800 text-lg mb-2">成果發表</div>
+                            <div class="font-black text-slate-800 text-lg mb-2">🙋 舉手發表</div>
                             <p class="text-sm text-slate-600 leading-relaxed">
-                                固定三句話＋一張成果卡，
-                                然後<b>舉手請老師聽你發表</b>。
+                                <b>舉手請老師聽你發表</b>：三句話＋你的設計日誌。
+                                老師按通關，這一節就完成。
                             </p>
                         </div>
                     </div>
-
-                    <div class="mt-6 bg-slate-900 rounded-2xl overflow-hidden shadow-xl">
+                    `,
+                    simGuide: `
+                    <details open class="bg-white border-2 border-sky-200 rounded-2xl p-5">
+                        <summary class="font-black text-sky-900 cursor-pointer">🧪 做模擬測試之前先看：程式長什麼樣、測試點怎麼定、沒過怎麼查</summary>
+                    <div class="mt-4 bg-slate-900 rounded-2xl overflow-hidden shadow-xl">
                         <div class="flex items-center gap-2 px-4 py-3 bg-slate-800/50">
                             <div class="w-3 h-3 rounded-full bg-red-500"></div>
                             <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
@@ -2023,7 +2037,21 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                         </p>
                     </div>
 
-                    <div class="mt-6 grid gap-4 md:grid-cols-2">
+                    <div class="mt-6 bg-white border-2 border-slate-300 rounded-2xl p-5">
+                        <div class="font-black text-slate-800 mb-2">🧯 模擬沒過的時候，照這個順序檢查</div>
+                        <ol class="text-sm text-slate-600 leading-relaxed list-decimal pl-5 space-y-1">
+                            <li><b>大於還是小於</b>：超音波是「越近數字越<b>小</b>」—— 人靠近要用「小於」。</li>
+                            <li><b>門檻在中間嗎</b>：門檻要落在「該做」和「不該做」兩個測試點<b>之間</b>。</li>
+                            <li><b>「否則」寫了沒</b>：只寫「如果」的話，動作做了就回不去。</li>
+                            <li><b>那麼和否則一樣嗎</b>：兩邊做同一件事，條件成不成立都看不出差別。</li>
+                            <li>還是不過 → 把那一句「如果…那麼…否則…」<b>唸出來給同學聽</b>，通常唸到一半自己就發現了。</li>
+                        </ol>
+                    </div>                    </details>
+                    `,
+                    showGuide: `
+                    <details open class="bg-white border-2 border-amber-200 rounded-2xl p-5">
+                        <summary class="font-black text-amber-900 cursor-pointer">🎤 寫成果發表之前先看：三句話、第三句最容易寫壞</summary>
+                    <div class="mt-4 grid gap-4 md:grid-cols-2">
                         <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-4">
                             <div class="font-black text-sky-900 mb-1">🎤 成果發表：固定講這三句就好</div>
                             <ol class="text-sm text-sky-900 leading-relaxed list-decimal pl-5 space-y-1 mt-2">
@@ -2047,17 +2075,10 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                         </div>
                     </div>
 
-                    <div class="mt-6 bg-white border-2 border-slate-300 rounded-2xl p-5">
-                        <div class="font-black text-slate-800 mb-2">🧯 模擬沒過的時候，照這個順序檢查</div>
-                        <ol class="text-sm text-slate-600 leading-relaxed list-decimal pl-5 space-y-1">
-                            <li><b>大於還是小於</b>：超音波是「越近數字越<b>小</b>」—— 人靠近要用「小於」。</li>
-                            <li><b>門檻在中間嗎</b>：門檻要落在「該做」和「不該做」兩個測試點<b>之間</b>。</li>
-                            <li><b>「否則」寫了沒</b>：只寫「如果」的話，動作做了就回不去。</li>
-                            <li><b>那麼和否則一樣嗎</b>：兩邊做同一件事，條件成不成立都看不出差別。</li>
-                            <li>還是不過 → 把那一句「如果…那麼…否則…」<b>唸出來給同學聽</b>，通常唸到一半自己就發現了。</li>
-                        </ol>
-                    </div>
-                `,
+                    </details>
+                    `
+                },
+                demoHTML: '',
 /* ★ 老師 2026-08-25：「第五課不用動手檢核」⇒ 下面那一塊不上鎖。
                    ★ 老師 2026-12-02：那一塊改成**模擬測試＋設計日誌 ＋ 成果發表**
                      （原本「自動／手動兩種模式」的對照，縮成設計單選輸入時的一句提示）。 */
@@ -2136,6 +2157,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
             // Render specific block logic codes
             const demoContainer = document.getElementById('detail-demo-container');
             demoContainer.innerHTML = typeof data.demoHTML === 'function' ? data.demoHTML() : data.demoHTML;
+            if (window.U5LAYOUT) window.U5LAYOUT(data);          // 第五節：教材拆到每一步上方（別的單元搬回原位）
             /* 🛠️ 程式碼要通過動手檢核才顯示（老師 2026-11-25）。
                ★ 只鎖第 1～4 節（有暖身＋檢核的）；第 5 節的教材（設計師四步、測試點怎麼定）照舊直接顯示。
                ★ 備課模式（OPEN_ALL_UNITS）全開，老師看得到。
@@ -2150,7 +2172,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                     const u = data.lab.unit, L = window.LABSCORE;
                     /* ★ 老師 2026-12-02：第 5 節不接教具（模擬測試＋設計日誌）⇒ 最後一步是「發表給老師聽」，不是燒錄 */
                     howto.innerHTML = data.lab.gate === false
-                      ? '🎤 <b>最後一步</b>：成果卡做好之後<b>舉手請老師聽你發表</b>（三句話＋你的設計日誌）—— ' +
+                      ? '🙋 <b>第 4 步（最後一步）</b>：成果卡做好之後<b>舉手請老師聽你發表</b>（三句話＋你的設計日誌）—— ' +
                         '老師聽過按「通關」，就加 ' + L.POINTS[u].verify + ' 分。'
                       : '🛠️ <b>最後的實作</b>：照下面這段程式，用上課的積木程式軟體把積木組出來、燒錄到 5016B 模組，' +
                         '讓真的裝置動起來。<br>🙋 裝置動起來之後<b>舉手請老師到位子上檢查</b> —— 老師現場看過按「通關」，' +
@@ -2504,6 +2526,42 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
            ★ 第 n 節要等第 n−1 節「暖身＋檢核」都過才開；老師在教師端「5016B 專題」放行的照開。
            ⚠️ 讀不到雲端（斷網、規則擋）⇒ **全部放行、不顯示分數** —— 不可以因為一次讀取失敗把整班鎖住。
            規則在 shared/labscore.js，這裡只負責畫。 */
+        /* ═══ 第五節的版面跟著四步走（老師 2026-12-14）══════════════════
+           「課程排版有配合步驟卡流程嗎?」—— 原本是：設計單 → 硬體行為模擬（其實是靈感牆）→ 模擬測試＋成果發表 →
+           最下面才是「四步總覽、測試點怎麼定、三句話怎麼寫」，學生做完了才讀到；而且第五節不接教具，
+           那一塊卻寫著「和 NKNU 5016B 模組上跑起來的行為一致」。
+           ⇒ 第五節：四步總覽 → 🧠 靈感牆 → 📋 設計單 → （🧪 模擬測試的說明、🎤 成果發表的說明）→ 模擬測試＋成果發表 → 🙋 最後一步。
+           ⚠️ 換到別的單元要**全部搬回原位**（靈感牆那一塊是共用的「硬體行為模擬」）。 */
+        window.U5LAYOUT = function (data) {
+            const P = data && data.u5Parts;
+            const pre = document.getElementById('u5-pre'), ov = document.getElementById('u5-overview');
+            const guides = document.getElementById('u5-guides'), play = document.getElementById('play-block');
+            const lab = document.getElementById('detail-lab');
+            const badge = document.getElementById('play-badge'), title = document.getElementById('play-title'), note = document.getElementById('play-note');
+            if (!pre || !play || !lab) return;
+            if (!play.dataset.home) {          // 第一次：記下共用標題的原文，搬回來時還原
+                play.dataset.home = '1';
+                play.dataset.badge = badge.innerHTML; play.dataset.title = title.innerHTML; play.dataset.note = note.innerHTML;
+            }
+            if (P) {
+                ov.innerHTML = P.overview;
+                pre.appendChild(play);
+                pre.classList.remove('hidden');
+                badge.innerHTML = '① 想 —— 先想題目';
+                title.innerHTML = '🧠 靈感牆：先想想要做什麼';
+                note.innerHTML = '各挑一個輸入、一個輸出，看看能組出什麼。想好了，再到下面的 <b>📋 專題設計單</b> 寫下來。';
+                guides.innerHTML = P.simGuide + P.showGuide;
+                guides.classList.remove('hidden');
+            } else {
+                lab.parentNode.insertBefore(play, lab);
+                pre.classList.add('hidden');
+                ov.innerHTML = '';
+                badge.innerHTML = play.dataset.badge; title.innerHTML = play.dataset.title; note.innerHTML = play.dataset.note;
+                guides.innerHTML = '';
+                guides.classList.add('hidden');
+            }
+        };
+
         /* ═══ 第五節：四步進度（老師 2026-12-14）══════════════════════
            「學生作完似乎也不太確定少了什麼」—— 完成狀態原本只畫在首頁的單元卡上，
            進到第五節裡面就看不到；而成果卡要「按出來」才算，學生常停在 AI 建議那一步。

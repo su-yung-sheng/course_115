@@ -702,7 +702,7 @@ section('★★ 第五節接上頁面了');
   ok(!/NKNU 5016B 教具模組|現場操作驗證|接腳|燒錄|基礎關|挑戰關|創意關|第二個輸出/.test(u5),
      '★★ 分層任務卡、接線、燒錄、第二個輸出都收掉了');
   ok(/1 個輸入＋1 個輸出/.test(u5), '★★ 規模：1 個輸入＋1 個輸出');
-  ok(/想 → 測 → 改 → 講/.test(u5) && /設計日誌/.test(u5) && /兩個測試點/.test(u5), '★★ 四步：設計單 → 模擬測試 → 設計日誌 → 發表');
+  ok(/想 → 測、改 → 寫 → 講/.test(u5) && /設計日誌/.test(u5) && /兩個測試點/.test(u5), '★★ 四步：想（設計單）→ 測、改（模擬測試＋設計日誌）→ 寫（成果卡）→ 講（舉手發表）');
   ok(/當綠旗被點擊/.test(u5) && /如果<\/span> <span class="text-sky-400">距離<\/span> &lt; /.test(u5) && /否則/.test(u5),
      '★★ 範例程式就是系統生成的那種（綠旗、如果…否則）');
   ok(/① 不該 → ② 該 → ③ 回到不該/.test(u5), '★★ 說清楚動畫怎麼判（三段）');
@@ -711,12 +711,44 @@ section('★★ 第五節接上頁面了');
   ok(/設計日誌/.test(u5.slice(u5.indexOf('第三句最容易寫壞'))), '★★ 第三句叫他翻設計日誌');
   ok(!/列印|另存 PDF/.test(u5) && /下載成圖片/.test(u5) && /成果發表-班級_座號_姓名/.test(u5), '★ 下載成圖片、檔名');
   ok(/越近數字越<b>小<\/b>/.test(u5) && /之間/.test(u5), '★★ 卡關檢查表改成「模擬沒過」那幾種（大於小於、門檻在中間）');
-  ok(/data\.lab\.gate === false\s*\? '🎤 <b>最後一步<\/b>：成果卡做好之後<b>舉手請老師聽你發表<\/b>/.test(page),
-     '★★ 第 5 節程式碼上方那句不再叫學生燒錄，改成舉手發表');
+  ok(/data\.lab\.gate === false\s*\? '🙋 <b>第 4 步（最後一步）<\/b>：成果卡做好之後<b>舉手請老師聽你發表<\/b>/.test(page),
+     '★★ 第 5 節程式碼上方那句不再叫學生燒錄，改成第 4 步：舉手發表');
   ok(/老師聽發表 15/.test(page) && !/第 5 節 40 分（設計單 10＋成果卡 15＋老師實作驗收/.test(page), '★★ 頁面上的配分寫「老師聽發表」');
 
   ok(/planRec = info\.plan/.test(page) && /save\.save\(UNIT, 'plan'/.test(page), '★★ 暖身做完把設計單存起來');
   ok(/save\.save\(UNIT, 'work'/.test(page), '★★ 模擬日誌和成果發表的內容都要存');
+  /* ★★ 老師 2026-12-14：「課程排版有配合步驟卡流程嗎?」⇒ 第五節的教材拆到每一步上方 */
+  {
+    const a = page.indexOf('window.U5LAYOUT = function'), b = page.indexOf('window.U5STEPS = (function', a);
+    ok(a > 0 && b > a, '★★ 頁面有 U5LAYOUT（第五節版面）');
+    const body = page.slice(page.indexOf('<div id="detail-warm"') - 600, page.indexOf('<div id="demo-wrap">'));
+    const D = new JSDOM('<body><div id="u5-pre" class="hidden"><div id="u5-overview"></div></div><div id="detail-warm"></div>' +
+      '<div id="box"><div id="play-block"><span id="play-badge">動態實作體驗區</span><h3 id="play-title">硬體行為模擬</h3><p id="play-note">和 NKNU 5016B 模組上跑起來的行為一致</p><div id="interactive-playground"></div></div>' +
+      '<div id="detail-lab"><div id="u5-guides" class="hidden"></div><div id="lab-checks"></div></div></div></body>');
+    const PW = D.window, d = PW.document;
+    new Function('window', 'document', page.slice(a, b))(PW, d);
+    /* 拿真的第五節資料來排 */
+    const u5src = page.slice(page.indexOf('u5Parts: {'), page.indexOf("demoHTML: '',", page.indexOf('u5Parts: {')));
+    const parts = new Function('return {' + u5src.trim().replace(/,\s*$/, '') + '};')().u5Parts;
+    ok(parts && /這一節的四步/.test(parts.overview) && /兩個測試點怎麼定/.test(parts.simGuide) && /模擬沒過/.test(parts.simGuide) &&
+       /固定講這三句/.test(parts.showGuide) && /第三句最容易寫壞/.test(parts.showGuide), '   教材拆成三份：四步總覽、模擬測試要看的、成果發表要看的');
+    const order = () => Array.from(d.body.querySelectorAll('#u5-overview, #play-block, #detail-warm, #u5-guides, #lab-checks')).map(e => e.id).join('>');
+    PW.U5LAYOUT({ u5Parts: parts });
+    ok(order() === 'u5-overview>play-block>detail-warm>u5-guides>lab-checks',
+       '★★ 第五節順序：四步總覽 → 靈感牆 → 設計單 → 說明 → 模擬測試＋成果發表（' + order() + '）');
+    ok(/靈感牆/.test(d.getElementById('play-title').textContent) && !/NKNU 5016B 模組/.test(d.getElementById('play-note').textContent),
+       '★★ 那一塊的標題換成靈感牆（不再寫「和 5016B 模組行為一致」）');
+    ok(!d.getElementById('u5-pre').classList.contains('hidden') && !d.getElementById('u5-guides').classList.contains('hidden'), '   兩塊都打開');
+    PW.U5LAYOUT({ demoHTML: 'x' });
+    ok(order() === 'u5-overview>detail-warm>play-block>u5-guides>lab-checks' &&
+       d.getElementById('play-title').textContent === '硬體行為模擬' && /NKNU 5016B 模組/.test(d.getElementById('play-note').textContent),
+       '★★ 換到別的單元 ⇒ 模擬區搬回原位、標題還原');
+    ok(d.getElementById('u5-pre').classList.contains('hidden') && d.getElementById('u5-guides').classList.contains('hidden') &&
+       d.getElementById('u5-guides').innerHTML === '', '   第五節那兩塊收起來、清空');
+    ok(/if \(window\.U5LAYOUT\) window\.U5LAYOUT\(data\);/.test(page), '   開每一個單元都會跑一次（第五節排、別的還原）');
+    ok(/<div id="u5-pre"[\s\S]*<div id="detail-warm"/.test(page) && /<div id="u5-guides"[^>]*><\/div>\s*<div id="lab-checks"/.test(page),
+       '   頁面上有兩個插槽：設計單之前、模擬測試之前');
+  }
   /* ★★ 老師 2026-12-14：第五節最上方的四步進度（設計單、模擬測試、成果卡、舉手發表） */
   {
     const a = page.indexOf('window.U5STEPS = (function'), b = page.indexOf('window.LABPROGRESS = (function', a);
