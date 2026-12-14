@@ -702,17 +702,23 @@
         fill('pj-fix', 'fix', SHOW_Q[2].pre[1], SHOW_Q[2].post[1], SHOW_Q[2].ph[1]) +
         fill('pj-learn', 'learn', SHOW_Q[2].pre[2], SHOW_Q[2].post[2], SHOW_Q[2].ph[2]) +
         '<div class="dl-row"><button class="dl-go" id="pj-make"' + (aiBusy ? ' disabled' : '') + '>' +
-          (aiBusy ? '🤖 AI 助教看一下…' : '產生成果卡') + '</button>' +
+          makeLabel() + '</button>' +
           '<span class="dl-note" id="pj-ainote">' + aiNote() + '</span></div>',
         msg, cls);
     }
-    var aiBusy = false, aiDone = false;
+    /* aiAdvised：AI 給過建議了 ⇒ 按鈕改寫「看完建議，產生成果卡」，學生才知道還要再按一次（老師 2026-12-14）
+       aiPraised：AI 三點都通過 ⇒ 直接出卡，卡片上方說一聲 */
+    var aiBusy = false, aiDone = false, aiAdvised = false, aiPraised = false;
+    function makeLabel() { return aiBusy ? '🤖 AI 助教看一下…' : (aiAdvised ? '看完建議，產生成果卡' : '產生成果卡'); }
     function aiSeen() { return aiDone || !!(f.aiSig && f.aiSig === sig(Object.assign({ line: curLine() }, f))); }
     function aiNote() {
       if (!aiOn()) return '';
       return aiSeen() ? '✅ AI 助教看過這一版了。' : '送出前 AI 助教會先看一遍。';
     }
-    function aiNotePaint() { var n = el.querySelector('#pj-ainote'); if (n) n.textContent = aiNote(); }
+    function aiNotePaint() {
+      var n = el.querySelector('#pj-ainote'); if (n) n.textContent = aiNote();
+      var b = el.querySelector('#pj-make'); if (b && !aiBusy) b.textContent = makeLabel();
+    }
     function grabShow() {
       [['pj-problem', 'problem'], ['pj-why', 'why'], ['pj-trouble', 'trouble'], ['pj-fix', 'fix'], ['pj-learn', 'learn']].forEach(function (x) {
         var e = el.querySelector('#' + x[0]); if (e) f[x[1]] = e.value;
@@ -730,14 +736,21 @@
           aiBusy = false; aiDone = true;
           if (!a.skipped) { f.aiSig = sig(v); if (typeof opts.onSave === 'function') opts.onSave(f); }
           if (a.skipped) return doShow();
-          if (!a.missing.length) return viewShow('✅ AI 助教看過了，三點都不錯 —— **再按一次**就出卡。', 'good');
-          viewShow('🤖 AI 助教的建議（**看完再按一次就出卡**，不改也可以）：\n' + a.missing.map(function (g) { return g.tip; }).join('\n'), 'bad');
+          /* ★★ 老師 2026-12-14：三點都通過就**直接出卡** —— 原本要「再按一次」，
+             按鈕和第一次一模一樣，學生以為送出去了就停在這裡，成果卡根本沒產生。 */
+          if (!a.missing.length) { aiPraised = true; return doShow(); }
+          aiAdvised = true;
+          viewShow('🤖 AI 助教的建議（可以改，也可以不改）：\n' + a.missing.map(function (g) { return g.tip; }).join('\n') +
+                   '\n👉 看完之後按下面的「**看完建議，產生成果卡**」—— **按了卡片才會出來**。', 'bad');
         });
         return;
       }
+      var praised = aiPraised;
+      aiAdvised = false; aiPraised = false;
       stopAnim();
       el.innerHTML = '<div class="dl-wrap">' + tabs() +
-        '<div class="dl-msg good">🎉 成果卡好了 —— 可以下載成圖片帶走。準備好就<b>舉手請老師聽你發表</b>。</div>' +
+        '<div class="dl-msg good">' + (praised ? '✅ AI 助教看過了，三點都做到了。<br>' : '') +
+          '🎉 成果卡好了 —— 可以下載成圖片帶走。準備好就<b>舉手請老師聽你發表</b>。</div>' +
         cardHtml(f, meta()) +
         '<div class="dl-row"><button class="dl-go" id="pj-png">🖼️ 下載成圖片</button> ' +
           '<button class="dl-go" id="pj-back" style="background:#94a3b8">回去改</button></div>' +

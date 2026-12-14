@@ -654,6 +654,8 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                         「那個距離數字」上，學生得先知道它是怎麼來的。
                         放在最後的話，它就變成複習，不是進場券。 -->
                 <div id="detail-warm" class="hidden p-8 border-b border-slate-200 bg-cyan-50/40">
+                    <!-- 🧭 第五節的四步進度（老師 2026-12-14；只有第五節顯示） -->
+                    <div id="u5-steps" class="hidden mb-5"></div>
                     <div class="flex items-center justify-between flex-wrap gap-2 mb-2">
                         <h3 class="text-2xl font-bold text-slate-800" id="warm-title">🔥 暖身關卡</h3>
                         <span id="warm-seed" class="text-xs text-slate-400 font-mono"></span>
@@ -694,6 +696,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                             等於先看答案再考。⇒ 程式碼要**通過動手檢核才顯示**，拿來完成最後的實作。
                             所以檢核的題目本身要講清楚「填什麼、單位、從哪裡看」，不能靠程式碼補。 -->
                     <div id="detail-lab" class="hidden">
+                        <div id="u5-steps-lab" class="hidden mb-4"></div>
                         <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
                             <h3 class="text-2xl font-bold text-slate-800" id="lab-title">🎯 動手檢核</h3>
                             <span id="lab-seed" class="text-xs text-slate-400 font-mono"></span>
@@ -2180,6 +2183,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                   綁在一起的話，只做好一邊的那一節會什麼都掛不上。
                   ★ 第五節就是活例子：它的「檢核」那一槽放的是成果發表。 */
             const labCfg  = data.lab || null;
+            if (window.U5STEPS) window.U5STEPS.clear();          // 只有第五節才掛四步進度
             const warmMod = labCfg && labCfg.warm   ? window[labCfg.warm]   : null;
             const chkMod  = labCfg && labCfg.checks ? window[labCfg.checks] : null;
             document.getElementById('sim-tasks').classList.add('hidden');
@@ -2400,6 +2404,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                             /* ⚠️ 本機這一份也要跟著換 —— 回頭改設計單會重掛這一塊，
                                用的是 rec.work；不換的話剛記的設計日誌會退回載入時那一版。 */
                             if (rec) rec.work = { work: JSON.parse(JSON.stringify(work)) };
+                            if (UNIT === 'u5' && window.U5STEPS) window.U5STEPS.paint();     // 設計日誌多一版 ⇒ 第 2 步可能打勾
                         },
                         onDone: function (info) {
                             if (!(rec && rec.checks)) save.save(UNIT, 'checks', Object.assign({ tries: info && info.tries }, timed(t0)));
@@ -2415,6 +2420,8 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                                 save.save(UNIT, 'work', { work: info.work });
                                 if (rec) rec.work = { work: JSON.parse(JSON.stringify(info.work)) };
                             }
+                            /* 🧭 第五節：成果卡記上了 ⇒ 四步進度的第 3 步當下打勾 */
+                            if (UNIT === 'u5' && rec) { rec.checks = rec.checks || { at: Date.now() }; if (window.U5STEPS) window.U5STEPS.paint(); }
                         }
                     });
                     fillWhoLater();      // ★ 快取沒有就去問名冊，拿到再補
@@ -2428,6 +2435,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                         plan: planRec,           // 第五節：帶著上次的設計單回來
                         onDone: function (info) {
                             if (!(rec && rec.warm)) save.save(UNIT, 'warm', Object.assign({ tries: info && info.tries }, timed(t0)));
+                            if (UNIT === 'u5' && rec) { rec.warm = rec.warm || { at: Date.now() }; if (window.U5STEPS) window.U5STEPS.paint(); }
                             if (info && info.plan) {
                                 planRec = info.plan;
                                 save.save(UNIT, 'plan', { plan: info.plan });   // ★ 每次都覆寫
@@ -2451,6 +2459,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                     if (labCfg.gate === false) {
                         mountWarm(rec);
                         openChecks(rec);
+                        if (UNIT === 'u5' && window.U5STEPS) window.U5STEPS.set(rec);
                         return;
                     }
                     if (simOn) {
@@ -2495,6 +2504,60 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
            ★ 第 n 節要等第 n−1 節「暖身＋檢核」都過才開；老師在教師端「5016B 專題」放行的照開。
            ⚠️ 讀不到雲端（斷網、規則擋）⇒ **全部放行、不顯示分數** —— 不可以因為一次讀取失敗把整班鎖住。
            規則在 shared/labscore.js，這裡只負責畫。 */
+        /* ═══ 第五節：四步進度（老師 2026-12-14）══════════════════════
+           「學生作完似乎也不太確定少了什麼」—— 完成狀態原本只畫在首頁的單元卡上，
+           進到第五節裡面就看不到；而成果卡要「按出來」才算，學生常停在 AI 建議那一步。
+           ⇒ 設計單上方、成果發表上方各掛一條：①設計單 ②模擬測試 ③成果卡 ④舉手發表，
+             做完打 ✅，下一步標 👉 並寫出要做什麼。
+           ★ 資料：①＝紀錄裡有 warm；②＝設計日誌至少 2 版、最新一版通過（PROJLAB.simDone）；
+             ③＝紀錄裡有 checks；④＝老師在名冊按了通關（LABPROGRESS 讀到的 info）。 */
+        window.U5STEPS = (function () {
+            let rec = null;
+            const STEPS = [
+                ['📋', '設計單', '填完下面的<b>📋 專題設計單</b>（四步都要選，按「完成設計單」）'],
+                ['🧪', '模擬測試', '到<b>🧪 模擬測試</b>：自己定兩個測試點，至少改 <b>2 版</b>，最新一版要通過'],
+                ['🖼️', '成果卡', '到<b>🎤 成果發表</b>：三句話填完，按「<b>產生成果卡</b>」—— <b>卡片出現才算完成</b>'],
+                ['🙋', '舉手發表', '<b>舉手請老師聽你發表</b>（三句話＋設計日誌），老師按通關就完成']
+            ];
+            function done() {
+                const r = rec || {}, w = (r.work && r.work.work) || {};
+                const st = window.LABPROGRESS && window.LABPROGRESS.state && window.LABPROGRESS.state();
+                const card = !!r.checks;
+                return [!!r.warm || card,
+                        card || !!(window.PROJLAB && window.PROJLAB.simDone && window.PROJLAB.simDone(w.log)),
+                        card,
+                        !!(st && window.LABSCORE && window.LABSCORE.passed(st.info, 'u5'))];
+            }
+            function html() {
+                const d = done(), next = d.indexOf(false);
+                const pills = STEPS.map(function (x, i) {
+                    const cls = d[i] ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                              : (i === next ? 'bg-amber-50 border-amber-400 text-amber-900 ring-2 ring-amber-200' : 'bg-white border-slate-200 text-slate-400');
+                    return '<div class="flex-1 min-w-[120px] border-2 rounded-xl px-3 py-2 text-center font-black text-sm ' + cls + '">' +
+                           (d[i] ? '✅' : (i === next ? '👉' : '⬜')) + ' ' + (i + 1) + '. ' + x[0] + ' ' + x[1] + '</div>';
+                }).join('');
+                const tip = next < 0
+                    ? '🎉 <b>第五節全部完成</b>！'
+                    : '👉 <b>下一步</b>：' + STEPS[next][2] + (next === 3 && d[2] ? '　<span class="text-slate-500">（成果卡已經記上了，老師通關後這裡會打勾）</span>' : '');
+                return '<div class="bg-white border-2 border-indigo-200 rounded-2xl p-4 shadow-sm">' +
+                         '<div class="text-xs font-black text-indigo-500 mb-2">🧭 第五節的四步</div>' +
+                         '<div class="flex flex-wrap gap-2">' + pills + '</div>' +
+                         '<div class="text-sm text-slate-700 mt-3 leading-relaxed">' + tip + '</div>' +
+                       '</div>';
+            }
+            function paint() {
+                ['u5-steps', 'u5-steps-lab'].forEach(function (id) {
+                    const b = document.getElementById(id);
+                    if (!b) return;
+                    if (!rec) { b.classList.add('hidden'); b.innerHTML = ''; return; }
+                    b.classList.remove('hidden');
+                    b.innerHTML = html();
+                });
+            }
+            return { set: function (r) { rec = r || {}; paint(); }, clear: function () { rec = null; paint(); },
+                     paint: paint, done: done };
+        })();
+
         window.LABPROGRESS = (function () {
             let st = null;                 // { arduino, info, upTo, score }
             function cards() { return Array.prototype.slice.call(document.querySelectorAll('#curriculum .unit-card')); }
@@ -2557,6 +2620,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                 st = { arduino: r.arduino, info: info, upTo: L.openUpTo(r.arduino, info, openAll),
                        score: L.score(r.arduino, info) };
                 paint();
+                if (window.U5STEPS) window.U5STEPS.paint();      // ★ 老師剛按通關 ⇒ 第五節的第 4 步打勾
             }
             function canOpen(no) { return !st || Number(no) <= st.upTo; }
             function refuse(no) {

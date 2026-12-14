@@ -616,11 +616,16 @@ function asyncPart() {
     tap(m.b, 'pj-make');
     ok(/AI 助教看一下/.test(m.b.textContent), '★ 等的時候按鈕會變');
     setTimeout(function () {
-      ok(!done && /AI 助教的建議/.test(m.b.textContent) && /門檻的理由/.test(m.b.textContent) && /再按一次就出卡/.test(m.b.textContent),
+      ok(!done && /AI 助教的建議/.test(m.b.textContent) && /門檻的理由/.test(m.b.textContent) && /可以改，也可以不改/.test(m.b.textContent),
          '★★ 只列沒做到的那一點、講明不改也可以');
+      /* ★★ 老師 2026-12-14：按鈕原本和第一次一模一樣，學生以為送出了就停在這裡 */
+      ok(m.b.querySelector('#pj-make').textContent === '看完建議，產生成果卡' && /按了卡片才會出來/.test(m.b.textContent),
+         '★★ 有建議 ⇒ 按鈕改寫「看完建議，產生成果卡」，並講明「按了卡片才會出來」');
       ok(saved && saved.aiSig, '★★ 看過就當下存指紋');
       tap(m.b, 'pj-make');
       ok(!!done && !!m.b.querySelector('#pj-card') && calls === 1, '★★ 再按一次 ⇒ 出卡，不再送');
+      tap(m.b, 'pj-back');
+      ok(m.b.querySelector('#pj-make').textContent === '產生成果卡', '   出過卡再回去改 ⇒ 按鈕恢復「產生成果卡」');
       /* 帶著指紋回來 ⇒ 不再送 */
       const m2 = mk({ work: saved });
       m2.a.show('show');
@@ -629,8 +634,25 @@ function asyncPart() {
       put(m2.b, 'pj-learn', '我改了一個字');
       ok(!m2.a.aiSeen() && /會先看一遍/.test(m2.b.querySelector('#pj-ainote').textContent) && m2.b.querySelector('#pj-learn') === box,
          '★★ 改了字 ⇒ 提示當下換回來，輸入框不失焦');
-      delete W.ASKAI;
-      res();
+      /* ★★ 老師 2026-12-14：AI 三點都通過 ⇒ 直接出卡，不必再按一次 */
+      let done3 = null, calls3 = 0;
+      W.ASKAI = { enabled: () => true,
+                  judge: () => { calls3++; return Promise.resolve([{ i: 0, got: J.AI_NEED.map(g => g.name) }]); } };
+      const m3 = mk({ onDone: i => { done3 = i; } });
+      simToDone(m3.b);
+      m3.a.show('show');
+      put(m3.b, 'pj-problem', '晚上回家玄關太暗，開燈要摸半天');
+      put(m3.b, 'pj-why', '人走到門口大約三十公分，設五十才來得及');
+      put(m3.b, 'pj-trouble', '第一版門檻十五太晚亮'); put(m3.b, 'pj-fix', '把門檻改成五十');
+      put(m3.b, 'pj-learn', '門檻要看人站在哪裡');
+      tap(m3.b, 'pj-make');
+      setTimeout(function () {
+        ok(!!done3 && !!m3.b.querySelector('#pj-card') && calls3 === 1,
+           '★★ AI 三點都通過 ⇒ **按一次就出卡**（不必再按第二次）');
+        ok(/三點都做到了/.test(m3.b.textContent), '   卡片上方說一聲 AI 看過了、三點都做到了');
+        delete W.ASKAI;
+        res();
+      }, 20);
     }, 20);
   });
 }
@@ -695,6 +717,43 @@ section('★★ 第五節接上頁面了');
 
   ok(/planRec = info\.plan/.test(page) && /save\.save\(UNIT, 'plan'/.test(page), '★★ 暖身做完把設計單存起來');
   ok(/save\.save\(UNIT, 'work'/.test(page), '★★ 模擬日誌和成果發表的內容都要存');
+  /* ★★ 老師 2026-12-14：第五節最上方的四步進度（設計單、模擬測試、成果卡、舉手發表） */
+  {
+    const a = page.indexOf('window.U5STEPS = (function'), b = page.indexOf('window.LABPROGRESS = (function', a);
+    ok(a > 0 && b > a, '★★ 頁面有第五節的四步進度（U5STEPS）');
+    ok(/id="u5-steps"/.test(page) && /id="u5-steps-lab"/.test(page), '   設計單上方、成果發表上方各掛一條');
+    const D = new JSDOM('<body><div id="u5-steps" class="hidden"></div><div id="u5-steps-lab" class="hidden"></div></body>');
+    const PW = D.window; let st = null;
+    PW.PROJLAB = J; PW.LABSCORE = { passed: (info, u) => !!(info && info.ok && info.ok[u]) };
+    PW.LABPROGRESS = { state: () => st };
+    new Function('window', 'document', page.slice(a, b))(PW, PW.document);
+    const U = PW.U5STEPS, box = PW.document.getElementById('u5-steps');
+    const txt = () => box.textContent;
+    ok(box.classList.contains('hidden'), '   還沒進第五節 ⇒ 不顯示');
+    U.set({});
+    ok(!box.classList.contains('hidden') && /👉 1\. 📋 設計單/.test(txt()) && /下一步：填完下面的📋 專題設計單/.test(txt()),
+       '★★ 什麼都還沒做 ⇒ 第 1 步標 👉，下一步寫出要做什麼');
+    const log1 = [{ v: 1, ok: false }], log2 = [{ v: 1, ok: false }, { v: 2, ok: true }];
+    U.set({ warm: { at: 1 }, work: { work: { log: log1 } } });
+    ok(/✅ 1\./.test(txt()) && /👉 2\. 🧪 模擬測試/.test(txt()) && /至少改 2 版/.test(txt()), '★ 設計單做完 ⇒ 第 2 步：模擬測試至少 2 版');
+    U.set({ warm: { at: 1 }, work: { work: { log: log2 } } });
+    ok(/✅ 2\./.test(txt()) && /👉 3\. 🖼️ 成果卡/.test(txt()) && /卡片出現才算完成/.test(txt()),
+       '★★ 模擬測試 2 版、最新一版通過 ⇒ 第 3 步：按「產生成果卡」，卡片出現才算完成');
+    U.set({ warm: { at: 1 }, work: { work: { log: log2 } }, checks: { at: 2 } });
+    ok(/✅ 3\./.test(txt()) && /👉 4\. 🙋 舉手發表/.test(txt()) && /老師通關後這裡會打勾/.test(txt()),
+       '★★ 成果卡記上了 ⇒ 第 4 步：舉手請老師聽發表');
+    st = { info: { ok: { u5: { at: 3 } } } }; U.paint();
+    ok(/✅ 4\./.test(txt()) && /第五節全部完成/.test(txt()), '★ 老師按了通關 ⇒ 四步都打勾');
+    ok(PW.document.getElementById('u5-steps-lab').textContent === txt(), '   成果發表上方那一條和上面同一份');
+    U.clear();
+    ok(box.classList.contains('hidden'), '★ 換到別的單元 ⇒ 收起來');
+    ok(/if \(window\.U5STEPS\) window\.U5STEPS\.clear\(\);/.test(page) && /UNIT === 'u5' && window\.U5STEPS\) window\.U5STEPS\.set\(rec\)/.test(page) &&
+       /if \(window\.U5STEPS\) window\.U5STEPS\.paint\(\);\s+\/\/ ★ 老師剛按通關/.test(page),
+       '   開單元時清掉、第五節載入後掛上、老師通關（重讀名冊）後重畫');
+    ok(/rec\.checks = rec\.checks \|\| \{ at: Date\.now\(\) \}; if \(window\.U5STEPS\) window\.U5STEPS\.paint\(\);/.test(page) &&
+       /rec\.warm = rec\.warm \|\| \{ at: Date\.now\(\) \}; if \(window\.U5STEPS\) window\.U5STEPS\.paint\(\);/.test(page),
+       '   做完設計單、按出成果卡的當下就打勾（不必重新整理）');
+  }
   /* ⚠️⚠️ 老師 2026-12-14：「第五課完成後教師端沒有顯示完成」。
      ★ 病根：成果卡回報 { work } 沒有 tries ⇒ 'checks' 寫成 { tries: undefined }，Firestore 整筆拒收，
        完成只留在學生那台電腦（sessionStorage）。 */
