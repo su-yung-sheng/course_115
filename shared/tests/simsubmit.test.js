@@ -46,7 +46,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
   section('③ 模擬器交出過程紀錄');
   const b = read('shared/blocks.js');
-  ok(/function run\(\) \{\s*if \(running\) return;\s*stats\.runs\+\+;/.test(b) && /function check\(\) \{\s*stats\.tries\+\+;/.test(b), '★ 記下按了幾次「執行」、幾次「檢查答案」');
+  ok(/function run\(\) \{\s*(?:if \(running\) return;\s*)?stats\.runs\+\+;/.test(b) && /function check\(\) \{\s*stats\.tries\+\+;/.test(b), '★ 記下按了幾次「執行」、幾次「檢查答案」（2026-12-14 起執行中再按綠旗＝重新開始，和 Scratch 一樣，所以也算一次）');
   ok(/\{ tries: stats\.tries, runs: stats\.runs, secs: Math\.round\(\(Date\.now\(\) - stats\.t0\) \/ 1000\) \}/.test(b), '★ onPass 第三個參數是過程紀錄');
 
   section('④ 關卡頁、闖關地圖接上');

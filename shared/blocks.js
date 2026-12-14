@@ -301,6 +301,23 @@
   };
 
   /* ===== 小工具 ===== */
+  /* ===== 下拉選單與六角形（2026-12-14 下學期全面升級）=====
+     ★ Scratch 這幾格是下拉選單，不能亂打字 —— 打成「紅色」「space」，程式就默默失效，畫面上看不出來。
+     ★ 會回答「是／不是」的判斷積木在 Scratch 是**六角形**，放判斷的空格也是六角形：
+       形狀本身就在說「這一格只能放判斷」。原本用橢圓代替，學生分不出「數字」和「判斷」。
+     ⚠️ 只改「怎麼畫、怎麼選」：存起來的值還是同一個字串，判定（judge）完全不受影響。 */
+  var MENUS = {
+    'pen.color':          { 0: ['紅', '藍', '綠', '黃', '紫', '黑'] },
+    'sensing.touchcolor': { 0: ['紅', '藍', '綠', '黃', '紫', '黑'] },
+    'sensing.keydown':    { 0: ['空白', '上', '下', '左', '右'] },
+    'sensing.touching':   { 0: ['蟲', '小鳥', '滑鼠', '邊緣'] },
+    'sound.play':         { 0: ['喵'] },
+    'looks.costume':      { 0: ['造型1', '造型2'] }
+  };
+  var BOOL = { 'sensing.touchcolor': 1, 'sensing.mousedown': 1, 'sensing.touching': 1,
+               'sensing.keydown': 1, 'op.and': 1, 'op.or': 1 };
+  var BOOL_ARGS = { 'control.if': [0], 'control.ifelse': [0], 'op.and': [0, 1], 'op.or': [0, 1] };
+
   function el(tag, cls, txt) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -491,7 +508,72 @@
       '.bk-sprite{position:absolute;font-size:34px;line-height:1;',
       '           transition:left .25s,top .25s,transform .25s}',
       '.bk-bubble{position:absolute;background:#fff;border:1px solid #c8cbd6;border-radius:12px;',
-      '           padding:5px 10px;font-size:12px;color:#1f2937;max-width:150px}'
+      '           padding:5px 10px;font-size:12px;color:#1f2937;max-width:150px;z-index:3}',
+      /* ===== 2026-12-14 下學期全面升級 ===== */
+      /* 正在跑的那一塊：整塊變亮黃（積木是 clip-path 切的，外框和陰影都會被切掉，只能換底色） */
+      '.bk.bk-run{--c:#ffd500 !important;color:#3a2e00}',
+      '.bk.bk-run .bk-in,.bk.bk-run .bk-sel{box-shadow:0 0 0 2px #b38f00}',
+      /* 外面包著它的迴圈／如果／定義：上下臂描黃邊 */
+      '.bk.bk-act>.bk-row,.bk.bk-act>.bk-else,.bk.bk-act>.bk-foot{box-shadow:inset 0 0 0 3px #ffd500}',
+      '.bk.hat.bk-glowhat{--c:#ffd500 !important;color:#3a2e00}',
+      /* 六角形判斷 */
+      '.bk-rep.bk-bool{border-radius:0;padding:2px 13px;box-shadow:none;',
+      '  clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%)}',
+      '.bk-hb{display:inline-block;width:38px;height:18px;margin:0 3px;background:rgba(0,0,0,.2);',
+      '  clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%)}',
+      'body.bk-dragging.bk-rep-drag .bk-script .bk-hole.bk-hole-b{box-shadow:none}',
+      'body.bk-dragging.bk-rep-drag .bk-script .bk-hole.bk-hole-b.on .bk-hb{background:#ffd400}',
+      /* 下拉選單 */
+      '.bk-sel{border:0;border-radius:12px;padding:2px 4px;margin:0 3px;font:inherit;font-size:12px;',
+      '  font-weight:500;color:#1f2937;background:#fff;outline:0;cursor:pointer}',
+      '.bk-rep .bk-sel{font-size:11px;padding:1px 3px}',
+      /* 舞台：監看、詢問、分身、放大 */
+      '.bk-gs{transition:none}',
+      '.bk-spot{position:absolute;width:7px;height:7px;border-radius:50%;background:#e5484d;',
+      '  box-shadow:0 0 0 1px #fff;pointer-events:none;z-index:2}',
+      '.bk-mons{position:absolute;left:4px;top:4px;display:flex;flex-direction:column;gap:3px;z-index:4;',
+      '  pointer-events:none;max-width:70%}',
+      '.bk-mon{display:inline-flex;align-items:center;gap:4px;background:#e6f0ff;border:1px solid #c7d2e3;',
+      '  border-radius:5px;padding:1px 4px;font-size:10.5px;color:#374151;width:max-content;max-width:100%}',
+      '.bk-mon-k{font-weight:700}',
+      '.bk-mon-v{background:#ff8c1a;color:#fff;border-radius:4px;padding:0 5px;font-weight:700;min-width:14px;text-align:center}',
+      '.bk-ask{position:absolute;left:5px;right:5px;bottom:5px;gap:4px;background:#fff;border:2px solid #4c97ff;',
+      '  border-radius:9px;padding:3px;z-index:5}',
+      '.bk-ask-in{flex:1;min-width:0;border:0;outline:0;font:inherit;font-size:13px;padding:3px 6px}',
+      '.bk-ask-ok{border:0;border-radius:6px;background:#4c97ff;color:#fff;font-weight:700;font-size:12px;padding:3px 9px;cursor:pointer}',
+      '.bk-fullbtn{margin-left:auto;font-size:14px}',
+      '.bk-full{position:fixed;z-index:9001;left:50%;top:50%;transform:translate(-50%,-50%);',
+      '  width:min(94vw,calc(86vh * 4 / 3));background:#fff;border-radius:10px}',
+      '.bk-fullback{position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.6)}',
+      /* 清單監看 */
+      '.bk-lists{margin-top:8px;display:flex;flex-direction:column;gap:7px}',
+      '.bk-list{background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:6px 7px}',
+      '.bk-list-h{font-size:12px;font-weight:800;color:#9a3412;margin-bottom:4px}',
+      '.bk-list-row{display:flex;flex-wrap:wrap;gap:3px}',
+      '.bk-list-empty{font-size:11px;color:#9ca3af}',
+      '.bk-cell{position:relative;min-width:26px;text-align:center;background:#fff;border:1px solid #fdba74;',
+      '  border-radius:6px;padding:1px 3px 2px;transition:opacity .2s}',
+      '.bk-cell.out{opacity:.28}',
+      '.bk-cell.on{border-color:#1f2937;box-shadow:0 0 0 1px #1f2937}',
+      '.bk-cell-i{font-size:9px;color:#9ca3af;line-height:1.2}',
+      '.bk-cell-v{font-size:13px;font-weight:800;color:#1f2937;line-height:1.2}',
+      '.bk-cell-p{font-size:8.5px;color:#fff;border-radius:3px;padding:0 2px;margin-top:1px;line-height:1.35;white-space:nowrap}',
+      '.bk-list-note{font-size:11px;color:#64748b;line-height:1.6}',
+      '.bk-dice{align-self:flex-start;border:1px solid #fdba74;background:#fff;border-radius:8px;',
+      '  font-size:12px;font-weight:700;color:#9a3412;padding:3px 9px;cursor:pointer}',
+      '.bk-harness{margin-top:6px;font-size:12px;font-weight:700;color:#1d4ed8;background:#eff6ff;',
+      '  border:1px solid #bfdbfe;border-radius:8px;padding:5px 8px;line-height:1.6}',
+      /* 執行列：速度、一步一步、第幾圈 */
+      '.bk-speed{border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;',
+      '  font-weight:700;color:#334155;background:#fff;cursor:pointer}',
+      '.bk-looptag{display:inline-flex;align-items:center;font-size:12px;font-weight:800;color:#92400e;',
+      '  background:#fef3c7;border-radius:8px;padding:0 8px;min-height:30px}',
+      '.bk-looptag:empty{display:none}',
+      '.bk-menu{position:fixed;z-index:9999;background:#fff;border:1px solid #cbd5e1;border-radius:9px;',
+      '  box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px;display:flex;flex-direction:column}',
+      '.bk-menu button{border:0;background:none;text-align:left;font:inherit;font-size:13px;padding:6px 12px;',
+      '  border-radius:6px;cursor:pointer;white-space:nowrap}',
+      '.bk-menu button:hover{background:#f1f5f9}'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -854,6 +936,23 @@
     var clearBtn = el('button', '', '🗑 全部清除');
     clearBtn.style.cssText = btnCss('#64748b');
     bar.appendChild(runBtn); bar.appendChild(checkBtn); bar.appendChild(clearBtn);
+    /* ★ 2026-12-14：復原、速度、一步一步 */
+    var undoBtn = el('button', '', '↶ 復原');
+    undoBtn.style.cssText = btnCss('#94a3b8');
+    undoBtn.title = '復原上一步（Ctrl+Z）';
+    bar.appendChild(undoBtn);
+    var speedSel = el('select', 'bk-speed');
+    [['normal', '▶ 正常速度'], ['slow', '🐢 慢慢看'], ['step', '👣 一步一步'], ['fast', '⚡ 直接看結果']].forEach(function (o) {
+      var op = el('option', '', o[1]); op.value = o[0]; speedSel.appendChild(op);
+    });
+    speedSel.title = '執行速度';
+    if (opts.stepMs == null) bar.appendChild(speedSel);
+    var nextBtn = el('button', '', '下一步 ▶');
+    nextBtn.style.cssText = btnCss('#d97706');
+    nextBtn.style.display = 'none';
+    bar.appendChild(nextBtn);
+    var loopTag = el('span', 'bk-looptag');
+    bar.appendChild(loopTag);
     midBox.appendChild(bar);
 
     var msg = el('div');
@@ -873,7 +972,9 @@
     stopBtn.title = '停止';
     stopBtn.setAttribute('aria-label', '停止');
     sbar.appendChild(flagBtn); sbar.appendChild(stopBtn);
-    rightBox.appendChild(sbar);
+    var stageWrap = el('div');
+    stageWrap.appendChild(sbar);
+    rightBox.appendChild(stageWrap);
     var stage = el('div', 'bk-stage');
     stage.style.cssText += ';width:100%;aspect-ratio:4/3';
     /* 畫筆軌跡畫在 canvas 上。1～3 關要畫正方形、正多邊形，
@@ -885,7 +986,7 @@
     var bubble = el('div', 'bk-bubble');
     bubble.style.display = 'none';
     stage.appendChild(sprite); stage.appendChild(bubble);
-    rightBox.appendChild(stage);
+    stageWrap.appendChild(stage);
     /* ── 這一關要做出什麼 ─────────────────────────────
        ⚠️ 2026-08-11：這裡本來用 el()（textContent），
           而 opts.hint 傳進來的是 lv.task —— 裡面有 <b>副程式</b>。
@@ -1003,7 +1104,8 @@
         if (!isTemplate) fill(slot, node.children);
       }
 
-      b.addEventListener('pointerdown', function (e) { startDrag(e, node, b, isTemplate); });
+      b.addEventListener('pointerdown', function (e) { press(e, node, b, isTemplate); });
+      if (!isTemplate) b.addEventListener('contextmenu', function (e) { e.preventDefault(); e.stopPropagation(); ctxMenu(e, node); });
       return b;
     }
 
@@ -1015,6 +1117,11 @@
       var v = node.args[idx];
       if (v && typeof v === 'object') {           // 裡面已經有一顆橢圓積木
         hole.appendChild(renderReporter(v, false, node, idx));
+      } else if (menuOf(node.id, idx)) {
+        hole.appendChild(renderSelect(node, idx, menuOf(node.id, idx), isTemplate));
+      } else if ((BOOL_ARGS[node.id] || []).indexOf(idx) >= 0) {
+        hole.classList.add('bk-hole-b');                  // 空的判斷格：六角形、不能打字
+        hole.appendChild(el('span', 'bk-hb'));
       } else {
         var i = el('input', 'bk-in' + (kind === '%s' ? ' s' : ''));
         i.value = v == null ? '' : v;
@@ -1026,6 +1133,7 @@
         fitIn(i, inRep);
         i.addEventListener('input', function () {
           fitIn(i, inRep);
+          if (!isTemplate && !i._rem) { remember(); i._rem = true; }   // 一次打字只記一筆復原
           var before = node.args[idx];
           node.args[idx] = i.value;
           /* 改的是「定義」上的參數名 → 定義裡面已經放好的橢圓要跟著改。
@@ -1036,17 +1144,43 @@
             renameParam(node, String(before).trim(), i.value.trim());
             drawPalette();
           }
+          if (!isTemplate) changed();
         });
+        i.addEventListener('blur', function () { i._rem = false; });
         i.addEventListener('pointerdown', function (e) { e.stopPropagation(); }); // 打字不要觸發拖曳
         hole.appendChild(i);
       }
       return hole;
     }
 
+    /** 這一格有沒有下拉選單（這一關的設定優先，例如第 4 關的造型名稱） */
+    function menuOf(id, idx) {
+      var m = (opts.menus || {})[id] || MENUS[id];
+      return m ? m[idx] : null;
+    }
+    function renderSelect(node, idx, list, isTemplate) {
+      var sel = el('select', 'bk-sel');
+      var v = node.args[idx] == null ? '' : String(node.args[idx]);
+      /* 積木的預設值（例如「造型1」）不在這一關的選單裡 ⇒ 換成選單的第一項 */
+      var dflt = (DEFS[node.id].args || [])[idx];
+      if (list.indexOf(v) < 0 && v === String(dflt) && list.length) { v = list[0]; node.args[idx] = v; }
+      var all = list.slice();
+      if (v && all.indexOf(v) < 0) all.unshift(v);
+      all.forEach(function (o) { var op = el('option', '', o); op.value = o; sel.appendChild(op); });
+      sel.value = v;
+      sel.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+      sel.addEventListener('change', function () {
+        if (!isTemplate) remember();
+        node.args[idx] = sel.value;
+        if (!isTemplate) changed();
+      });
+      return sel;
+    }
+
     /** 橢圓形的回報值積木。owner/oidx 是「它現在被塞在誰的第幾格」 */
     function renderReporter(node, isTemplate, owner, oidx) {
       var d = DEFS[node.id], c = CATS[d.cat];
-      var r = el('span', 'bk-rep');
+      var r = el('span', 'bk-rep' + (BOOL[node.id] ? ' bk-bool' : ''));
       r.style.setProperty('--c', c.color);
       r.draggable = false;
       r.addEventListener('dragstart', function (ev) { ev.preventDefault(); });
@@ -1059,7 +1193,7 @@
       });
       r.addEventListener('pointerdown', function (e) {
         e.stopPropagation();                       // 不要連帶把外層的整塊積木拖走
-        startDrag(e, node, r, isTemplate, owner, oidx);
+        press(e, node, r, isTemplate, owner, oidx);
       });
       return r;
     }
@@ -1127,12 +1261,17 @@
     /* ── 拖曳（pointer events：滑鼠、觸控、觸控筆都能用）── */
     var drag = null;
     var rejected = '';        // 這次拖曳被區域規則擋下的原因（放開時顯示）
-    function startDrag(e, node, srcEl, isTemplate, owner, oidx) {
-      if (e.button != null && e.button !== 0) return;
+    function startDrag(e, node, srcEl, isTemplate, owner, oidx, fromMove) {
+      if (!fromMove && e.button != null && e.button !== 0) return;
       e.preventDefault(); e.stopPropagation();
+      remember();
 
       // 從調色盤拖 = 複製一塊新的；從程式區拖 = 搬移（先摘下來）
       var moving = isTemplate ? makeNode(node.id) : node;
+      /* ★ 2026-12-14：從程式區拖一塊，**接在它下面的積木一起走**（Scratch 就是這樣）。
+         原本只拖走那一塊，下面的留在原地 —— 學生回 Scratch 會很不順手，
+         而且想把一整段搬到別處時得一塊一塊搬。 */
+      var moved = [moving];
       if (!isTemplate) {
         if (owner) {
           // 從別的積木的空格裡拉出來 → 那一格恢復成可以打字的欄位
@@ -1141,25 +1280,38 @@
         } else {
           /* ⚠️ 不知道它原本在哪一個角色的哪一區 —— 全部找一遍。
              找不到就當它已經被摘掉了（不要當成錯誤）。 */
-          SP.some(function (sp) {
-            return detach(sp.program, node) || detach(sp.defs, node);
-          });
+          var holder = DEFS[node.id].shape === 'reporter' ? null : listHolding(node);
+          if (holder) {
+            var at = holder.indexOf(node);
+            moved = holder.splice(at, tailOf(holder, at));
+          } else {
+            SP.some(function (sp) {
+              return detach(sp.program, node) || detach(sp.defs, node);
+            });
+          }
         }
       }
       var isRep = DEFS[moving.id].shape === 'reporter';
 
-      var ghost = renderBlock(moving, false);
-      ghost.classList.add('bk-ghost');
+      var ghost;
+      if (moved.length > 1) {
+        ghost = el('div', 'bk-ghost bk-stack');
+        moved.forEach(function (m) { ghost.appendChild(renderBlock(m, false)); });
+      } else {
+        ghost = renderBlock(moving, false);
+        ghost.classList.add('bk-ghost');
+      }
       ghost.style.width = srcEl.offsetWidth + 'px';
       document.body.appendChild(ghost);
 
-      drag = { node: moving, ghost: ghost, zone: null, rep: isRep };
+      drag = { node: moving, nodes: moved, ghost: ghost, zone: null, rep: isRep };
       rejected = '';
       document.body.classList.add('bk-dragging');   // 讓所有縫隙顯形
       if (isRep) document.body.classList.add('bk-rep-drag');   // 改成讓「空格」顯形
       document.addEventListener('dragstart', stopNativeDrag);
       moveGhost(e);
       if (!isTemplate) redraw();
+      if (fromMove) onMove(e);            // 從「按下後移動」才開始拖：馬上找一次放置點（不必等下一次移動）
 
       document.addEventListener('pointermove', onMove);
       document.addEventListener('pointerup', onUp);
@@ -1266,7 +1418,7 @@
       if (z) {
         z.classList.remove('on');
         if (drag.rep) z._node.args[z._idx] = drag.node;    // 塞進空格
-        else z._list.splice(z._idx, 0, drag.node);         // 接進積木串
+        else Array.prototype.splice.apply(z._list, [z._idx, 0].concat(drag.nodes));   // 接進積木串（整串）
       }
       // 沒放在任何放置點 = 丟掉（等於刪除積木）
       var why = z ? '' : rejected;
@@ -1274,6 +1426,7 @@
       drag = null;
       redraw();
       say(why);
+      changed();
     }
     /** 從樹裡把某個節點摘掉（可能在巢狀裡） */
     function detach(list, node) {
@@ -1290,7 +1443,13 @@
     var PEN_COLORS = { '紅':'#e5484d', '藍':'#0090ff', '綠':'#30a46c',
                        '黃':'#ffb224', '紫':'#8e4ec6', '黑':'#333' };
     function resetStage() {
+      sprite = mainA ? mainA.el : sprite; bubble = mainA ? mainA.bubble : bubble;
+      actors.forEach(function (a) { [a.el, a.bubble].concat(a.dots).forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); }); });
+      actors = [];
+      segs = [];
+      sprite.style.display = GAME ? 'none' : '';
       st = { x: 0, y: 0, dir: 90, size: 1, down: false, color: '#e5484d' };
+      if (mainA) mainA.st = st;
       // canvas 的像素尺寸要跟著實際版面走，不然畫出來會糊掉或偏移
       var w = stage.clientWidth || 240, h = stage.clientHeight || 180;
       pen.width = w; pen.height = h;
@@ -1312,7 +1471,9 @@
       return [pen.width / 2 + x * sx(), pen.height / 2 - y * sy()];
     }
     function drawTo(x0, y0, x1, y1) {
-      if (!ctx || !st.down) return;
+      if (!st.down) return;
+      segs.push([x0, y0, x1, y1, st.color]);
+      if (!ctx) return;
       var a = toCanvas(x0, y0), b = toCanvas(x1, y1);
       ctx.strokeStyle = st.color;
       ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
@@ -1320,9 +1481,17 @@
     function paint() {
       var w = stage.clientWidth, h = stage.clientHeight;
       var px = w / STAGE_W, py = h / STAGE_H;          // 小貓也要用同一套換算，否則會和筆跡對不上
-      sprite.style.left = (w / 2 + st.x * px - 18) + 'px';
-      sprite.style.top = (h / 2 - st.y * py - 18) + 'px';
-      sprite.style.transform = 'rotate(' + (st.dir - 90) + 'deg) scale(' + st.size + ')';   // 90 度＝朝右
+      /* ★ 2026-12-14：角色大小跟著舞台（放大舞台時角色也跟著變大，碰撞範圍才對得上）；
+         遊戲關卡的角色小一點，不然幾隻蟲就塞滿舞台 */
+      var fs = Math.max(GAME ? 12 : 16, Math.round((GAME ? 15 : 34) * w / 240));
+      sprite.style.fontSize = fs + 'px';
+      var half = fs * 0.53;
+      var cos = costumeOf(st);
+      if (cos.emoji && sprite.textContent !== cos.emoji && st.costume) sprite.textContent = cos.emoji;
+      sprite.style.display = st.visible === false ? 'none' : '';
+      sprite.style.left = (w / 2 + st.x * px - half) + 'px';
+      sprite.style.top = (h / 2 - st.y * py - half) + 'px';
+      sprite.style.transform = 'rotate(' + (st.dir - 90 + cos.tilt) + 'deg) scale(' + st.size + ')';   // 90 度＝朝右
       if (bubble.style.display !== 'none') {
         bubble.style.left = Math.min(w - 160, w / 2 + st.x * px + 10) + 'px';
         bubble.style.top = Math.max(4, h / 2 - st.y * py - 52) + 'px';
@@ -1333,33 +1502,901 @@
       if (ms) setTimeout(function () { bubble.style.display = 'none'; }, ms);
     }
 
-    var running = false;
-    function run() {
-      if (running) return;
-      stats.runs++;
-      running = true; runBtn.disabled = true;
-      resetStage();
-      var steps = [];
-      var all = whole();
-      flatten(all, steps, collectDefs(all), {}, 0, {});
+    /* ===================================================================
+       執行引擎（2026-12-14 下學期全面升級）
+       -------------------------------------------------------------------
+       ★ 為什麼重寫：原本是「先把整支程式展開成一串動作，再照順序演」。
+         那只適用畫圖題 —— 第 6～9 關的「重複直到…」要看清單**當下**的樣子才知道停不停，
+         「詢問並等待」要等學生打字，第 4 關要兩個角色同時跑、跟著滑鼠動。
+         ⇒ 改成一塊一塊**邊跑邊判斷**（generator：每跑一塊就停一下，交給排程器決定等多久）。
+       ★ 跑到哪一塊，那一塊就亮黃色；外面包著它的迴圈／如果／呼叫亮邊框 ——
+         學生看得到「現在第幾圈、在哪一個副程式裡」。
+       ⚠️ 判定（check／judge）完全沒動：這裡只管「按下去會發生什麼」。
+       ⚠️ 畫圖題的結果要和原本一模一樣（blocks.test.js 量線段）：
+          重複最多 50 次、動作最多 400 步、副程式最多 8 層，都照舊。
+       =================================================================== */
+    var LCFG = opts.stage || {};                  // 這一關舞台的設定（清單、造型、遊戲、外圈代跑）
+    var GAME = !!LCFG.game;
+    var L0 = '原始資料', L1 = '已排序資料';
+    /* MAX_ACT：一次最多跑幾塊（太長就停，畫圖題照舊快轉）；
+       MAX_UNTIL：同一個「重複直到」最多轉幾圈 —— 轉到這裡還沒停，就是停止條件永遠不會成立（無窮迴圈）；
+       MAX_REPEAT：「重複 N 次」最多 50 次（和原本一樣） */
+    var MAX_ACT = 3000, MAX_ITER = 5000, MAX_UNTIL = 200, MAX_REPEAT = 50;
+    var world = newWorld();
+    var dataSet = null;                           // 這一組清單資料：每次執行都從這一組開始，🎲 才換
+    var running = false, stopped = false, timer = null, frameTimer = null, waitingNext = null;
+    var threads = [], actors = [], hl = [];
+    var speedMode = opts.stepMs != null ? 'fixed' : 'normal';
+    var DONE = { done: true }, TICK = { tick: true };
+    var segs = [];                                // 畫過的線（舞台放大時重畫）
 
-      /* 每一步之間停多久。
-         ★ 為什麼不是固定值：原本每步固定 280ms，三塊積木的程式剛剛好，
-           但第 3 關要畫九個五邊形＝一百多個動作，會變成整整 35 秒 ——
-           一節課裡學生每改一次就等半分鐘，沒有人會想按第二次執行。
-         改成「整段大約跑 3 秒」，程式短就慢慢演給你看，程式長就快轉。
-         上下限是為了兩頭都不失控：太快看不出在畫什麼，太慢等到不耐煩。
-         opts.stepMs 可以指定（測試用 0，就不必真的等）。 */
-      var stepMs = opts.stepMs != null ? Number(opts.stepMs)
-                 : Math.max(14, Math.min(280, 3000 / Math.max(1, steps.length)));
-      var i = 0;
-      stopped = false;
-      (function tick() {
-        if (stopped || i >= steps.length) { running = false; runBtn.disabled = false; return; }
-        var wait = exec(steps[i++], stepMs);
-        setTimeout(tick, wait);
-      })();
+    function newWorld() {
+      return { vars: {}, order: [], lists: {}, answer: null, mouse: { x: 0, y: 0, down: false },
+               keys: {}, gone: 0 };
     }
+    function listOf(name) { return world.lists[name] || (world.lists[name] = []); }
+    function item(name, i) {
+      var Lx = listOf(name); i = Math.round(Number(i));
+      return (i >= 1 && i <= Lx.length) ? Lx[i - 1] : '';
+    }
+    function V(name) { var v = world.vars[name]; return v == null ? 0 : v; }
+    function setV(name, v) {
+      name = String(name).trim();
+      if (!Object.prototype.hasOwnProperty.call(world.vars, name)) world.order.push(name);
+      world.vars[name] = v;
+    }
+    function insertAt(name, i, v) {
+      var Lx = listOf(name); i = Math.round(Number(i));
+      if (i >= 1 && i <= Lx.length + 1) Lx.splice(i - 1, 0, v);   // 和 Scratch 一樣：超過「長度＋1」什麼都不做
+    }
+    /* Scratch 的比較（Cast.compare）：兩邊都是數字才比大小，空白或文字就照字串比。
+       ⚠️ 「詢問的答案」是學生打的字（字串），清單裡是數字 —— 不照這個規則的話「9」會大於「37」。 */
+    function cmp(a, b) {
+      var blank = function (x) { return x === '' || x == null || (typeof x === 'string' && x.trim() === ''); };
+      var n1 = Number(a), n2 = Number(b);
+      if (blank(a) || blank(b) || isNaN(n1) || isNaN(n2)) {
+        var s1 = String(a == null ? '' : a).toLowerCase(), s2 = String(b == null ? '' : b).toLowerCase();
+        return s1 < s2 ? -1 : (s1 > s2 ? 1 : 0);
+      }
+      return n1 < n2 ? -1 : (n1 > n2 ? 1 : 0);
+    }
+
+    /* ── 判斷（六角形積木）── */
+    function evalBool(v, T) {
+      if (!v || typeof v !== 'object') return false;     // 空的判斷格 ＝ 不成立（Scratch 也是）
+      var a = v.args || [];
+      switch (v.id) {
+        case 'op.and': return evalBool(a[0], T) && evalBool(a[1], T);
+        case 'op.or':  return evalBool(a[0], T) || evalBool(a[1], T);
+        case 'sensing.mousedown': return !!world.mouse.down;
+        case 'sensing.keydown':   return !!world.keys[String(a[0]).trim()];
+        case 'sensing.touching':  return touching(T.actor, String(a[0]).trim());
+        case 'sensing.touchcolor':return touchColor(T.actor, String(a[0]).trim());
+      }
+      return !!(parseFloat(evalArg(v, world.vars, T.params)) || 0);
+    }
+    /* 第 6～9 關的★自訂判斷積木：每一塊的意思就寫在它自己的字上 */
+    function cond(n, T) {
+      var a = n.args || [];
+      switch (n.id) {
+        case 'control.if': case 'control.ifelse': return evalBool(a[0], T);
+        case 'control.ifless':    return cmp(item(L0, num1(a[0], T)), item(L0, num1(a[1], T))) < 0;
+        case 'control.ifsmaller': return cmp(item(L0, V('資料位置')), item(L0, V('最小值位置'))) < 0;
+        case 'control.ifmid':     return cmp(world.answer, item(L1, V('位置'))) > 0;
+        case 'control.iffoundmid':return cmp(world.answer, item(L1, V('位置'))) === 0;
+        case 'control.ifover':    return V('位置') > listOf(L0).length;
+        case 'control.iffound':   return cmp(item(L0, V('位置')), V('目標資料')) === 0;
+      }
+      return false;
+    }
+    function untilCond(n) {
+      switch (n.id) {
+        case 'control.untilhalf':  return V('開始位置') > V('結束位置') || cmp(world.answer, item(L1, V('位置'))) === 0;
+        case 'control.untilfound': return V('位置') > listOf(L0).length || cmp(world.answer, item(L0, V('位置'))) === 0;
+        case 'control.untilempty': return listOf(L0).length === 0;
+        case 'control.untilspot':  return cmp(item(L1, V('插入位置')), item(L0, 1)) > 0 || V('插入位置') > listOf(L1).length;
+        /* 誘餌「重複直到 找到目標」只有一個條件：目標不在清單裡就永遠停不下來 —— 讓學生親眼看到 */
+        case 'control.until':      return world.answer != null && cmp(world.answer, item(L0, V('位置'))) === 0;
+      }
+      return true;
+    }
+    function num1(v, T) { return parseFloat(evalArg(v, world.vars, T.params)) || 0; }
+
+    /* ── 一條執行緒的狀態 ──
+       sh：同一次執行共用（計數、停下來的原因、是不是遊戲）
+       params／depth／ctx：每一層副程式自己的（ctx ＝ 外面包著它的積木，畫邊框用） */
+    function newT(actor, defs, sh) {
+      return { sh: sh || { act: 0, iter: 0, halt: '', game: GAME, loops: {} }, actor: actor, defs: defs || {},
+               params: {}, depth: 0, ctx: [] };
+    }
+    function inside(T, n, params) {
+      return { sh: T.sh, actor: T.actor, defs: T.defs, params: params || T.params,
+               depth: T.depth + (params ? 1 : 0), ctx: T.ctx.concat([n]) };
+    }
+    function step(n, T, extra) {
+      var o = { node: n, actor: T.actor, ctx: T.ctx, loops: T.sh.loops };
+      if (extra) for (var k in extra) o[k] = extra[k];
+      return o;
+    }
+    function loopGuard(T) {
+      if (++T.sh.iter > MAX_ITER) { T.sh.halt = 'loop'; return true; }
+      return false;
+    }
+
+    function* runList(list, T) {
+      for (var i = 0; i < (list || []).length; i++) {
+        if (T.sh.halt || stopped) return DONE;
+        var r = yield* runNode(list[i], T);
+        if (r === DONE) return DONE;
+      }
+    }
+    function* runC(n, list, T) {                    // 跑 C 型積木裡面那一格
+      return yield* runList(list, inside(T, n));
+    }
+
+    function* runNode(n, T) {
+      if (!n || !DEFS[n.id] || isDefine(n.id)) return;     // 定義本身不執行
+      var id = n.id, vals = evalArgs(n, world.vars, T.params), r, k;
+      if (!T.sh.game && ++T.sh.act > MAX_ACT) { T.sh.halt = 'limit'; return DONE; }
+
+      if (isCall(id)) {
+        var d = T.defs[String(n.args[0]).trim()];
+        yield step(n, T, { mark: true });                  // 先亮「呼叫」這一塊
+        if (!d || T.depth >= 8) return;
+        var np = {}, cnt = Math.min(CALL_IDS[id], DEFINE_IDS[d.id]);
+        for (var q = 0; q < cnt; q++) np[String(d.args[q + 1]).trim()] = parseFloat(vals[q + 1]) || 0;
+        return yield* runList(d.children, inside(T, d, np));
+      }
+      switch (id) {
+        /* ── 迴圈 ── */
+        case 'control.repeat': {
+          var t = Math.max(0, Math.min(MAX_REPEAT, Math.round(parseFloat(vals[0])) || 0));
+          for (k = 0; k < t; k++) {
+            if (loopGuard(T)) return DONE;
+            T.sh.loops[n.uid] = (k + 1) + '／' + t;
+            yield step(n, T, { mark: true });
+            r = yield* runC(n, n.children, T); if (r === DONE) return DONE;
+            if (T.sh.game) yield TICK;
+          }
+          return;
+        }
+        case 'control.repeatlen': {
+          var len = listOf(L0).length;                     // Scratch 在進迴圈時算一次
+          for (k = 0; k < len; k++) {
+            if (loopGuard(T)) return DONE;
+            T.sh.loops[n.uid] = (k + 1) + '／' + len;
+            yield step(n, T, { mark: true });
+            r = yield* runC(n, n.children, T); if (r === DONE) return DONE;
+            if (T.sh.game) yield TICK;
+          }
+          return;
+        }
+        case 'control.forever':
+          for (var fv = 0; ; fv++) {
+            if (!T.sh.game && (loopGuard(T) || fv > MAX_UNTIL)) { T.sh.halt = 'loop'; return DONE; }
+            yield step(n, T, { mark: true });
+            r = yield* runC(n, n.children, T); if (r === DONE) return DONE;
+            yield TICK;
+          }
+        case 'control.untilhalf': case 'control.untilfound': case 'control.untilempty':
+        case 'control.untilspot': case 'control.until':
+          for (var it = 1; ; it++) {
+            T.sh.loops[n.uid] = String(it);
+            yield step(n, T, { mark: true });               // 每一圈開頭先「看一下停止條件」
+            if (untilCond(n)) return;
+            if (loopGuard(T)) return DONE;
+            if (!T.sh.game && it > MAX_UNTIL) { T.sh.halt = 'loop'; return DONE; }
+            r = yield* runC(n, n.children, T); if (r === DONE) return DONE;
+            if (T.sh.game) yield TICK;
+          }
+        /* ── 判斷 ── */
+        case 'control.if': case 'control.ifless': case 'control.ifsmaller': {
+          var ok1 = cond(n, T);
+          yield step(n, T, { mark: true, yes: ok1 });
+          if (ok1) return yield* runC(n, n.children, T);
+          return;
+        }
+        case 'control.ifelse': case 'control.ifmid': case 'control.iffoundmid':
+        case 'control.ifover': case 'control.iffound': {
+          var ok2 = cond(n, T);
+          yield step(n, T, { mark: true, yes: ok2 });
+          return yield* runC(n, ok2 ? n.children : n.children2, T);
+        }
+        /* ── 變數（沒有畫面效果，但要亮給學生看） ── */
+        case 'data.setvar':    setV(n.args[0], parseFloat(vals[1]) || 0); break;
+        case 'data.changevar': setV(n.args[0], (parseFloat(V(String(n.args[0]).trim())) || 0) + (parseFloat(vals[1]) || 0)); break;
+        case 'list.setidx':    setV(n.args[0], parseFloat(vals[1]) || 0); break;
+        case 'list.changeidx': setV(n.args[0], (parseFloat(V(String(n.args[0]).trim())) || 0) + (parseFloat(vals[1]) || 0)); break;
+        case 'list.setlen':    setV(n.args[0], listOf(L1).length); break;
+        case 'list.setmid':    setV('位置', Math.floor((V('開始位置') + V('結束位置')) / 2)); break;
+        case 'list.tolo':      setV('開始位置', V('位置') + 1); break;
+        case 'list.tohi':      setV('結束位置', V('位置') - 1); break;
+        case 'list.settarget': setV('目標資料', world.answer == null ? '' : world.answer); break;
+        case 'list.setmin':    setV('最小值位置', V('資料位置')); break;
+        /* ── 清單 ── */
+        case 'list.swap': {
+          var A = listOf(L0), i1 = Math.round(parseFloat(vals[0])), i2 = Math.round(parseFloat(vals[1]));
+          if (i1 >= 1 && i2 >= 1 && i1 <= A.length && i2 <= A.length) { var tmp = A[i1 - 1]; A[i1 - 1] = A[i2 - 1]; A[i2 - 1] = tmp; }
+          break;
+        }
+        case 'list.takenext':  setV('新牌', item(L0, 1)); listOf(L0).shift(); break;
+        case 'list.insertfirst': insertAt(L1, V('插入位置'), item(L0, 1)); break;
+        case 'list.insertcard':  insertAt(L1, V('插入位置'), V('新牌')); break;
+        case 'list.delfirst':  listOf(L0).shift(); break;
+        /* ── 說話（內容要看清單當下的樣子）── */
+        case 'list.say':            yield step(n, T, { say: String(item(L0, vals[0])) }); return;
+        case 'looks.saycompare':    yield step(n, T, { say: '目前比對的數字是' + item(L0, V('位置')), secs: 0.5 }); return;
+        case 'looks.saycomparemid': yield step(n, T, { say: '目前比對的數字是' + item(L1, V('位置')), secs: 0.5 }); return;
+        case 'looks.saynone':       yield step(n, T, { say: '沒有符合的數字' }); return;
+        case 'looks.sayfound': case 'looks.sayfoundmid':
+                                    yield step(n, T, { say: '找到了，位於第' + V('位置') + '個數字' }); return;
+        case 'looks.saytake':       yield step(n, T, { say: '目前取出的數字是' + item(L0, 1), secs: 2 }); return;
+        case 'sensing.ask':
+          yield step(n, T, { ask: String(vals[0] == null ? '' : vals[0]) });   // 排程器停下來等學生打字
+          return;
+        /* ── 分身（只有遊戲關卡真的會複製）── */
+        case 'control.clone':
+          if (T.sh.game) cloneActor(T.actor);
+          break;
+        case 'control.delclone':
+          if (T.sh.game && T.actor && T.actor.clone) { killActor(T.actor); return DONE; }
+          break;
+      }
+      yield step(n, T, { vals: vals });                     // 一般積木：交給 exec() 演
+    }
+
+    /* 第 6 關（選擇排序）只拼「找出最小值位置」這個副程式 ——
+       外面那圈（挑出來 → 搬到已排序資料 → 從原始資料刪掉）由系統代跑，學生才看得到副程式真的在幫忙排序。 */
+    function* harnessSel(T) {
+      var d = null;
+      whole().some(function (n) { if (isDefine(n.id)) { d = n; return true; } return false; });
+      if (!d) { yield { harness: '先在函式區拼好「定義 找出最小值位置」，外圈才有東西可以呼叫。', actor: T.actor, ctx: [] }; return; }
+      var name = String(d.args[0]).trim(), round = 0;
+      while (listOf(L0).length && round < 30) {
+        round++;
+        yield { harness: '第 ' + round + ' 輪：呼叫「' + name + '」', actor: T.actor, ctx: [] };
+        var r = yield* runNode({ uid: '_harness', id: 'my.call', args: [name] }, T);
+        if (r === DONE || T.sh.halt) return;
+        var p = V('最小值位置'), v = item(L0, p);
+        if (v === '') {
+          yield { harness: '⚠️ 最小值位置 是 ' + p + '，不在原始資料裡 —— 副程式哪裡記錯了？', actor: T.actor, ctx: [] };
+          return;
+        }
+        listOf(L1).push(v); listOf(L0).splice(Math.round(p) - 1, 1);
+        yield { harness: '第 ' + round + ' 輪：把第 ' + p + ' 項（' + v + '）搬到已排序資料', actor: T.actor, ctx: [], moved: true };
+      }
+      var Ls = listOf(L1), up = Ls.every(function (v, i) { return !i || cmp(Ls[i - 1], v) <= 0; });
+      yield { harness: up ? '✅ 原始資料空了 —— 已排序資料就是排好的結果。'
+                          : '⚠️ 原始資料空了，可是已排序資料沒有由小到大 —— 副程式每一輪找到的不一定是最小的。', actor: T.actor, ctx: [] };
+    }
+
+    /* ── 清單資料 ── */
+    function genData() {
+      var out = {};
+      Object.keys(LCFG.lists || {}).forEach(function (name) {
+        var sp = LCFG.lists[name] || {}, n = sp.n || 0, lo = sp.min || 1, hi = sp.max || 99, arr = [];
+        while (arr.length < n) {
+          var x = lo + Math.floor(Math.random() * (hi - lo + 1));
+          if (sp.unique === false || arr.indexOf(x) < 0) arr.push(x);
+        }
+        if (sp.sorted) arr.sort(function (a, b) { return a - b; });
+        out[name] = arr;
+      });
+      dataSet = { lists: out };
+    }
+    function resetWorld() {
+      var m = world.mouse, keys = world.keys;
+      world = newWorld(); world.mouse = m; world.keys = keys;
+      if (!dataSet && LCFG.lists) genData();
+      if (dataSet) Object.keys(dataSet.lists).forEach(function (k) { world.lists[k] = dataSet.lists[k].slice(); });
+      renderLists(); refreshMons();
+    }
+
+    /* ── 速度 ── */
+    function stepFor(countFn) {
+      if (speedMode === 'fixed') return Number(opts.stepMs) || 0;
+      if (speedMode === 'fast') return 0;
+      if (speedMode === 'step') return 0;
+      var base;
+      if (LCFG.pace) base = LCFG.pace;
+      else {
+        var n = countFn ? countFn() : 0;
+        base = n ? Math.max(14, Math.min(280, 3000 / n)) : 280;   // 畫圖題：整段大約 3 秒（和原本一樣）
+      }
+      return speedMode === 'slow' ? Math.max(500, base * 2.5) : base;
+    }
+    function waitFactor() { return speedMode === 'fast' ? 0 : (speedMode === 'slow' ? 1.5 : 1); }
+    /** 先「乾跑」一次數有幾步（不畫、不動清單本尊）—— 有「詢問」的程式數不出來，回 0 */
+    function dryCount(make) {
+      var saved = world, n = 0;
+      world = newWorld();
+      Object.keys(saved.lists).forEach(function (k) { world.lists[k] = saved.lists[k].slice(); });
+      try {
+        var g = make();
+        for (;;) {
+          var r = g.next();
+          if (r.done) break;
+          if (r.value.ask) { n = 0; break; }
+          if (!r.value.tick) n++;
+          if (n > 3000) break;
+        }
+      } catch (e) { n = 0; }
+      world = saved;
+      return n;
+    }
+
+    /* ── 亮起正在跑的積木 ── */
+    function clearHL() { hl.forEach(function (e) { e.classList.remove('bk-run', 'bk-act'); }); hl = []; }
+    function byUid(uid) { return uid ? midBox.querySelector('[data-uid="' + uid + '"]') : null; }
+    function highlight(s) {
+      clearHL();
+      (s.ctx || []).forEach(function (c) { var e = byUid(c.uid); if (e) { e.classList.add('bk-act'); hl.push(e); } });
+      var e = s.node && byUid(s.node.uid);
+      if (e) { e.classList.add('bk-run'); hl.push(e); }
+      /* 「第幾圈」看最裡面那一個迴圈（跑到迴圈裡面的積木時也還看得到）；判斷積木就講成不成立 */
+      var lp = '', L2 = s.loops || {}, chain = (s.ctx || []).concat(s.node ? [s.node] : []);
+      for (var q = chain.length - 1; q >= 0 && !lp; q--) if (chain[q] && L2[chain[q].uid]) lp = L2[chain[q].uid];
+      if (loopTag) loopTag.textContent = (s.yes != null ? (s.yes ? '✔ 條件成立　' : '✘ 條件不成立　') : '') + (lp ? '🔁 第 ' + lp + ' 圈' : '');
+    }
+
+    /** 一步：亮積木、演動作、說話、更新監看；回傳要等幾毫秒 */
+    function apply(s, ms) {
+      highlight(s);
+      if (s.actor) useActor(s.actor);
+      var w = ms;
+      if (s.harness) { harnessLine(s.harness); if (s.moved) renderLists(); w = Math.max(ms, speedMode === 'fast' ? 0 : 450 * waitFactor()); }
+      else if (s.ask != null) speak(s.ask);
+      else if (s.say != null) {
+        var hold = s.secs ? s.secs * 1000 * waitFactor() : 0;
+        speak(s.say, hold);
+        w = Math.max(ms, hold);
+      } else if (!s.mark && s.node) {
+        w = exec(s, ms);
+      }
+      if (speedMode === 'fast') w = 0;
+      refreshMons(); renderLists();
+      return w;
+    }
+
+    /* ── 排程：一般關卡（一條執行緒，一步一步演）── */
+    function startSeq(make, opt2) {
+      opt2 = opt2 || {};
+      stopAll(true);
+      stopped = false; running = true; runBtn.disabled = true;
+      if (LCFG.harness !== 'selection') harnessLine('');
+      var ms = stepFor(function () { return dryCount(make); });
+      var gen = make(), T0 = gen.__T;
+      say('');
+      function finish() {
+        running = false; runBtn.disabled = false; nextBtn.style.display = 'none'; waitingNext = null;
+        setTimeout(clearHL, speedMode === 'fast' ? 0 : 400);
+        if (loopTag) loopTag.textContent = '';
+        var h = T0 && T0.sh.halt;
+        if (h === 'loop') say('🔁 停不下來了：有一個迴圈一直沒有結束（停止條件可能永遠不會成立）。選「👣 一步一步」看看卡在哪裡。');
+        else if (h === 'limit') say('⏹ 程式太長了，只演到第 ' + MAX_ACT + ' 步。');
+        else if (!h && LCFG.check === 'sorted') {
+          /* 排序關卡：跑完幫忙看一下結果（排好了沒） */
+          var Ls = listOf(L1), up = Ls.every(function (v, i) { return !i || cmp(Ls[i - 1], v) <= 0; });
+          harnessLine(listOf(L0).length ? '⚠️ 原始資料還沒處理完。'
+                     : (up ? '✅ 已排序資料由小到大排好了。' : '⚠️ 已排序資料沒有由小到大 —— 看看是哪一步放錯位置。'), true);
+        }
+        if (opt2.onEnd) opt2.onEnd();
+      }
+      function pump() {
+        timer = null;
+        for (var b = 0; b < 300; b++) {
+          if (stopped) return finish();
+          var r;
+          try { r = gen.next(); } catch (e) { console.error(e); return finish(); }
+          if (r.done) return finish();
+          var s = r.value;
+          if (s.tick) continue;
+          var w = apply(s, ms);
+          if (s.ask != null) {
+            return askUser(function (ans) { world.answer = ans; refreshMons(); pump(); });
+          }
+          if (speedMode === 'step') { nextBtn.style.display = ''; waitingNext = pump; return; }
+          if (w > 0) { timer = setTimeout(pump, w); return; }
+        }
+        timer = setTimeout(pump, 0);
+      }
+      pump();
+    }
+    function mainMaker() {
+      return function () {
+        var T = newT(mainActor(), collectDefs(whole()));
+        var g = LCFG.harness === 'selection' ? harnessSel(T) : runList(whole(), T);
+        g.__T = T;
+        return g;
+      };
+    }
+
+    /* ── 排程：遊戲關卡（第 4 關）──
+       和 Scratch 一樣：每一格畫面（約 30 次／秒），每條執行緒跑到「這一圈結束」就換下一條。
+       綠旗 → 每個角色「當綠旗被點擊」底下那一段各開一條；建立分身 → 分身的「當分身產生」各開一條。 */
+    function scriptsOf(list, hat) {
+      var out = [], cur = null;
+      (list || []).forEach(function (n) {
+        if (DEFS[n.id] && DEFS[n.id].shape === 'hat') { cur = (n.id === hat) ? [n] : null; if (cur) out.push(cur); }
+        else if (cur) cur.push(n);
+      });
+      return out;
+    }
+    function spawn(a, script) {
+      var T = newT(a, collectDefs(wholeOf(SP[a.sp])), shGame);
+      T.ctx = [script[0]];
+      threads.push({ gen: runList(script.slice(1), T), actor: a, hat: script[0], wake: 0 });
+    }
+    var shGame = null;
+    function makeActor(i, from) {
+      var sd = SPRITES[i] || {}, nm = sd.name || '', icon = sd.icon || '🐱';
+      var start = (LCFG.start || {})[nm] || {};
+      var e = el('div', 'bk-sprite bk-gs', icon), bb = el('div', 'bk-bubble');
+      bb.style.display = 'none';
+      stage.appendChild(e); stage.appendChild(bb);
+      var a = { sp: i, name: nm, icon: icon, el: e, bubble: bb, clone: !!from, alive: true, dots: [],
+                st: from ? JSON.parse(JSON.stringify(from.st))
+                          : { x: start.x || 0, y: start.y || 0, dir: 90, size: 1, down: false, color: '#e5484d',
+                              visible: true, costume: start.costume || '', emoji: icon } };
+      ((LCFG.spots || {})[nm] || []).forEach(function () {
+        var dt = el('div', 'bk-spot'); stage.appendChild(dt); a.dots.push(dt);
+      });
+      return a;
+    }
+    function cloneActor(a) {
+      if (actors.filter(function (x) { return x.alive; }).length > 80) return;   // 分身上限（Scratch 是 300）
+      var c = makeActor(a.sp, a);
+      actors.push(c);
+      scriptsOf(SP[a.sp].program, 'control.whenclone').forEach(function (s) { spawn(c, s); });
+    }
+    function killActor(a) {
+      a.alive = false;
+      [a.el, a.bubble].concat(a.dots).forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); });
+      threads.forEach(function (t) { if (t.actor === a) t.dead = true; });
+      world.gone++;
+    }
+    function startGame() {
+      stopAll(true);
+      stopped = false; running = true; runBtn.disabled = true;
+      resetStage(); resetWorld();
+      sprite.style.display = 'none';
+      shGame = { act: 0, iter: 0, halt: '', game: true, loops: {} };
+      actors = SPRITES.map(function (sd, i) { return makeActor(i, null); });
+      actors.forEach(function (a) { scriptsOf(SP[a.sp].program, 'events.whenflag').forEach(function (s) { spawn(a, s); }); });
+      paintAll();
+      frameTimer = setInterval(frame, 33);
+      say('');
+    }
+    function frame() {
+      if (stopped) return;
+      var now = Date.now();
+      threads.slice().forEach(function (th) {
+        if (th.dead || (th.wake && th.wake > now)) return;
+        th.wake = 0;
+        for (var ops = 0; ops < 600; ops++) {
+          var r;
+          try { r = th.gen.next(); } catch (e) { console.error(e); th.dead = true; break; }
+          if (r.done) { th.dead = true; break; }
+          var s = r.value;
+          if (s.tick) break;
+          if (s.mark || !s.node) continue;
+          useActor(th.actor);
+          var w = 0;
+          if (s.say != null) { speak(s.say, s.secs ? s.secs * 1000 : 0); w = s.secs ? s.secs * 1000 : 0; }
+          else if (s.ask == null) w = exec(s, 0);
+          if (w > 0) { th.wake = now + w; break; }
+        }
+      });
+      threads = threads.filter(function (t) { return !t.dead; });
+      paintAll(); refreshMons(); glowHats();
+      if (!threads.length) finishGame();
+    }
+    function finishGame() {
+      if (frameTimer) clearInterval(frameTimer);
+      frameTimer = null; running = false; runBtn.disabled = false; glowHats(true);
+    }
+    function paintAll() {
+      var keep = { st: st, el: sprite, bb: bubble };
+      var w = stage.clientWidth, h = stage.clientHeight;
+      actors.forEach(function (a) {
+        if (!a.alive) return;
+        useActor(a); paint();
+        /* 顏色標記（小鳥的紅色嘴巴）畫成一個小紅點，學生看得到「碰到顏色 紅」指的是哪裡 */
+        spotsOf(a).forEach(function (p, i) {
+          var dt = a.dots[i]; if (!dt) return;
+          dt.style.display = a.st.visible === false ? 'none' : '';
+          dt.style.left = (w / 2 + p.x * w / STAGE_W - 3.5) + 'px';
+          dt.style.top = (h / 2 - p.y * h / STAGE_H - 3.5) + 'px';
+        });
+      });
+      st = keep.st; sprite = keep.el; bubble = keep.bb;
+    }
+    function glowHats(off) {
+      [].slice.call(midBox.querySelectorAll('.bk-glowhat')).forEach(function (e) { e.classList.remove('bk-glowhat'); });
+      if (off) return;
+      threads.forEach(function (t) { var e = byUid(t.hat && t.hat.uid); if (e) e.classList.add('bk-glowhat'); });
+    }
+    /* 碰到：兩個角色的中心距離夠近（角色是表情符號，用一個圓近似）。 */
+    function others(a) { return actors.filter(function (o) { return o.alive && o !== a && o.st.visible !== false; }); }
+    function touching(a, name) {
+      if (!a) return false;
+      var R = (LCFG.radius || 16) * 2;
+      if (name === '滑鼠') return Math.hypot(a.st.x - world.mouse.x, a.st.y - world.mouse.y) < R;
+      if (name === '邊緣') return Math.abs(a.st.x) > 225 || Math.abs(a.st.y) > 165;
+      return others(a).some(function (o) { return o.name === name && Math.hypot(a.st.x - o.st.x, a.st.y - o.st.y) < R; });
+    }
+    /* 碰到顏色：別的角色身上標了「這個顏色在哪裡」（例如小鳥的嘴巴是紅色）。
+       那一點跟著角色轉 —— 小鳥彎腰時嘴巴會往下。 */
+    function spotsOf(o) {
+      var ang = -((o.st.dir - 90) + costumeOf(o.st).tilt) * Math.PI / 180;
+      return ((LCFG.spots || {})[o.name] || []).map(function (sp) {
+        return { color: sp.color, r: sp.r || 8,
+                 x: o.st.x + sp.dx * Math.cos(ang) - sp.dy * Math.sin(ang),
+                 y: o.st.y + sp.dx * Math.sin(ang) + sp.dy * Math.cos(ang) };
+      });
+    }
+    function touchColor(a, color) {
+      if (!a) return false;
+      var R = LCFG.radius || 16;
+      return others(a).some(function (o) {
+        return spotsOf(o).some(function (p) { return p.color === color && Math.hypot(a.st.x - p.x, a.st.y - p.y) < p.r + R; });
+      });
+    }
+    function costumeOf(s) {
+      var c = (LCFG.costumes || {})[s.costume] || {};
+      return { tilt: c.tilt || 0, emoji: c.emoji || s.emoji };
+    }
+
+    /* ── 停止 ── */
+    function stopAll(quiet) {
+      stopped = true;
+      if (timer) clearTimeout(timer); timer = null;
+      if (frameTimer) clearInterval(frameTimer); frameTimer = null;
+      threads = []; waitingNext = null;
+      running = false; runBtn.disabled = false;
+      nextBtn.style.display = 'none';
+      askBar.style.display = 'none';
+      clearHL(); glowHats(true);
+      if (loopTag) loopTag.textContent = '';
+      actors.forEach(function (a) { if (a.clone && a.alive) killActor(a); });
+      actors = actors.filter(function (a) { return a.alive; });
+      if (!quiet) say('');
+    }
+
+    /* ── 點一下程式區的積木 ＝ 只跑那一串（Scratch 就是這樣）──
+       ★ 不清舞台、不重設資料：點「移動 10 點」小貓就從現在的位置再走 10 點。
+       點積木區（左邊）的積木 ＝ 只跑那一塊。 */
+    function stackOf(node) {
+      var found = null;
+      SP.some(function (sp) {
+        return [sp.defs, sp.program].some(function (top) {
+          var i = top.indexOf(node);
+          if (i >= 0) { found = segment(top, i); return true; }
+          for (var t = 0; t < top.length; t++) if (containsNode(top[t], node)) { found = segment(top, t); return true; }
+          return false;
+        });
+      });
+      return found;
+    }
+    function containsNode(root, node) {
+      if (root === node) return true;
+      return [root.children, root.children2].some(function (l) {
+        return (l || []).some(function (c) { return containsNode(c, node); });
+      });
+    }
+    /** 一串 ＝ 從這一塊往上找到帽子（或最上面），往下到下一頂帽子之前 */
+    function segment(top, i) {
+      if (isDefine(top[i].id)) return [top[i]];
+      var a = i, b = i + 1;
+      while (a > 0 && DEFS[top[a].id].shape !== 'hat' && !isDefine(top[a - 1].id) && DEFS[top[a - 1].id].shape !== 'hat') a--;
+      if (a > 0 && DEFS[top[a].id].shape !== 'hat' && DEFS[top[a - 1].id].shape === 'hat') a--;
+      while (b < top.length && DEFS[top[b].id].shape !== 'hat' && !isDefine(top[b].id)) b++;
+      return top.slice(a, b);
+    }
+    function clickRun(p) {
+      if (p.owner || DEFS[p.node.id].shape === 'reporter') return;        // 點橢圓／六角形：不做事
+      if (GAME) { run(); return; }
+      if (!st) resetStage();
+      if (!dataSet && LCFG.lists) resetWorld();
+      var list;
+      if (p.tpl) {
+        list = [makeNode(p.node.id)];
+        list[0].args = p.node.args.slice();
+      } else {
+        var seg = stackOf(p.node);
+        if (!seg) return;
+        list = isDefine(seg[0].id) ? seg[0].children : seg;
+      }
+      startSeq(function () {
+        var T = newT(mainActor(), collectDefs(whole()));
+        var g = runList(list, T); g.__T = T; return g;
+      });
+    }
+
+    function run() {
+      stats.runs++;
+      if (GAME) return startGame();
+      stopAll(true);
+      resetStage(); resetWorld();
+      startSeq(mainMaker());
+    }
+
+    /* ===================================================================
+       舞台周邊（2026-12-14 下學期全面升級）：監看、清單、詢問、速度、放大
+       =================================================================== */
+    var mainA = { sp: 0, name: (SPRITES[0] || {}).name || '', icon: '🐱', el: sprite, bubble: bubble,
+                  st: null, clone: false, alive: true, dots: [] };
+    function mainActor() { mainA.st = st; mainA.el = sprite; mainA.bubble = bubble; return mainA; }
+    function useActor(a) { st = a.st; sprite = a.el; bubble = a.bubble; }
+
+    /* 變數監看（舞台左上角，和 Scratch 一樣是「名稱＋橘色數值」）——
+       有用到變數的關卡，學生看得到「位置」「最小值位置」每一步怎麼變。 */
+    var monBox = el('div', 'bk-mons');
+    stage.appendChild(monBox);
+    function refreshMons() {
+      var rows = world.order.map(function (k) { return [k, world.vars[k]]; });
+      if (world.answer != null) rows.push(['詢問的答案', world.answer]);
+      if (GAME && LCFG.counter) rows.push([LCFG.counter, world.gone]);
+      monBox.innerHTML = '';
+      rows.forEach(function (r) {
+        var m = el('div', 'bk-mon');
+        m.appendChild(el('span', 'bk-mon-k', r[0]));
+        m.appendChild(el('span', 'bk-mon-v', String(r[1] === '' ? '（空）' : r[1])));
+        monBox.appendChild(m);
+      });
+      monBox.style.display = rows.length ? '' : 'none';
+    }
+
+    /* 詢問並等待：舞台下方出現輸入框（Scratch 也是這樣），按 Enter 或「確定」才繼續 */
+    var askBar = el('div', 'bk-ask');
+    var askIn = el('input', 'bk-ask-in');
+    askIn.placeholder = '在這裡輸入答案';
+    var askOk = el('button', 'bk-ask-ok', '確定');
+    askBar.appendChild(askIn); askBar.appendChild(askOk);
+    askBar.style.display = 'none';
+    stage.appendChild(askBar);
+    var askCb = null;
+    function askUser(cb) {
+      askCb = cb; askIn.value = ''; askBar.style.display = 'flex';
+      setTimeout(function () { try { askIn.focus(); } catch (e) {} }, 0);
+    }
+    function askDone() {
+      if (!askCb) return;
+      var f = askCb; askCb = null;
+      askBar.style.display = 'none'; bubble.style.display = 'none';
+      f(askIn.value.trim());
+    }
+    askOk.addEventListener('click', askDone);
+    askIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); askDone(); } });
+    askIn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+
+    /* 清單監看：每一格是「第幾項＋數值」，指著它的變數標在下面；二元搜尋的範圍外變淡 */
+    var listBox = el('div', 'bk-lists');
+    var harnessEl = el('div', 'bk-harness');
+    harnessEl.style.display = 'none';
+    function harnessLine(t, plainNote) { harnessEl.textContent = t ? (plainNote ? t : '🔄 外圈（系統代跑）：' + t) : ''; harnessEl.style.display = t ? '' : 'none'; }
+    var PCOL = ['#ef4444', '#2563eb', '#16a34a', '#a855f7', '#f59e0b'];
+    function renderLists() {
+      var names = Object.keys(LCFG.lists || {});
+      if (!names.length) { listBox.style.display = 'none'; return; }
+      listBox.style.display = '';
+      listBox.innerHTML = '';
+      names.forEach(function (name) {
+        var Lx = listOf(name);
+        var box = el('div', 'bk-list');
+        box.appendChild(el('div', 'bk-list-h', '📋 ' + name + '（長度 ' + Lx.length + '）'));
+        var row = el('div', 'bk-list-row');
+        var ptr = ((LCFG.pointers || {})[name] || []).filter(function (v) { return Object.prototype.hasOwnProperty.call(world.vars, v); });
+        var rg = (LCFG.range || {})[name];
+        var hasRange = rg && Object.prototype.hasOwnProperty.call(world.vars, rg[0]) && Object.prototype.hasOwnProperty.call(world.vars, rg[1]);
+        if (!Lx.length) row.appendChild(el('span', 'bk-list-empty', '（空的）'));
+        Lx.forEach(function (v, i) {
+          var c = el('div', 'bk-cell');
+          if (hasRange && (i + 1 < V(rg[0]) || i + 1 > V(rg[1]))) c.classList.add('out');
+          c.appendChild(el('div', 'bk-cell-i', String(i + 1)));
+          c.appendChild(el('div', 'bk-cell-v', String(v)));
+          ptr.forEach(function (pv) {
+            if (Math.round(V(pv)) === i + 1) {
+              var tg = el('div', 'bk-cell-p', pv);
+              tg.style.background = PCOL[((LCFG.pointers || {})[name] || []).indexOf(pv) % PCOL.length];
+              c.appendChild(tg);
+              c.classList.add('on');
+            }
+          });
+          row.appendChild(c);
+        });
+        box.appendChild(row);
+        listBox.appendChild(box);
+      });
+      if (LCFG.listNote) listBox.appendChild(el('div', 'bk-list-note', LCFG.listNote));
+      var dice = el('button', 'bk-dice', '🎲 換一組數字');
+      dice.addEventListener('click', function () { stopAll(true); genData(); resetWorld(); resetStage(); harnessLine(''); });
+      listBox.appendChild(dice);
+    }
+
+    /* 舞台放大（Scratch 的全螢幕）：第 4 關要用滑鼠玩，小舞台太擠 */
+    var fullBtn = el('button', 'bk-flag bk-fullbtn', '⛶');
+    fullBtn.title = '放大舞台'; fullBtn.setAttribute('aria-label', '放大舞台');
+    sbar.appendChild(fullBtn);
+    var fullBack = el('div', 'bk-fullback');
+    fullBack.style.display = 'none';
+    document.body.appendChild(fullBack);
+    function setFull(on) {
+      stageWrap.classList.toggle('bk-full', on);
+      fullBack.style.display = on ? '' : 'none';
+      fullBtn.textContent = on ? '✕' : '⛶';
+      fullBtn.title = on ? '縮回' : '放大舞台';
+      setTimeout(function () { resizePen(); paint(); paintAll(); }, 30);
+    }
+    fullBtn.addEventListener('click', function () { setFull(!stageWrap.classList.contains('bk-full')); });
+    fullBack.addEventListener('click', function () { setFull(false); });
+    /** 畫布跟著舞台大小重設，再把畫過的線重畫一次（不然一放大就全部消失） */
+    function resizePen() {
+      var w = stage.clientWidth || 240, h = stage.clientHeight || 180;
+      if (pen.width === w && pen.height === h) return;
+      pen.width = w; pen.height = h;
+      ctx = pen.getContext ? pen.getContext('2d') : null;
+      if (!ctx) return;
+      ctx.lineWidth = 3; ctx.lineCap = 'round';
+      segs.forEach(function (sg) {
+        var a = toCanvas(sg[0], sg[1]), b = toCanvas(sg[2], sg[3]);
+        ctx.strokeStyle = sg[4]; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      });
+    }
+
+    /* 滑鼠／鍵盤（第 4 關：小鳥跟著滑鼠、按著滑鼠才吃得到） */
+    function toStage(e) {
+      var r = stage.getBoundingClientRect();
+      if (!r.width) return { x: 0, y: 0 };
+      return { x: Math.round((e.clientX - r.left) / r.width * STAGE_W - STAGE_W / 2),
+               y: Math.round(STAGE_H / 2 - (e.clientY - r.top) / r.height * STAGE_H) };
+    }
+    stage.addEventListener('pointermove', function (e) { var p = toStage(e); world.mouse.x = p.x; world.mouse.y = p.y; });
+    stage.addEventListener('pointerdown', function (e) {
+      if (e.target.closest && e.target.closest('.bk-ask')) return;
+      var p = toStage(e); world.mouse.x = p.x; world.mouse.y = p.y; world.mouse.down = true;
+      if (GAME && running) { e.preventDefault(); return; }
+      /* 點舞台上的角色 ＝「當角色被點擊」（第 6～9 關的主程式就是這樣開始的） */
+      var hit = Math.hypot(p.x - (st ? st.x : 0), p.y - (st ? st.y : 0)) < 40;
+      if (hit && !running && whole().some(function (n) { return n.id === 'events.whenclicked'; })) run();
+    });
+    document.addEventListener('pointerup', function () { world.mouse.down = false; });
+    var KEYMAP = { ' ': '空白', 'ArrowUp': '上', 'ArrowDown': '下', 'ArrowLeft': '左', 'ArrowRight': '右' };
+    document.addEventListener('keydown', function (e) {
+      if (GAME && running && KEYMAP[e.key]) { world.keys[KEYMAP[e.key]] = true; e.preventDefault(); }
+    });
+    document.addEventListener('keyup', function (e) { if (KEYMAP[e.key]) world.keys[KEYMAP[e.key]] = false; });
+
+    /* ===================================================================
+       編輯：復原、右鍵選單、自動保存（2026-12-14）
+       =================================================================== */
+    var undoStack = [];
+    function snapshot() { return JSON.stringify(SP.map(function (sp) { return { d: plain(sp.defs), p: plain(sp.program) }; })); }
+    /** 改動之前先記一份（Ctrl+Z／↶ 復原 用）；同時把正在跑的程式停下來 —— 程式改了，舞台上演的就不是這一份 */
+    function remember() {
+      if (running) stopAll(true);
+      var s = snapshot();
+      if (undoStack[undoStack.length - 1] !== s) undoStack.push(s);
+      if (undoStack.length > 60) undoStack.shift();
+    }
+    var saveTimer = null;
+    function changed() {
+      if (!opts.onChange) return;
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () { saveTimer = null; opts.onChange(stateOf()); }, 1200);
+    }
+    function stateOf() { return SP.map(function (sp) { return { d: plain(sp.defs), p: plain(sp.program) }; }); }
+    /** 純資料 → 可以拖的積木（補上 uid）；不認得的積木丟掉 */
+    function revive(list) {
+      var out = [];
+      (list || []).forEach(function (o) {
+        if (!o || !DEFS[o.id]) return;
+        var n = makeNode(o.id);
+        n.args = (o.args || []).map(function (a) {
+          if (a && typeof a === 'object') { var r = revive([a])[0]; return r || ''; }
+          return a;
+        });
+        if (n.children) n.children = revive(o.children);
+        if (n.children2) n.children2 = revive(o.children2);
+        out.push(n);
+      });
+      return out;
+    }
+    function restore(state) {
+      if (!state || !state.length) return;
+      clearAll();
+      state.forEach(function (s, i) {
+        var sp = SP[i]; if (!sp || !s) return;
+        revive(s.d).forEach(function (n) { (sp.defArea ? sp.defs : sp.program).push(n); });
+        revive(s.p).forEach(function (n) { sp.program.push(n); });
+      });
+      redraw();
+    }
+    function undo() {
+      var cur = snapshot();
+      while (undoStack.length && undoStack[undoStack.length - 1] === cur) undoStack.pop();
+      if (!undoStack.length) { say('沒有可以復原的了。'); return; }
+      if (running) stopAll(true);
+      restore(JSON.parse(undoStack.pop()));
+      changed();
+      say('↶ 已復原上一步。');
+    }
+    document.addEventListener('keydown', function (e) {
+      if (!(e.ctrlKey || e.metaKey) || (e.key !== 'z' && e.key !== 'Z') || e.shiftKey) return;
+      var a = document.activeElement;
+      if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;       // 打字時的 Ctrl+Z 留給輸入框自己
+      if (!host.isConnected || !host.getClientRects().length) return;   // 這一頁沒有顯示模擬器
+      e.preventDefault(); undo();
+    });
+
+    /* 右鍵選單：複製（連同下面接著的整串）／刪除這一塊 */
+    var menuEl = null;
+    function closeMenu() { if (menuEl && menuEl.parentNode) menuEl.parentNode.removeChild(menuEl); menuEl = null; }
+    document.addEventListener('pointerdown', function (e) { if (menuEl && !menuEl.contains(e.target)) closeMenu(); });
+    function listHolding(node) {
+      var hit = null;
+      function walk(list) {
+        if (hit || !list) return;
+        if (list.indexOf(node) >= 0) { hit = list; return; }
+        list.forEach(function (n) { walk(n.children); walk(n.children2); });
+      }
+      SP.forEach(function (sp) { walk(sp.defs); walk(sp.program); });
+      return hit;
+    }
+    function tailOf(list, i) {          // 這一塊＋下面接著的（到下一頂帽子或下一個定義之前）
+      if (isDefine(list[i].id)) return 1;
+      var j = i + 1;
+      while (j < list.length && DEFS[list[j].id].shape !== 'hat' && !isDefine(list[j].id)) j++;
+      return j - i;
+    }
+    function ctxMenu(e, node) {
+      closeMenu();
+      menuEl = el('div', 'bk-menu');
+      function item2(t, f) { var b = el('button', '', t); b.addEventListener('click', function () { closeMenu(); f(); }); menuEl.appendChild(b); }
+      item2('📄 複製（連同下面的積木）', function () {
+        var list = listHolding(node); if (!list) return;
+        remember();
+        var i = list.indexOf(node), k = tailOf(list, i);
+        var copy = revive(plain(list.slice(i, i + k)));
+        Array.prototype.splice.apply(list, [i + k, 0].concat(copy));
+        redraw(); changed();
+      });
+      item2('🗑 刪除這一塊', function () {
+        var list = listHolding(node); if (!list) return;
+        remember();
+        list.splice(list.indexOf(node), 1);
+        redraw(); changed();
+      });
+      menuEl.style.left = e.clientX + 'px'; menuEl.style.top = e.clientY + 'px';
+      document.body.appendChild(menuEl);
+    }
+
+    /* 按下積木：還沒移動就放開 ＝ 點一下（執行那一串）；移動超過幾個像素才算拖曳 */
+    var pressed = null;
+    function press(e, node, srcEl, isTemplate, owner, oidx) {
+      if (e.button != null && e.button !== 0) return;
+      e.preventDefault(); e.stopPropagation();
+      closeMenu();
+      pressed = { x: e.clientX, y: e.clientY, node: node, el: srcEl, tpl: isTemplate, owner: owner, oidx: oidx };
+      document.addEventListener('pointermove', pressMove);
+      document.addEventListener('pointerup', pressUp);
+      document.addEventListener('pointercancel', pressCancel);
+    }
+    function endPress() {
+      pressed = null;
+      document.removeEventListener('pointermove', pressMove);
+      document.removeEventListener('pointerup', pressUp);
+      document.removeEventListener('pointercancel', pressCancel);
+    }
+    function pressMove(e) {
+      if (!pressed) return;
+      if (Math.abs(e.clientX - pressed.x) + Math.abs(e.clientY - pressed.y) < 5) return;
+      var p = pressed; endPress();
+      startDrag(e, p.node, p.el, p.tpl, p.owner, p.oidx, true);
+    }
+    function pressUp() { if (!pressed) return; var p = pressed; endPress(); clickRun(p); }
+    function pressCancel() { endPress(); }
+
     /* 把樹展開成一串動作。
        · 重複 N 次 → 直接展開
        · 自訂積木 → 找到定義，把它的內容接進來（等於 inline），
@@ -1455,7 +2492,7 @@
         case 'motion.move':      move(num(0)); break;
         case 'pen.down':         st.down = true; break;
         case 'pen.up':           st.down = false; break;
-        case 'pen.clear':        if (ctx) ctx.clearRect(0, 0, pen.width, pen.height); break;
+        case 'pen.clear':        segs = []; if (ctx) ctx.clearRect(0, 0, pen.width, pen.height); break;
         case 'pen.color':        st.color = PEN_COLORS[String(a[0]).trim()] || '#e5484d'; break;
         case 'motion.turnright': st.dir += num(0); break;
         case 'motion.turnleft':  st.dir -= num(0); break;
@@ -1480,6 +2517,12 @@
         case 'looks.next':       sprite.textContent = sprite.textContent === '🐱' ? '😺' : '🐱'; break;
         case 'sound.play':       speak('♪ ' + a[0], 700); break;
         case 'control.wait':     return Math.max(200, num(0) * 1000);
+        /* ★ 2026-12-14：第 4 關的積木也會動了（原本這幾塊在舞台上什麼都不做） */
+        case 'looks.show':       st.visible = true; break;
+        case 'looks.hide':       st.visible = false; break;
+        case 'looks.costume':    st.costume = String(a[0]).trim(); break;
+        case 'motion.gotorandom':st.x = Math.round(Math.random() * 400 - 200); st.y = Math.round(Math.random() * 280 - 140); break;
+        case 'motion.gotomouse': st.x = world.mouse.x; st.y = world.mouse.y; break;
       }
       paint();
       return stepMs;
@@ -1578,17 +2621,29 @@
       return where ? where + '順序不太對。' : '順序好像不太對，再對照一次任務說明。';
     }
 
-    var stopped = false;
     flagBtn.addEventListener('click', run);
-    stopBtn.addEventListener('click', function () { stopped = true; });
+    stopBtn.addEventListener('click', function () { stopAll(); });
     runBtn.addEventListener('click', run);
     checkBtn.addEventListener('click', check);
     clearBtn.addEventListener('click', function () {
-      clearAll(); redraw(); resetStage(); say('');
+      remember(); stopAll(true);
+      clearAll(); redraw(); resetStage(); say(''); changed();
     });
+    undoBtn.addEventListener('click', undo);
+    speedSel.addEventListener('change', function () {
+      speedMode = speedSel.value;
+      if (speedMode !== 'step' && waitingNext) { var f = waitingNext; waitingNext = null; nextBtn.style.display = 'none'; f(); }
+    });
+    nextBtn.addEventListener('click', function () { if (waitingNext) { var f = waitingNext; waitingNext = null; f(); } });
+    rightBox.insertBefore(listBox, stageWrap.nextSibling);
+    rightBox.insertBefore(harnessEl, listBox.nextSibling);
+    if (LCFG.lists) { genData(); resetWorld(); }
+    if (opts.initial) { try { restore(opts.initial); } catch (e) { console.warn('草稿讀不回來', e); } }
 
     redraw();
-    setTimeout(resetStage, 0);
+    /* ⚠️ 掛上去之後馬上按執行的話，這一格會在執行**途中**（甚至執行完）才跑 —— 把小貓拉回原點、把畫好的線擦掉。
+       原本一步一步慢慢演看不出來；新的引擎一口氣跑好幾步就會撞到。⇒ 已經執行過就不必再重設。 */
+    setTimeout(function () { if (!running && !stats.runs && wrap.isConnected) resetStage(); }, 0);
 
     return {
       reset: function () { clearAll(); redraw(); resetStage(); say(''); },
@@ -1615,6 +2670,14 @@
         redraw();
       },
       get sprites() { return SP.length; },
+      /* ★ 2026-12-14：草稿（重新整理不必重拼）—— stateOf()／restore() 用的是 plain 格式 */
+      get state() { return stateOf(); },
+      restore: function (state) { restore(state); },
+      isEmpty: function () { return !whole().length; },
+      stop: function () { stopAll(true); },
+      /* 測試用（shared/tests/simup.test.js）：看舞台上的狀態、切速度 */
+      _debug: { world: function () { return world; }, actors: function () { return actors; },
+                speed: function (m) { speedMode = m; speedSel.value = m; } },
       get program() { return plain(whole()); }
     };
   }

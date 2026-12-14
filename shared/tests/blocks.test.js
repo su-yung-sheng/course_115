@@ -137,6 +137,9 @@ const onStage = s => s.x0 >= 0 && s.x1 <= 480 && s.y0 >= 0 && s.y1 <= 360;
       if (n.classList && n.classList.contains('bk-hole')) {
         const inp = n.firstChild;
         if (inp && inp.tagName === 'INPUT') return '[' + inp.value + ']';
+        /* 2026-12-14：下拉選單（顏色、按鍵、造型）讀「目前選的那一項」；空的六角形判斷格讀成 [] */
+        if (inp && inp.tagName === 'SELECT') return '[' + inp.value + ']';
+        if (inp && inp.classList && inp.classList.contains('bk-hb')) return '[]';
         return '(' + labelOf(inp) + ')';           // 裡面是一顆橢圓積木
       }
       if (n.querySelector && n.querySelector('svg')) return '{綠旗}';

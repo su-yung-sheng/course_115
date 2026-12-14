@@ -1,0 +1,256 @@
+/* =====================================================================
+   積木模擬器 下學期全面升級（2026-12-14）
+   ---------------------------------------------------------------------
+   跑法：node shared/tests/simup.test.js（要 jsdom，和 blocks.test.js 一樣）
+   ★ 真的按綠旗、真的輸入答案、真的讓遊戲跑幾格畫面，再量結果：
+     · 第 6～9 關：清單積木在舞台上會跑 —— 排完真的排好、找得到的說找到了、找不到的說沒有
+     · 誘餌（只有一個停止條件）會停不下來，而且學生看得到「停不下來」
+     · 第 6 關外圈代跑：副程式寫對就排好；把「資料位置 改變 1」放進如果裡就卡住
+     · 第 4 關：十隻蟲（分身）、小鳥跟著滑鼠、按著滑鼠用嘴巴碰到就吃掉、吃一隻補一隻
+     · 一步一步：亮黃的積木一步一步往下走
+     · 編輯：整串拖走、右鍵複製／刪除、復原、草稿存回來、下拉選單、六角形
+   ===================================================================== */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+let JSDOM;
+try { ({ JSDOM } = require('jsdom')); } catch (e) { console.error('這份測試需要 jsdom：先執行  npm install jsdom'); process.exit(2); }
+
+const ROOT = path.resolve(__dirname, '..', '..');
+let pass = 0, fail = 0;
+const ok = (c, l, extra) => { c ? pass++ : fail++; console.log((c ? '  ✅ ' : '  ❌ ') + l + (c || extra == null ? '' : '\n       實得 ' + JSON.stringify(extra))); };
+const section = t => console.log('\n── ' + t + ' ──');
+
+const dom = new JSDOM('<!DOCTYPE html><body><div id="sim"></div></body>', { pretendToBeVisual: true });
+const W = dom.window;
+global.window = W; global.document = W.document;
+Object.defineProperty(W.HTMLElement.prototype, 'clientWidth', { get() { return this.className === 'bk-stage' ? 480 : 900; } });
+Object.defineProperty(W.HTMLElement.prototype, 'clientHeight', { get() { return this.className === 'bk-stage' ? 360 : 600; } });
+W.HTMLElement.prototype.getClientRects = function () { return [1]; };
+W.HTMLCanvasElement.prototype.getContext = function () {
+  return { clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {} };
+};
+W.eval(fs.readFileSync(path.join(ROOT, 'shared', 'blocks.js'), 'utf8'));
+W.eval(fs.readFileSync(path.join(ROOT, '11502', 'content', 'blocks.js'), 'utf8'));
+const B = W.BLOCKS, L = W.BLOCK_LEVELS;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clone = o => JSON.parse(JSON.stringify(o));
+
+function mount(id, extra) {
+  document.getElementById('sim').innerHTML = '';
+  const lv = L[id];
+  const api = B.mount(document.getElementById('sim'), Object.assign({
+    palette: lv.palette, goal: lv.goal, sprites: lv.sprites, alts: lv.alts, loose: lv.loose,
+    stage: lv.stage, menus: lv.menus
+  }, extra || {}));
+  return api;
+}
+const host = () => document.getElementById('sim');
+const flag = () => host().querySelectorAll('.bk-flag')[0].click();
+const msgText = () => [...host().querySelectorAll('div')].filter(d => /^[✅❌🔁⏹↶]/.test(d.textContent) && d.children.length === 0).map(d => d.textContent).join('|');
+const bubbles = () => [...host().querySelectorAll('.bk-bubble')].filter(b => b.style.display !== 'none').map(b => b.textContent);
+const lists = () => { const o = {}; host().querySelectorAll('.bk-list').forEach(b => {
+  const name = b.querySelector('.bk-list-h').textContent.replace(/^📋 /, '').replace(/（.*$/, '');
+  o[name] = [...b.querySelectorAll('.bk-cell-v')].map(v => Number(v.textContent)); }); return o; };
+async function answer(v) {
+  for (let k = 0; k < 100 && host().querySelector('.bk-ask').style.display === 'none'; k++) await sleep(5);
+  const bar = host().querySelector('.bk-ask');
+  bar.querySelector('input').value = String(v);
+  bar.querySelector('button').click();
+}
+async function until(fn, ms) { for (let t = 0; t < (ms || 3000) / 10; t++) { if (fn()) return true; await sleep(10); } return false; }
+/** 把 goal 載進去（plain → 拖得動的積木） */
+function load(api, goal) { api.restore([{ d: [], p: clone(goal) }]); }
+function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.define/.test(n.id)), p: clone(goal).filter(n => !/^my\.define/.test(n.id)) }]); }
+
+(async function () {
+
+  section('第 8 關 循序搜尋（清單積木真的會跑）');
+  let api = mount('6-3-1'); api._debug.speed('fast'); load(api, L['6-3-1'].goal);
+  let data = lists()['原始資料'];
+  ok(data.length === 10 && new Set(data).size === 10, '舞台下方有一列 10 個不重複的數字', data);
+  flag();
+  await answer(data[6]);
+  await until(() => /找到了/.test(bubbles().join()));
+  ok(bubbles().some(t => t === '找到了，位於第7個數字'), '★★★ 輸入第 7 個數字 ⇒ 「找到了，位於第7個數字」', bubbles());
+  ok(api._debug.world().vars['位置'] === 7, '　位置 停在 7', api._debug.world().vars);
+  ok(/位置/.test(host().querySelector('.bk-mons').textContent) && /詢問的答案/.test(host().querySelector('.bk-mons').textContent), '★ 舞台左上角看得到「位置」「詢問的答案」');
+  flag();
+  await answer(0);
+  await until(() => /沒有符合/.test(bubbles().join()));
+  ok(bubbles().some(t => t === '沒有符合的數字'), '★★ 輸入清單裡沒有的 ⇒ 「沒有符合的數字」', bubbles());
+  ok(api._debug.world().vars['位置'] === 11, '　位置 走到 11（超過長度才停）');
+  ok(lists()['原始資料'].join() === data.join(), '　每次執行都從同一組數字開始');
+
+  section('第 8 關 誘餌：只有一個停止條件 ⇒ 停不下來');
+  const bad = clone(L['6-3-1'].goal);
+  bad.forEach(n => { if (n.id === 'control.untilfound') n.id = 'control.until'; });
+  load(api, bad); flag(); await answer(0);
+  await until(() => /停不下來/.test(msgText()), 5000);
+  ok(/停不下來/.test(msgText()), '★★★ 目標不在清單裡 ⇒ 告訴學生「停不下來了」（不是當掉）', msgText());
+
+  section('第 9 關 二元搜尋');
+  api = mount('6-3-2'); api._debug.speed('fast'); load(api, L['6-3-2'].goal);
+  data = lists()['已排序資料'];
+  ok(data.length === 13 && data.every((v, i) => !i || data[i - 1] < v), '舞台下方有 13 個排好的數字', data);
+  for (const k of [0, 6, 12]) {
+    flag(); await answer(data[k]);
+    await until(() => /找到了/.test(bubbles().join()));
+    ok(bubbles().some(t => t === '找到了，位於第' + (k + 1) + '個數字'), '★★ 找第 ' + (k + 1) + ' 項 ⇒ 找得到（頭、中間、尾巴都試）', bubbles());
+  }
+  flag(); await answer(1000);
+  await until(() => /沒有符合/.test(bubbles().join()));
+  ok(bubbles().some(t => t === '沒有符合的數字'), '★ 找不到 ⇒ 「沒有符合的數字」');
+  ok(host().querySelectorAll('.bk-cell.out').length > 0, '★ 砍掉的那一半變淡（範圍外）');
+  const noPlus = clone(L['6-3-2'].goal);
+  (function walk(l) { l.forEach(n => { if (n.id === 'control.ifmid') { n.children = [{ id: 'list.setmid', args: [] }]; n.children2 = [{ id: 'list.setmid', args: [] }]; } walk(n.children || []); walk(n.children2 || []); }); })(noPlus);
+  load(api, noPlus); flag(); await answer(1000);
+  await until(() => /停不下來/.test(msgText()), 6000);
+  ok(/停不下來/.test(msgText()), '★★ 範圍不縮小（拿掉 ±1）⇒ 停不下來', msgText());
+
+  section('第 7 關 插入排序');
+  api = mount('6-2-2'); api._debug.speed('fast'); load(api, L['6-2-2'].goal);
+  data = lists()['原始資料'];
+  flag();
+  await until(() => !api._debug.world().lists['原始資料'].length, 5000);
+  await sleep(30);
+  let after = lists();
+  ok(after['原始資料'].length === 0, '★ 跑完 原始資料 空了', after);
+  ok(after['已排序資料'].join() === data.slice().sort((a, b) => a - b).join(), '★★★ 已排序資料 由小到大排好', after);
+  ok(/排好了/.test(host().querySelector('.bk-harness').textContent), '　跑完告訴學生「排好了」', host().querySelector('.bk-harness').textContent);
+  const noOr = clone(L['6-2-2'].goal);
+  (function walk(l) { l.forEach(n => { if (n.id === 'control.untilspot') n.id = 'control.until'; walk(n.children || []); }); })(noOr);
+  load(api, noOr); flag();
+  await until(() => /停不下來/.test(msgText()), 6000);
+  ok(/停不下來/.test(msgText()), '★ 少了「找到底」那個條件 ⇒ 停不下來', msgText());
+
+  section('第 6 關 選擇排序（外圈由系統代跑）');
+  api = mount('6-2-1'); api._debug.speed('fast'); load(api, L['6-2-1'].goal);
+  data = lists()['原始資料'];
+  ok(/外面那圈/.test(host().querySelector('.bk-lists').textContent), '清單下面說明「外圈由系統代跑」');
+  flag();
+  await until(() => /原始資料空了/.test(host().querySelector('.bk-harness').textContent), 6000);
+  after = lists();
+  ok(after['已排序資料'].join() === data.slice().sort((a, b) => a - b).join() && !after['原始資料'].length, '★★★ 副程式拼對 ⇒ 外圈每輪搬走最小的，最後排好', after);
+  ok(/原始資料空了/.test(host().querySelector('.bk-harness').textContent), '　藍色那一行講外圈在做什麼');
+  const inside = clone(L['6-2-1'].goal);
+  const rl = inside[0].children.find(n => n.id === 'control.repeatlen');
+  const chg = rl.children.pop();            // 「資料位置 改變 1」
+  rl.children[0].children.push(chg);       // 放進如果裡面（最常見的錯）
+  load(api, inside); flag();
+  await until(() => /空了/.test(host().querySelector('.bk-harness').textContent), 6000);
+  ok(lists()['已排序資料'].join() === data.join(), '★★ 「資料位置 改變 1」放進如果裡 ⇒ 每一輪都卡在第 1 項，挑到的不是最小的', lists());
+  ok(/沒有由小到大/.test(host().querySelector('.bk-harness').textContent), '　而且直接告訴學生「沒有由小到大」', host().querySelector('.bk-harness').textContent);
+
+  section('一步一步：亮黃的積木往下走');
+  api = mount('4-2-1'); load(api, clone(L['4-2-1'].goal));
+  api._debug.speed('step');
+  flag();
+  const nextBtn = [...host().querySelectorAll('button')].find(b => b.textContent === '下一步 ▶');
+  ok(nextBtn && nextBtn.style.display !== 'none', '★ 「下一步 ▶」出現');
+  const seen = [];
+  for (let k = 0; k < 8; k++) {
+    const r = host().querySelector('.bk-run');
+    seen.push(r ? r.dataset.id : null);
+    nextBtn.click();
+  }
+  ok(seen[0] === 'events.whenflag' && seen[1] === 'pen.clear' && seen[2] === 'motion.goto', '★★★ 從帽子開始一塊一塊亮：綠旗 → 筆跡全部清除 → 定位', seen);
+  ok(seen.includes('my.call') && seen.includes('pen.down'), '　呼叫副程式時跳進「定義」裡面亮', seen);
+  ok(host().querySelectorAll('.bk-act').length > 0, '★ 外面包著它的（重複、定義）描黃邊');
+  ok(/第 \d+／\d+ 圈/.test(host().querySelector('.bk-looptag').textContent), '★ 顯示「第幾圈」', host().querySelector('.bk-looptag').textContent);
+  host().querySelectorAll('.bk-flag')[1].click();
+  ok(!host().querySelector('.bk-run') && nextBtn.style.display === 'none', '按停止 ⇒ 亮燈收起來');
+
+  section('第 4 關 小鳥吃蟲（遊戲真的玩得起來）');
+  api = mount('4-3-1');
+  api.restore(L['4-3-1'].sprites.map(s => ({ d: [], p: clone(s.goal) })));
+  flag();
+  await sleep(700);
+  const bugs = () => api._debug.actors().filter(a => a.name === '蟲' && a.clone && a.alive);
+  const bird = () => api._debug.actors().find(a => a.name === '小鳥');
+  ok(bugs().length === 10, '★★★ 十隻蟲（分身）', bugs().length);
+  ok(!api._debug.actors().find(a => a.name === '蟲' && !a.clone).st.visible, '　本尊藏起來了');
+  const w = api._debug.world();
+  w.mouse.x = 50; w.mouse.y = -60; await sleep(120);
+  ok(bird().st.x === 50 && bird().st.y === -60, '★★ 小鳥跟著滑鼠跑', bird().st);
+  ok(bird().st.costume === '小鳥站立', '　沒按滑鼠 ⇒ 站立');
+  const target = bugs()[0];
+  const ang = 35 * Math.PI / 180, dx = -15, dy = 2;
+  const ox = dx * Math.cos(ang) - dy * Math.sin(ang), oy = dx * Math.sin(ang) + dy * Math.cos(ang);
+  w.mouse.x = Math.round(target.st.x - ox); w.mouse.y = Math.round(target.st.y - oy);
+  await sleep(120);
+  ok(api._debug.world().gone === 0, '★ 嘴巴碰到但沒按滑鼠 ⇒ 不會吃');
+  w.mouse.down = true;
+  await until(() => api._debug.world().gone > 0, 2000);
+  ok(bird().st.costume === '小鳥彎腰', '★ 按著滑鼠 ⇒ 彎腰');
+  ok(api._debug.world().gone >= 1 && !target.alive, '★★★ 按著滑鼠、嘴巴碰到 ⇒ 吃掉', api._debug.world().gone);
+  ok(bugs().length === 10, '★★ 吃一隻補一隻：還是十隻', bugs().length);
+  ok(/被吃掉/.test(host().querySelector('.bk-mons').textContent), '　舞台上數「被吃掉的蟲」');
+  ok(host().querySelectorAll('.bk-glowhat').length >= 2, '★ 正在跑的帽子積木亮起來（看得出哪幾段同時在跑）');
+  w.mouse.down = false;
+  host().querySelectorAll('.bk-flag')[1].click();
+  ok(bugs().length === 0, '按停止 ⇒ 分身清掉（和 Scratch 一樣）');
+
+  section('編輯：整串一起拖、右鍵、復原、草稿');
+  let saved = null;
+  api = mount('6-3-1', { onChange: s => { saved = s; } });
+  load(api, L['6-3-1'].goal);
+  const ids0 = api.program.map(n => n.id);
+  const blk = [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === 'list.setidx');
+  blk.dispatchEvent(new W.PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 0, clientY: 0 }));
+  document.dispatchEvent(new W.PointerEvent('pointermove', { bubbles: true, clientX: 30, clientY: 30 }));
+  document.dispatchEvent(new W.PointerEvent('pointerup', { bubbles: true, clientX: 30, clientY: 30 }));
+  const ids1 = api.program.map(n => n.id);
+  ok(ids1.length === ids0.length && ids1.slice(0, 3).join() === ids0.slice(2, 5).join(), '★★ 拖「變數 位置 設為 1」⇒ 下面接著的整串跟著走', ids1);
+  [...host().querySelectorAll('button')].find(b => b.textContent === '↶ 復原').click();
+  ok(api.program.map(n => n.id).join() === ids0.join(), '★★ 復原 ⇒ 回到拖之前', api.program.map(n => n.id));
+  const blk2 = [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === 'control.ifover');
+  blk2.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, clientX: 5, clientY: 5 }));
+  const menu = document.querySelector('.bk-menu');
+  ok(!!menu && /複製/.test(menu.textContent) && /刪除/.test(menu.textContent), '★ 右鍵選單：複製、刪除');
+  [...menu.querySelectorAll('button')].find(b => /複製/.test(b.textContent)).click();
+  ok(api.program.filter(n => n.id === 'control.ifover').length === 2, '　複製 ⇒ 多一份');
+  const blk3 = [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === 'control.ifover');
+  blk3.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, clientX: 5, clientY: 5 }));
+  [...document.querySelector('.bk-menu').querySelectorAll('button')].find(b => /刪除/.test(b.textContent)).click();
+  ok(api.program.filter(n => n.id === 'control.ifover').length === 1, '　刪除 ⇒ 少一份');
+  await sleep(1400);
+  ok(Array.isArray(saved) && saved[0].p.length === api.program.length, '★★ 改完 1 秒多自動存草稿（給關卡頁存進資料庫）', saved && saved[0].p.length);
+  const api2 = mount('6-3-1', { initial: saved });
+  ok(JSON.stringify(api2.program) === JSON.stringify(api.program), '★★★ 草稿放回去 ⇒ 和存的時候一模一樣（重新整理不必重拼）');
+  ok(B.judge(L['6-3-1'], [api2.program]) === true, '　放回來的程式照樣判得過（格式沒變）');
+
+  section('點一下就執行（不必按綠旗）');
+  api = mount('4-2-1');
+  const cat = host().querySelector('.bk-sprite');
+  const x0 = cat.style.left;
+  const mv = [...host().querySelectorAll('.bk-pal .bk')].find(b => b.dataset.id === 'motion.move');
+  mv.dispatchEvent(new W.PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 1, clientY: 1 }));
+  document.dispatchEvent(new W.PointerEvent('pointerup', { bubbles: true, clientX: 1, clientY: 1 }));
+  await sleep(450);
+  ok(cat.style.left !== x0, '★★ 點積木區的「移動 10 點」⇒ 小貓馬上走（Scratch 就是這樣試積木的）', [x0, cat.style.left]);
+  ok(api.program.length === 0, '　點一下不會把積木放進程式區');
+
+  section('下拉選單、六角形');
+  api = mount('4-3-1');
+  const cos = [...host().querySelectorAll('.bk-pal .bk')].find(b => b.dataset.id === 'looks.costume');
+  const sel = cos && cos.querySelector('select');
+  ok(!!sel && [...sel.options].map(o => o.value).join() === '小鳥站立,小鳥彎腰', '★ 造型是下拉選單（這一關的造型名稱）', sel && [...sel.options].map(o => o.value));
+  const tc = [...host().querySelectorAll('.bk-pal .bk-rep')].find(b => b.dataset.id === 'sensing.touchcolor');
+  ok(tc.classList.contains('bk-bool') && tc.querySelector('select') && tc.querySelector('select').value === '紅', '★ 「碰到顏色」是六角形、顏色用選的');
+  const and = [...host().querySelectorAll('.bk-pal .bk-rep')].find(b => b.dataset.id === 'op.and');
+  ok(and.classList.contains('bk-bool') && and.querySelectorAll('.bk-hb').length === 2, '★ 「且」是六角形，兩個空格也是六角形（只能放判斷）');
+  const ifb = [...host().querySelectorAll('.bk-pal .bk')].find(b => b.dataset.id === 'control.if');
+  ok(ifb.querySelectorAll('.bk-hb').length === 1 && !ifb.querySelector('.bk-row input'), '★ 「如果」的條件格不能打字');
+  ok(B.judge(L['4-3-1'], L['4-3-1'].sprites.map(s => s.goal)) === true, '　判定照舊（存的值還是同一個字）');
+
+  section('關卡頁接線');
+  const lvSrc = fs.readFileSync(path.join(ROOT, '11502', 'level.html'), 'utf8');
+  ok(/stage: lv\.stage, menus: lv\.menus/.test(lvSrc), '關卡頁把舞台設定、下拉選單傳進去');
+  ok(/onChange: state => \{ if \(window\.saveDraft\) window\.saveDraft\(unit\.id, state\); \}/.test(lvSrc) && /initial: draft/.test(lvSrc), '★ 草稿：改了就存、打開就放回去');
+  ok(/modules: \{ scratch: \{ draft: \{ \[unitId\]: txt \} \} \}/.test(lvSrc), '　存在自己的進度 modules.scratch.draft（不碰星星那幾格）');
+  ['4-3-1', '6-2-1', '6-2-2', '6-3-1', '6-3-2'].forEach(id => ok(!!L[id].stage, id + ' 有舞台設定'));
+
+  console.log('\n通過 ' + pass + '／失敗 ' + fail);
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

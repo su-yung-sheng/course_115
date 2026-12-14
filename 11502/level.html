@@ -828,6 +828,12 @@ function draw(s) {
   }
 
   if (s.key === 'blocks') {
+    /* ★ 2026-12-14 全面升級：stage（按綠旗舞台上會發生什麼）、menus（下拉選單）、
+       initial／onChange（草稿：重新整理不必重拼，存在自己的進度 modules.scratch.draft）。 */
+    let draft = null;
+    try { draft = (window.__simDrafts || {})[unit.id] ? JSON.parse(window.__simDrafts[unit.id]) : null; } catch (e) { draft = null; }
+    if (window.__simApi && window.__simApi.stop) window.__simApi.stop();
+    window.__simUnit = unit.id;
     /* ⚠️ BLOCKS.mount 收的是「攤平的選項」，不是整個關卡物件。
        傳 lv 進去的話 palette／goal 都讀不到，畫面會是一個空的拼圖區 ——
        而且不會報錯，只會安靜地沒東西可拼。 */
@@ -836,7 +842,7 @@ function draw(s) {
     /* ★ sprites：一關有兩個角色時（第 4 關的蟲與小鳥），拼圖要分區。
        在真的 Scratch 裡那是兩份各自獨立的程式，不是一支很長的程式。
        ⚠️ 沒有 sprites 的關卡照舊走 goal —— 模組那邊會當成「一個沒有名字的角色」。 */
-    BLOCKS.mount(body, {
+    window.__simApi = BLOCKS.mount(body, {
       palette: lv.palette, goal: lv.goal, sprites: lv.sprites,
       alts: lv.alts, loose: lv.loose,
       /* ★ hide：虛擬碼裡要挖空的數字 —— 就是那一關刻意不說、
@@ -849,7 +855,10 @@ function draw(s) {
          programs：每個角色一份程式；log：檢查幾次、執行幾次、花幾秒。 */
       onPass: (all, programs, log) => { markPre(); simSubmit(unit.id, programs, log); advance(); },
       /* ★ 沒拼對 ⇒ 下一次「這一關要做出什麼」的閱讀時間拉長（10 → 20 → 30 秒，以日期記） */
-      onWrong: () => simWrong(unit.id)
+      onWrong: () => simWrong(unit.id),
+      stage: lv.stage, menus: lv.menus,
+      initial: draft,
+      onChange: state => { if (window.saveDraft) window.saveDraft(unit.id, state); }
     });
     return;
   }
@@ -1075,6 +1084,11 @@ render();
                            (mods.scratch && mods.scratch.quiz) || {},
                            (mods.scratch && mods.scratch.step) || {},
                            (mods.scratch && mods.scratch.play) || {});
+      /* 程式拼圖的草稿（2026-12-14）：拼圖已經掛上去而且還是空的，就把上次拼到一半的放回去 */
+      window.__simDrafts = (mods.scratch && mods.scratch.draft) || {};
+      if (window.__simApi && window.__simApi.isEmpty && window.__simApi.isEmpty() && window.__simUnit && window.__simDrafts[window.__simUnit]) {
+        try { window.__simApi.restore(JSON.parse(window.__simDrafts[window.__simUnit])); } catch (e) {}
+      }
       // 闖關路線（老師 2026-11-18）：要整份進度＋名冊上的老師放行旗標（stage_pass）
       let ro = null;     // 名冊這一筆（補送成功後重算路線還要用）
       try {
@@ -1117,6 +1131,19 @@ render();
       } catch (e) { console.error('先記下拼圖失敗', e); r.queued = false; }
     }
     return r;
+  };
+
+  /* 程式拼圖草稿（2026-12-14）：拼到一半重新整理、換電腦都拿得回來。
+     ⚠️ 存成字串（一關一格），太大就不存（正常的程式不到 5KB）；寫入失敗不影響拼圖本身。 */
+  window.saveDraft = async function (unitId, state) {
+    if (!sid || !unitId) return;
+    const txt = JSON.stringify(state || []);
+    if (txt.length > 20000) return;
+    window.__simDrafts = Object.assign({}, window.__simDrafts || {}, { [unitId]: txt });
+    try {
+      await setDoc(doc(db, window.CONFIG.COLLECTIONS.PROGRESS, sid),
+        { modules: { scratch: { draft: { [unitId]: txt } } } }, { merge: true });
+    } catch (e) { console.warn('草稿沒存進去（不影響拼圖）', e); }
   };
 
   window.savePre = async function (unitId) {
