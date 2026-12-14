@@ -550,7 +550,8 @@ section('★★ 成果卡：設計理念與過程（老師 12-02：重點在設�
   ok(/own \? C_OWN : C_TXT/.test(src5) && /row\('專題名稱', m\.scene, true\)/.test(src5) && /row\('研發人員', m\.team, false\)/.test(src5),
      '★★ PNG 版兩種顏色：學生填的藍、系統帶入的灰');
   ok(/藍色的字是研發人員自己填的/.test(src5), '★ PNG 版有圖例');
-  ok(/y > H - 150/.test(src5), '★ 版面滿了就停（不會畫出紙外）');
+  ok(!/y > H - 150/.test(src5) && /Math\.max\(H0, Math\.ceil\(end/.test(src5) && /return end;/.test(src5),
+     '★★ 內容放不下就把圖拉長（原本滿了就停，第四段「問題與解決」整段被切掉）');
   ok(!/jspdf|html2canvas|pdfmake/i.test(all5) && /toDataURL\('image\/png'\)/.test(all5), '★★ 不用 jsPDF（中文變豆腐字），canvas 自己畫 PNG');
   ok(J.fileName({ file: '二年3班/13*王<小>明' }) === '成果發表-二年3班13王小明.png' &&
      J.fileName({ scene: '玄關迎賓燈' }) === '成果發表-玄關迎賓燈.png' && J.fileName({}) === '成果發表-專題.png',

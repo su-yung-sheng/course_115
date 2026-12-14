@@ -245,10 +245,21 @@
     return out;
   }
   var C_OWN = '#1d4ed8', C_TXT = '#334155', C_KEY = '#64748b', C_ACC = '#7c3aed';
+  /* ★★ 老師 2026-12-14：「成果卡似乎無法在一張圖片完全呈現所有內容」——
+       原本固定 1000×1414（A4 直式），日誌 5 版、每版理由兩行時，**第四段「問題與解決」整段被切掉**
+       （版面滿了就停）—— 偏偏那是發表最重要的第三句。
+       ⇒ 先在小畫布上量一次內容多高，放得下就維持 A4 比例，放不下就把整張**往下拉長**，一個字都不丟。 */
+  function newCanvas(w, h) { var cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; }
   function drawCard(v, meta) {
-    var W = 1000, H = 1414, pad = 70;          // A4 直式的比例
-    var cv = document.createElement('canvas');
-    cv.width = W; cv.height = H;
+    var W = 1000, H0 = 1414, pad = 70;         // 最小是 A4 直式的比例
+    var end = paintCard(newCanvas(W, 10), v, meta, W, H0, pad);
+    var H = Math.max(H0, Math.ceil(end + pad + 100));   // 下面還要放圖例和簽名欄
+    var cv = newCanvas(W, H);
+    paintCard(cv, v, meta, W, H, pad);
+    return cv;
+  }
+  /** 畫一張卡，回傳內容畫到哪裡（y）—— drawCard 先拿它來量高度 */
+  function paintCard(cv, v, meta, W, H, pad) {
     var c = cv.getContext('2d');
     var FONT = '"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif';
     var m = meta || {}, IN = W - pad * 2;
@@ -294,7 +305,6 @@
       y += 6;
     }
     cardLines(v, m).forEach(function (r) {
-      if (y > H - 150) return;                 // ⚠️ 版面滿了就停（日誌最多列 LOG_SHOW 版，正常不會到這裡）
       if (r.s) return sec(r.s);
       if (r.t === 'spec') { row(r.k, r.v, false); gap = true; return; }
       if (r.t === 'note') { c.fillStyle = '#94a3b8'; c.font = '700 18px ' + FONT; c.fillText(r.v, pad + 10, y); y += 26; return; }
@@ -302,6 +312,7 @@
       if (r.t === 'log') return para(r.k, '理由：' + (r.v || '—'), true);
       para(r.n + '. ' + r.k, r.v, true);
     });
+    var end = y;
     var fy = H - pad - 56;
     c.fillStyle = C_OWN; c.font = '800 16px ' + FONT; c.fillText('■', pad, fy);
     c.fillStyle = C_KEY; c.fillText(' 藍色的字是研發人員自己填的；灰色是系統依設計帶入的', pad + 18, fy);
@@ -313,7 +324,7 @@
       c.fillStyle = '#94a3b8'; c.font = '700 18px ' + FONT;
       c.fillText(i === 0 ? '研發人員簽名' : '教師確認', x, sy + 24);
     });
-    return cv;
+    return end;
   }
   /* ★ 檔名「成果發表-班級_座號_姓名.png」。⚠️ 拿掉 Windows 不收的字和空白；讀不到身分就退回專題名稱。 */
   function safeName(t) { return String(t || '').replace(/[\\\/:*?"<>|\s]+/g, ''); }
