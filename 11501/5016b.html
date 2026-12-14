@@ -337,6 +337,9 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
       return snap.exists() ? snap.data() : null;
     };
 
+    /* Firestore 不收 undefined —— 寫入前一律清掉（JSON 來回會把值是 undefined 的欄位拿掉） */
+    function clean(o) { return JSON.parse(JSON.stringify(o)); }
+
     window.LABSAVE = {
       /** 現在是存得進雲端還是只存本機。頁面用它決定要不要顯示警告。 */
       onState(fn) { listeners.push(fn); fn(state, why); },
@@ -348,7 +351,18 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
         try {
           const snap = await getDoc(doc(db, COL, sid));
           const m = (snap.exists() && snap.data().modules) || {};
-          return Object.assign({}, mine, ((m.arduino || {})[unit]) || {});
+          const cloud = ((m.arduino || {})[unit]) || {};
+          /* ★ 本機有、雲端沒有的那幾格 ⇒ 補寫上去（老師 2026-12-14：第五節做完，教師端沒顯示完成）。
+             ⚠️ 只補「雲端沒有的」，不蓋掉雲端已經有的 —— 雲端那份才是老師看到的。 */
+          const miss = Object.keys(mine).filter(function (k) { return !(k in cloud); });
+          if (miss.length) {
+            const add = {};
+            miss.forEach(function (k) { add[k] = mine[k]; });
+            setDoc(doc(db, COL, sid), { studentId: sid, modules: { arduino: { [unit]: clean(add) } }, updatedAt: Date.now() }, { merge: true })
+              .then(function () { setState('cloud', ''); if (window.LABPROGRESS) window.LABPROGRESS.refresh(); })
+              .catch(function (e) { setState('local', '補寫失敗：' + (e && e.code || e)); });
+          }
+          return Object.assign({}, mine, cloud);
         } catch (e) {
           setState('local', '讀取失敗：' + (e && e.code || e));
           return mine;
@@ -375,7 +389,12 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
       },
       /** 記一段完成。part 是 'warm'／'checks'／'say'。 */
       async save(unit, part, info) {
-        const rec = Object.assign({ at: Date.now() }, info || {});
+        /* ⚠️⚠️ 老師 2026-12-14：「第五課完成後教師端沒有顯示完成」。
+           ★ 病根：第五節的成果卡回報的是 { work }，沒有 tries ⇒ 寫進去的是 { tries: undefined, … }，
+             而 Firestore **不收 undefined**（整筆 setDoc 被拒）—— 於是「完成」只存在學生這台電腦的
+             sessionStorage，學生自己看到完成、老師那邊沒有。第 1～4 節的檢核都有給 tries，所以沒事。
+           ⇒ 寫進去之前一律清掉 undefined（JSON 來回一次），不靠每個呼叫端自己記得。 */
+        const rec = clean(Object.assign({ at: Date.now() }, info || {}));
         const all = localAll();
         all[unit] = Object.assign({}, all[unit], { [part]: rec });
         try { sessionStorage.setItem(localKey, JSON.stringify(all)); } catch (e) {}

@@ -695,6 +695,21 @@ section('★★ 第五節接上頁面了');
 
   ok(/planRec = info\.plan/.test(page) && /save\.save\(UNIT, 'plan'/.test(page), '★★ 暖身做完把設計單存起來');
   ok(/save\.save\(UNIT, 'work'/.test(page), '★★ 模擬日誌和成果發表的內容都要存');
+  /* ⚠️⚠️ 老師 2026-12-14：「第五課完成後教師端沒有顯示完成」。
+     ★ 病根：成果卡回報 { work } 沒有 tries ⇒ 'checks' 寫成 { tries: undefined }，Firestore 整筆拒收，
+       完成只留在學生那台電腦（sessionStorage）。 */
+  {
+    const fn = (page.match(/function clean\(o\) \{[^}]*\}/) || [])[0];
+    ok(!!fn, '★★ LABSAVE 有一支 clean()（寫入前清掉 undefined）');
+    const clean = fn ? new Function(fn + '; return clean;')() : (x => x);
+    const r = clean({ at: 1, tries: undefined, startAt: 2, ms: 3 });
+    ok(!('tries' in r) && r.ms === 3 && r.at === 1, '★★ { tries: undefined } 清掉之後 Firestore 收得下（其他欄位照留）');
+    ok(/const rec = clean\(Object\.assign\(\{ at: Date\.now\(\) \}, info \|\| \{\}\)\);/.test(page),
+       '★★ save() 寫入前一律 clean() —— 不靠每個呼叫端自己記得給 tries');
+    ok(/const miss = Object\.keys\(mine\)\.filter\(function \(k\) \{ return !\(k in cloud\); \}\);/.test(page) &&
+       /modules: \{ arduino: \{ \[unit\]: clean\(add\) \} \}/.test(page),
+       '★★ 已經做完、但只存在本機的那幾格，下次打開會補寫到雲端（只補雲端沒有的）');
+  }
 }
 
 asyncPart().then(function () {
