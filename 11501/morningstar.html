@@ -32,7 +32,7 @@
        ‧ 每章頭目：森林史萊姆王（分裂）、洞窟巨蛛女王（吐網、天花板落下）、小鎮怪盜頭目（炸彈、偷金幣），
          魔王多第三階段（變暗＋火焰柱）。頭目倒下前出口封住，倒下掉金色寶箱。
        ‧ 傳說模式（二周目）：通關後解鎖，接著上一次通關的勇者玩；怪物更強、金色菁英怪、頭目多一招、個人最佳時間。
-       ‧ 閃避翻滾（Shift）、蓄力迴旋斬（按住攻擊）、爆擊與連擊、閃光哥布林、密室（裂縫牆）、
+       ‧ 閃避翻滾（Shift）、蓄力迴旋斬（Lv 3 學會的技能，按住攻擊）、爆擊與連擊、閃光哥布林、密室（裂縫牆）、
          陷阱（城堡地刺、洞窟落石）、森林釣魚、造型收集（7 套，存在雲端）。
      ⚠️ 原作的 window.__game 測試掛鉤、編輯器熱重載（window.claude.hot）已拿掉。
      ===================================================================== -->
@@ -240,6 +240,9 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .chip{padding:4px 12px;border:1px solid var(--rune);border-radius:12px;background:rgba(161,132,242,.15);font-size:14px}
 .chip:disabled{border-color:var(--brass-dim);background:none;color:var(--brass-dim);cursor:default}
 .muted{color:var(--muted);font-size:13px;margin:0}
+.howto{display:grid;gap:10px;margin:0 0 14px}
+.howto div{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;font-size:15px;line-height:1.65}
+.howto kbd{min-width:64px;text-align:center;font:700 13px var(--num);padding:3px 8px;border:1px solid var(--brass);border-radius:3px;color:var(--gold)}
 /* 酒館牌局 */
 .panel.wide{width:min(660px,100%)}
 .steps{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
@@ -472,9 +475,9 @@ const FOES = {
   O:{n:'召喚陣', hp:12, atk:0, def:0, spd:0, r:16, gold:[5,8], aggro:8, nest:1, xp:6},
   B:{n:'魔王', i:'👹', hp:110, atk:6, def:2, spd:58, r:28, gold:[0,0], aggro:8, boss:1, fixed:1, final:1},
   // ── 各章頭目（2026-12-15）──
-  W:{n:'史萊姆王', hp:70, atk:4, def:1, spd:60, r:26, gold:[0,0], aggro:14, boss:1, fixed:1, xp:20},
-  U:{n:'巨蛛女王', i:'🕷️', hp:100, atk:5, def:1, spd:62, r:24, gold:[0,0], aggro:14, boss:1, fixed:1, xp:25, size:58},
-  T:{n:'怪盜頭目', i:'🦹', hp:120, atk:6, def:2, spd:80, r:18, gold:[0,0], aggro:14, boss:1, fixed:1, xp:30, size:42},
+  W:{n:'史萊姆王', hp:55, atk:4, def:1, spd:60, r:26, gold:[0,0], aggro:14, boss:1, fixed:1, xp:20},
+  U:{n:'巨蛛女王', i:'🕷️', hp:85, atk:5, def:1, spd:62, r:24, gold:[0,0], aggro:14, boss:1, fixed:1, xp:25, size:58},
+  T:{n:'怪盜頭目', i:'🦹', hp:100, atk:6, def:2, spd:80, r:18, gold:[0,0], aggro:14, boss:1, fixed:1, xp:30, size:42},
   J:{n:'閃光哥布林', i:'👺', hp:10, atk:0, def:0, spd:116, r:12, gold:[0,0], aggro:10, goblin:1, xp:6},
 };
 
@@ -739,9 +742,20 @@ function cardBody(key) {
     <p class="what">${c.what}</p>
     <div class="blocks"><div class="cap">用積木來想</div>${c.b.map(([k, t]) => `<div class="blk ${k}">${t}</div>`).join('')}</div>`;
 }
+// 技能卡：升級學會新招式時跳出來，說明新的按法（跟「程式觀念提示」開關無關，一定會跳）
+const SKILL_CARDS = {
+  spin:() => `<p class="eyebrow">新技能 · Lv ${SPIN_LV} 學會</p>
+    <h3>🌀 蓄力迴旋斬</h3><p class="topic">攻擊鍵從現在起有兩種按法</p>
+    <div class="howto"><div><kbd>點一下</kbd><span>普通攻擊。想連續砍就一下一下按（按住不會再自動連砍）。</span></div>
+    <div><kbd>按住</kbd><span>腳下出現一個圈，圈滿變<b>金色</b>時放開 → 轉一圈砍到身邊<b>所有</b>敵人，傷害 ×1.5。拿弓的話是一次射出三支散開的箭。</span></div></div>
+    <p class="what">被一群怪包圍時最好用。蓄力時還是可以走動，但太早放開只會白白浪費時間。</p>
+    <p class="muted">鍵盤：空白鍵或 J　手機：右下角 ⚔️ 鈕</p>`,
+};
 function showCard(key) {
   UI.card = key;
-  $('#pCard').innerHTML = cardBody(key) + `<div class="acts"><button class="btn primary" data-a="ok">知道了</button></div>
+  const sk = key.startsWith('skill:') ? SKILL_CARDS[key.slice(6)] : null;
+  $('#pCard').innerHTML = sk ? sk() + `<div class="acts"><button class="btn primary" data-a="ok">來試試看</button></div>`
+    : cardBody(key) + `<div class="acts"><button class="btn primary" data-a="ok">知道了</button></div>
     <p class="muted" style="margin-top:10px">看過的觀念都收在暫停選單的「程式觀念」裡。</p>`;
   $('#mCard').hidden = false; sfx('pick');
   $('#pCard [data-a="ok"]').focus({preventScroll:true});
@@ -773,7 +787,7 @@ function newPlayer(s) {
     quests:s.quests ? {...s.quests} : {hermit:0, dwarf:0},
     talked:s.talked ? {...s.talked} : {},
     kills:s.kills ?? 0, deaths:s.deaths ?? 0, time:s.time ?? 0, lv:s.lv ?? 1, xp:s.xp ?? 0,
-    ng:s.ng ? 1 : 0, goblins:s.goblins ?? 0,
+    ng:s.ng ? 1 : 0, goblins:s.goblins ?? 0, skills:s.skills ? {...s.skills} : {},
     atkCd:0, swing:0, swingDir:{x:0,y:1}, hitSet:null, inv:0,
     roll:0, rollCd:0, rollDir:{x:0,y:1}, charge:0, spin:0, combo:0, comboT:0,
   };
@@ -1459,9 +1473,15 @@ function updatePlayer(dt) {
   P.atkCd -= dt; P.inv -= dt;
   if (P.swing > 0) { P.swing -= dt; meleeHits(); }
   if (P.spin > 0) { P.spin -= dt; spinHits(); }
-  if (input.atkQ && P.atkCd <= 0) { input.atkQ = false; attack(); }
-  // 按住攻擊鍵就在蓄力；放開時夠久就使出迴旋斬（見 releaseAttack）
-  if (input.atkHeld && P.swing <= 0) P.charge += dt; else if (!input.atkHeld) P.charge = 0;
+  if (!spinReady()) {
+    // 還沒學會迴旋斬：按住攻擊鍵就一直連續攻擊
+    if ((input.atkQ || input.atkHeld) && P.atkCd <= 0) { input.atkQ = false; attack(); }
+    P.charge = 0;
+  } else {
+    if (input.atkQ && P.atkCd <= 0) { input.atkQ = false; attack(); }
+    // 按住攻擊鍵就在蓄力；放開時夠久就使出迴旋斬（見 releaseAttack）
+    if (input.atkHeld && P.swing <= 0) P.charge += dt; else if (!input.atkHeld) P.charge = 0;
+  }
   // 踩到新的一格（音階石用）
   const tk = Math.floor(P.x / T) + ',' + Math.floor(P.y / T);
   if (tk !== G.lastTile) { G.lastTile = tk; onTile(Math.floor(P.x / T), Math.floor(P.y / T)); }
@@ -1545,7 +1565,7 @@ function gainXp(base, x, y, minion) {
   if (up) {
     P.hp = P.maxHp;
     burst(P.x, P.y, 26, '#f0c35a'); text(P.x, P.y - 34, `升級！Lv ${P.lv}`, '#f0c35a', true);
-    toast(`升到 Lv ${P.lv}！最大生命 +${up * 2}，生命回滿。`); sfx('level'); learn('judge');
+    toast(`升到 Lv ${P.lv}！最大生命 +${up * 2}，生命回滿。`); sfx('level'); learn('judge'); checkSkills();
   }
 }
 function dropCoin(x, y, v, still) {
@@ -2286,7 +2306,7 @@ function showSkins() {
 function startLegend() {
   const rec = STORE.get(), c = rec.carry;
   if (!c) return;
-  P = newPlayer({hp:c.maxHp, maxHp:c.maxHp, lv:c.lv, xp:0, gold:c.gold, bag:c.bag, equip:c.equip, cards:{...rec.cards}, ng:1});
+  P = newPlayer({hp:c.maxHp, maxHp:c.maxHp, lv:c.lv, xp:0, gold:c.gold, bag:c.bag, equip:c.equip, cards:{...rec.cards}, ng:1, skills:{spin:1}});
   cardQ.length = 0; hideScreen(); loadArea(1);
   setTimeout(() => toast('⭐ 傳說模式：怪物更強，偶爾會出現金色的菁英怪！'), 3400);
 }
@@ -2302,9 +2322,17 @@ function roll() {
   P.rollDir = l > .2 ? {x:mx / l, y:my / l} : {...P.dir};
   P.roll = .28; P.rollCd = .7; P.inv = Math.max(P.inv, .32); P.charge = 0; sfx('roll');
 }
+// 迴旋斬是升到 Lv 3 才學會的技能（傳說模式一開始就會）；學會之前按住攻擊鍵是連續攻擊
+const SPIN_LV = 3;
+function spinReady() { return !!P && (P.lv >= SPIN_LV || !!P.ng); }
+function checkSkills() {
+  if (!P || !spinReady() || P.skills.spin) return;
+  P.skills.spin = 1;
+  if (!cardQ.includes('skill:spin')) cardQ.unshift('skill:spin');
+}
 function releaseAttack() {
   input.atkHeld = false;
-  if (P && G && P.charge >= .55 && P.hp > 0 && !blockedUI()) spin();
+  if (P && G && spinReady() && P.charge >= .55 && P.hp > 0 && !blockedUI()) spin();
   if (P) P.charge = 0;
 }
 function spin() {
@@ -2849,7 +2877,7 @@ function updateHud() {
 
 /* ================= 存檔 ================= */
 function snapshot() {
-  return {v:2, area:G.idx, ak:G.A.key, hp:P.maxHp, maxHp:P.maxHp, gold:P.gold, bag:P.bag.slice(), equip:{...P.equip}, quests:{...P.quests}, talked:{...P.talked}, kills:P.kills, deaths:P.deaths, time:P.time, lv:P.lv, xp:P.xp, cards:{...P.cards}, ng:P.ng, goblins:P.goblins};
+  return {v:2, area:G.idx, ak:G.A.key, hp:P.maxHp, maxHp:P.maxHp, gold:P.gold, bag:P.bag.slice(), equip:{...P.equip}, quests:{...P.quests}, talked:{...P.talked}, kills:P.kills, deaths:P.deaths, time:P.time, lv:P.lv, xp:P.xp, cards:{...P.cards}, ng:P.ng, goblins:P.goblins, skills:{...P.skills}};
 }
 // 每章開頭存一份（loadArea 呼叫）。存檔格式照原作的 v2，整份放進 games.morningstar.save
 function writeSave() { if (STORE) STORE.update(r => { r.save = snapshot(); GAMESAVE.addCards(r, P.cards); }); }
@@ -2874,7 +2902,7 @@ function showTitle() {
     <div class="keys">
       <div><kbd>WASD／方向鍵</kbd>移動</div><div><kbd>空白鍵／J</kbd>攻擊</div><div><kbd>E</kbd>開寶箱、說話</div>
       <div><kbd>I／1～8</kbd>背包／快速使用</div><div><kbd>Q／L</kbd>喝藥水／任務日誌</div><div><kbd>Shift</kbd>閃避翻滾</div>
-      <div><kbd>按住空白鍵</kbd>蓄力迴旋斬</div><div><kbd>E</kbd>釣魚、開寶箱</div><div><kbd>Esc</kbd>暫停</div>
+      <div><kbd>按住空白鍵</kbd>連續攻擊；Lv 3 起改成蓄力迴旋斬</div><div><kbd>E</kbd>釣魚、開寶箱</div><div><kbd>Esc</kbd>暫停</div>
     </div>
     <div class="acts">
       ${s ? `<button class="btn primary" data-go="continue">繼續：${AREAS[saveAreaIdx(s)].ch} ${AREAS[saveAreaIdx(s)].name}</button>` : ''}
@@ -2919,6 +2947,7 @@ function startGame(save, from) {
   cardQ.length = 0;
   hideScreen();
   loadArea(save ? saveAreaIdx(save) : (from || 0));
+  checkSkills();                     // 舊存檔已經 Lv 3 以上：補跳一次技能卡
 }
 // 倒下時：身上的裝備散落在原地，可以回去撿；金幣少一半，找不回來
 function dropGear() {

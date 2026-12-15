@@ -10,7 +10,8 @@
    ★ 老師 2026-12-15：擴充本篇 —— 洞窟和魔王城之間加「第三章 鐘樓小鎮」
      （酒館牌局＝單元 6、鐘樓樂譜鎖＝單元 3，都在主線上），每章加支線、任務日誌。
      觀念卡 14 → 18 張。見 ⑦。
-   ★ 同一天再加：每章頭目、傳說模式（二周目）、閃避／蓄力／連擊、閃光哥布林、密室、陷阱、釣魚、造型。見 ⑧。 */
+   ★ 同一天再加：每章頭目、傳說模式（二周目）、閃避／蓄力／連擊、閃光哥布林、密室、陷阱、釣魚、造型。見 ⑧。
+   ★ 老師追問「操作改變能不能當成升級的技能？」⇒ 迴旋斬改成 Lv 3 學會，學會時跳「新技能」卡。見 ⑧。 */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -216,13 +217,23 @@ section('③ 雲端存檔：延遲寫入、失敗要講、讀不到不可以寫'
     ok(/if \(e\.hp < e\.max \/ 4 && !e\.beam\)/.test(CODE) && /G\.bossDark = true/.test(CODE), '★ 魔王第三階段：血剩 1/4 畫面變暗、火焰柱');
     /* 傳說模式 */
     ok(/hp = Math\.round\(hp \* 1\.6\); if \(atk > 0\) atk \+= 2;/.test(CODE) && /Math\.random\(\) < \.15\) \{ elite = true;/.test(CODE), '★★ 傳說模式：怪物 ×1.6 血、+2 攻擊；15% 是金色菁英怪');
-    ok(/r\.carry = \{lv:P\.lv, maxHp:P\.maxHp, gold:P\.gold, bag:P\.bag\.slice\(\), equip:\{\.\.\.P\.equip\}\};/.test(CODE) && /function startLegend\(\)[\s\S]{0,400}ng:1\}\);[\s\S]{0,80}loadArea\(1\);/.test(CODE),
+    ok(/r\.carry = \{lv:P\.lv, maxHp:P\.maxHp, gold:P\.gold, bag:P\.bag\.slice\(\), equip:\{\.\.\.P\.equip\}\};/.test(CODE) && /function startLegend\(\)[\s\S]{0,400}ng:1, skills:\{spin:1\}\}\);[\s\S]{0,80}loadArea\(1\);/.test(CODE),
        '★★ 傳說模式從上一次通關的勇者接著玩（等級、裝備、背包保留），從第一章出發');
     ok(/function legendOpen\(\) \{ return !!\(STORE && STORE\.get\(\)\.clearCount > 0 && STORE\.get\(\)\.carry\); \}/.test(CODE), '　通關過一次才出現「傳說模式」');
     ok(/newBest = GAMESAVE\.setBest\(r, mode, P\.time\)/.test(CODE) && !/排行|排名/.test(CODE.replace(/不排行|不做排行/g, '')), '★ 個人最佳時間（不做排行）');
     /* 動作 */
     ok(/P\.roll = \.28; P\.rollCd = \.7; P\.inv = Math\.max\(P\.inv, \.32\);/.test(CODE), '★ 閃避翻滾：翻滾的瞬間不會受傷');
     ok(/P\.charge >= \.55/.test(CODE) && /Math\.round\(stats\(\)\.atk \* 1\.5\)/.test(CODE), '★ 蓄力迴旋斬：按住 0.55 秒、1.5 倍傷害');
+    ok(/const SPIN_LV = 3;/.test(CODE) && /function spinReady\(\) \{ return !!P && \(P\.lv >= SPIN_LV \|\| !!P\.ng\); \}/.test(CODE),
+       '★★ 迴旋斬是 Lv 3 學會的技能（傳說模式一開始就會）——老師：操作改變要讓學生知道');
+    ok(/if \(!spinReady\(\)\) \{[\s\S]{0,120}if \(\(input\.atkQ \|\| input\.atkHeld\) && P\.atkCd <= 0\)/.test(CODE),
+       '★★ 學會之前：按住攻擊鍵還是原本的連續攻擊（新手不會突然打不出去）');
+    ok(/if \(P && G && spinReady\(\) && P\.charge >= \.55/.test(CODE), '　學會之前放開攻擊鍵不會使出迴旋斬');
+    ok(/learn\('judge'\); checkSkills\(\);/.test(CODE) && /cardQ\.unshift\('skill:spin'\)/.test(CODE) && /P\.skills\.spin = 1;/.test(CODE),
+       '★★ 升到 Lv 3 跳出「新技能」卡，說明新的按法（只跳一次）');
+    ok(!/function checkSkills\(\)[^}]*hintsOn/.test(CODE), '★ 技能卡不受「程式觀念提示」開關影響（操作說明一定要看到）');
+    ok(/skills:\{\.\.\.P\.skills\}\}/.test(CODE) && /loadArea\(save \? saveAreaIdx\(save\) : \(from \|\| 0\)\);\s*checkSkills\(\);/.test(CODE),
+       '　看過技能卡記在存檔；舊存檔已經 Lv 3 以上，繼續遊戲時補跳一次');
     ok(/Math\.random\(\) < \.12/.test(CODE) && /function addCombo\(\)/.test(CODE), '　爆擊 12%、連擊數');
     /* 小玩法 */
     ok(/e\.escape = 20;/.test(CODE) && /function reachableSpot\(/.test(CODE), '★ 閃光哥布林：一定出現在走得到的地方，20 秒沒抓到就逃走');
