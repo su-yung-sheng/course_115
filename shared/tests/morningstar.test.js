@@ -9,7 +9,8 @@
      整合時最容易被順手「修好」的就是它們。
    ★ 老師 2026-12-15：擴充本篇 —— 洞窟和魔王城之間加「第三章 鐘樓小鎮」
      （酒館牌局＝單元 6、鐘樓樂譜鎖＝單元 3，都在主線上），每章加支線、任務日誌。
-     觀念卡 14 → 18 張。見 ⑦。 */
+     觀念卡 14 → 18 張。見 ⑦。
+   ★ 同一天再加：每章頭目、傳說模式（二周目）、閃避／蓄力／連擊、閃光哥布林、密室、陷阱、釣魚、造型。見 ⑧。 */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -67,6 +68,16 @@ section('② 存檔資料的整理');
   const last = r.clears[19];
   ok(last.time === 624 && last.lv === 5 && last.kills === 80 && last.deaths === 2 && last.cards === 2 && last.at === 1024,
      '★★ 通關紀錄：時間（秒，四捨五入）、等級、打倒數、倒下次數、觀念卡數');
+  ok(last.mode === 'normal' && GS.addClear(GS.blank(), { ng: 1, time: 1 }, 1).mode === 'legend', '　通關紀錄記是哪一種模式（一般／傳說）');
+  /* 傳說模式、造型（2026-12-15） */
+  ok(JSON.stringify(GS.SKIN_KEYS) === '["knight","hero","elf","mage","cat","robot","gold"]', '造型 7 套（名字只能往後加）');
+  const b2 = GS.blank();
+  ok(b2.skins.knight === 1 && b2.skin === 'knight' && b2.carry === null && Object.keys(b2.best).length === 0, '空白存檔：只有劍士造型、沒有接續的勇者、沒有最佳時間');
+  const n2 = GS.normalize({ skins: { gold: 1, hack: 1 }, skin: 'hack', best: { normal: 600.4, legend: 'x' }, carry: { bag: [] } });
+  ok(n2.skins.gold === 1 && !n2.skins.hack && n2.skin === 'knight', '★ 認不得的造型不收；穿著沒解鎖的造型 ⇒ 換回劍士');
+  ok(n2.best.normal === 600 && !('legend' in n2.best) && Array.isArray(n2.carry.bag), '★ 最佳時間只收數字；接續的勇者要有背包');
+  ok(GS.setBest(n2, 'normal', 700) === false && GS.setBest(n2, 'normal', 500) === true && n2.best.normal === 500, '★★ 最佳時間：比原本快才換（只跟自己比，不排行）');
+  ok(GS.unlockSkin(n2, 'cat') === true && GS.unlockSkin(n2, 'cat') === false && GS.unlockSkin(n2, 'hack') === false, '　解鎖造型：第一次才算、不認得的不收');
 }
 
 section('③ 雲端存檔：延遲寫入、失敗要講、讀不到不可以寫');
@@ -189,6 +200,40 @@ section('③ 雲端存檔：延遲寫入、失敗要講、讀不到不可以寫'
     ok(/if \(P\.quests\.mail === 1\) \{ MAIL\.forEach[\s\S]{0,120}P\.quests\.mail = 0; \}/.test(CODE), '★ 離開小鎮時信還沒送完 ⇒ 退回（不會把信帶到魔王城）');
     ok(/if \(e\.F\.ore\) \{[\s\S]{0,200}return;\s*\}\s*e\.dead = true; P\.kills\+\+;/.test(CODE), '★ 礦脈不算打倒的怪物（不影響結算的平均、懸賞）');
     ok(/case 'KeyL'/.test(CODE) || /c === 'KeyL'/.test(CODE), '按 L 打開任務日誌');
+  }
+
+  section('⑧ 頭目、傳說模式、動作與小玩法（老師 2026-12-15：娛樂性）');
+  {
+    ok(/W:\{n:'史萊姆王'[^}]*boss:1/.test(CODE) && /U:\{n:'巨蛛女王'[^}]*boss:1/.test(CODE) && /T:\{n:'怪盜頭目'[^}]*boss:1/.test(CODE),
+       '★ 三章各一隻頭目：史萊姆王、巨蛛女王、怪盜頭目');
+    ok(/B:\{n:'魔王'[^}]*final:1/.test(CODE) && /if \(e\.F\.final\) win\(\);\s*else if \(e\.F\.boss\) bossDown\(e\);/.test(CODE), '★★ 只有魔王倒下才通關；其他頭目倒下是 bossDown');
+    ok((CODE.match(/boss:\{type:'[WUT]', rect:\[/g) || []).length === 3 && /need:\(\) => G\.song\.done/.test(CODE), '　頭目房：森林、洞窟、小鎮（小鎮要鐘響之後才出現）');
+    ok(/if \(G\.A\.boss && G\.bossState !== 'dead'\) \{/.test(CODE), '★★ 頭目倒下之前出口是封住的');
+    ok(/G\.objs\.push\(\{kind:'bosschest'[\s\S]{0,120}item:G\.A\.boss\.chest\}\)/.test(CODE), '　頭目倒下掉金色寶箱');
+    ok(/const marks = G\.ng \? \[2 \/ 3, 1 \/ 3, 1 \/ 6\] : \[2 \/ 3, 1 \/ 3\];/.test(CODE), '★ 史萊姆王：血到 2/3、1/3 分裂（傳說模式多一次、一次分四隻）');
+    ok(/kind:'shadow'[\s\S]{0,80}land:/.test(CODE) && /e\.hidden = true;/.test(CODE), '★ 巨蛛女王：爬上天花板，從地上影子的位置掉下來（先看得到影子才躲得掉）');
+    ok(/src\.type === 'T' && P\.gold > 0/.test(CODE) && /Math\.ceil\(e\.stolen \* 1\.5\)/.test(CODE), '★ 怪盜頭目：撞到會偷金幣，打倒他還回 1.5 倍');
+    ok(/if \(e\.hp < e\.max \/ 4 && !e\.beam\)/.test(CODE) && /G\.bossDark = true/.test(CODE), '★ 魔王第三階段：血剩 1/4 畫面變暗、火焰柱');
+    /* 傳說模式 */
+    ok(/hp = Math\.round\(hp \* 1\.6\); if \(atk > 0\) atk \+= 2;/.test(CODE) && /Math\.random\(\) < \.15\) \{ elite = true;/.test(CODE), '★★ 傳說模式：怪物 ×1.6 血、+2 攻擊；15% 是金色菁英怪');
+    ok(/r\.carry = \{lv:P\.lv, maxHp:P\.maxHp, gold:P\.gold, bag:P\.bag\.slice\(\), equip:\{\.\.\.P\.equip\}\};/.test(CODE) && /function startLegend\(\)[\s\S]{0,400}ng:1\}\);[\s\S]{0,80}loadArea\(1\);/.test(CODE),
+       '★★ 傳說模式從上一次通關的勇者接著玩（等級、裝備、背包保留），從第一章出發');
+    ok(/function legendOpen\(\) \{ return !!\(STORE && STORE\.get\(\)\.clearCount > 0 && STORE\.get\(\)\.carry\); \}/.test(CODE), '　通關過一次才出現「傳說模式」');
+    ok(/newBest = GAMESAVE\.setBest\(r, mode, P\.time\)/.test(CODE) && !/排行|排名/.test(CODE.replace(/不排行|不做排行/g, '')), '★ 個人最佳時間（不做排行）');
+    /* 動作 */
+    ok(/P\.roll = \.28; P\.rollCd = \.7; P\.inv = Math\.max\(P\.inv, \.32\);/.test(CODE), '★ 閃避翻滾：翻滾的瞬間不會受傷');
+    ok(/P\.charge >= \.55/.test(CODE) && /Math\.round\(stats\(\)\.atk \* 1\.5\)/.test(CODE), '★ 蓄力迴旋斬：按住 0.55 秒、1.5 倍傷害');
+    ok(/Math\.random\(\) < \.12/.test(CODE) && /function addCombo\(\)/.test(CODE), '　爆擊 12%、連擊數');
+    /* 小玩法 */
+    ok(/e\.escape = 20;/.test(CODE) && /function reachableSpot\(/.test(CODE), '★ 閃光哥布林：一定出現在走得到的地方，20 秒沒抓到就逃走');
+    ok(/case '%': obj\('crack'\); G\.objs\[G\.objs\.length-1\]\.hp = 3;/.test(CODE) && /y >= G\.crackRow && !G\.crackOpen/.test(CODE), '★ 密室：裂縫牆打三下就破；打破之前小地圖不洩漏');
+    const M = JSON.parse(PAGE.match(/const MAPS = (\{.*?\});\n/s)[1]);
+    ok(['forest', 'cave', 'town', 'castle'].every(k => M[k].join('').includes('%') && M[k].join('').includes('V')), '　四章各有一間密室（裂縫牆＋寶箱）');
+    ok(M.castle.join('').split('^').length - 1 === 4 && /rocks:\[10,8,29,17\]/.test(CODE), '★ 陷阱：魔王城地刺、洞窟大廳落石');
+    ok(M.forest.join('').includes('F') && /fishLeft:5/.test(CODE), '★ 森林湖邊釣魚（一章 5 條）');
+    const sk = CODE.slice(CODE.indexOf('const SKINS = {'), CODE.indexOf('function curSkin'));
+    ok(JSON.stringify((sk.match(/^  ([a-z]+):\{i:/gm) || []).map(x => x.trim().split(':')[0])) === JSON.stringify(GS.SKIN_KEYS), '★ 遊戲的造型和存檔認得的 7 套一致');
+    ok(/if \(UI\.card\) \{ UI\.card = null; \$\('#mCard'\)\.hidden = true; \}/.test(CODE), '　切到全螢幕畫面時先收起觀念卡（不會留在通關畫面後面）');
   }
 
   section('⑥ 程式設計頁的入口');

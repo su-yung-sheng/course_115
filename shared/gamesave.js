@@ -20,6 +20,10 @@
        cards: { add:1, ins:1, … },  收集過的觀念卡（跨每一輪累積，只增不減）
        clears: [ {at, time, lv, kills, deaths, gold, maxHp, cards} … ]  最近 20 次通關
        clearCount: n,               總通關次數
+       ── 2026-12-15 傳說模式、造型 ──
+       carry: {lv, maxHp, gold, bag, equip} | null   最近一次通關時的勇者（傳說模式從這裡接著玩）
+       best: { normal: 秒, legend: 秒 }              自己的最快通關時間（只跟自己比，不排行）
+       skins: { hero:1, gold:1, … },  skin: 'hero'   解鎖的造型、現在穿哪一套
        updatedAt }
    ⚠️ 寫入一律用 mergeFields:['games.morningstar'] 整欄覆寫 ——
       用一般的 merge 的話，舊存檔的 talked／quests 會和新的一輪「合併」，
@@ -37,8 +41,12 @@
                    'avg', 'random', 'scope', 'collide', 'clone', 'sync',
                    'play', 'deck', 'shuffle', 'deal'];
 
+  // 造型（2026-12-15）：名字只能往後加，舊存檔用名字記
+  var SKIN_KEYS = ['knight', 'hero', 'elf', 'mage', 'cat', 'robot', 'gold'];
+
   function blank() {
-    return { v: 1, trained: false, save: null, cards: {}, clears: [], clearCount: 0 };
+    return { v: 1, trained: false, save: null, cards: {}, clears: [], clearCount: 0,
+             carry: null, best: {}, skins: { knight: 1 }, skin: 'knight' };
   }
 
   function num(x, d) { x = Number(x); return isFinite(x) ? x : (d || 0); }
@@ -56,7 +64,27 @@
       r.clears = raw.clears.filter(function (c) { return c && typeof c === 'object'; }).slice(-CLEARS_CAP);
     }
     r.clearCount = Math.max(num(raw.clearCount), r.clears.length);
+    if (raw.carry && typeof raw.carry === 'object' && Array.isArray(raw.carry.bag)) r.carry = raw.carry;
+    if (raw.best && typeof raw.best === 'object') {
+      ['normal', 'legend'].forEach(function (m) { var t = Number(raw.best[m]); if (isFinite(t) && t > 0) r.best[m] = Math.round(t); });
+    }
+    if (raw.skins && typeof raw.skins === 'object') SKIN_KEYS.forEach(function (k) { if (raw.skins[k]) r.skins[k] = 1; });
+    r.skins.knight = 1;
+    r.skin = (typeof raw.skin === 'string' && r.skins[raw.skin]) ? raw.skin : 'knight';
     return r;
+  }
+
+  /** 最快通關時間：比原本快才換掉。回傳是不是新紀錄。 */
+  function setBest(rec, mode, sec) {
+    sec = Math.round(num(sec));
+    if (!(sec > 0) || (mode !== 'normal' && mode !== 'legend')) return false;
+    if (rec.best[mode] && rec.best[mode] <= sec) return false;
+    rec.best[mode] = sec; return true;
+  }
+  /** 解鎖造型。回傳是不是第一次解鎖。 */
+  function unlockSkin(rec, k) {
+    if (SKIN_KEYS.indexOf(k) < 0 || rec.skins[k]) return false;
+    rec.skins[k] = 1; return true;
   }
 
   /** 把這一輪拿到的卡併進收藏（只增不減）。回傳有沒有新卡。 */
@@ -75,7 +103,8 @@
       time: Math.round(num(P && P.time)),
       lv: num(P && P.lv, 1), kills: num(P && P.kills), deaths: num(P && P.deaths),
       gold: num(P && P.gold), maxHp: num(P && P.maxHp),
-      cards: CARD_KEYS.filter(function (k) { return P && P.cards && P.cards[k]; }).length
+      cards: CARD_KEYS.filter(function (k) { return P && P.cards && P.cards[k]; }).length,
+      mode: P && P.ng ? 'legend' : 'normal'
     };
     rec.clears = rec.clears.concat([c]).slice(-CLEARS_CAP);
     rec.clearCount = num(rec.clearCount) + 1;
@@ -162,8 +191,8 @@
   }
 
   global.GAMESAVE = {
-    VERSION: VERSION, KEY: KEY, CLEARS_CAP: CLEARS_CAP, CARD_KEYS: CARD_KEYS,
-    blank: blank, normalize: normalize, addCards: addCards, addClear: addClear,
+    VERSION: VERSION, KEY: KEY, CLEARS_CAP: CLEARS_CAP, CARD_KEYS: CARD_KEYS, SKIN_KEYS: SKIN_KEYS,
+    blank: blank, normalize: normalize, addCards: addCards, addClear: addClear, setBest: setBest, unlockSkin: unlockSkin,
     unlocked: unlocked, createStore: createStore
   };
 })(typeof window !== 'undefined' ? window : this);
