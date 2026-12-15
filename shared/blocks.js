@@ -507,6 +507,9 @@
       '          position:relative;overflow:hidden}',
       '.bk-sprite{position:absolute;font-size:34px;line-height:1;',
       '           transition:left .25s,top .25s,transform .25s}',
+      '.bk-canclick .bk-sprite{cursor:pointer}',
+      '@keyframes bkpoke{0%,100%{filter:none}50%{filter:drop-shadow(0 0 8px #f59e0b) drop-shadow(0 0 3px #f59e0b)}}',
+      '.bk-sprite.bk-poke{animation:bkpoke .5s ease-in-out 4}',
       '.bk-bubble{position:absolute;background:#fff;border:1px solid #c8cbd6;border-radius:12px;',
       '           padding:5px 10px;font-size:12px;color:#1f2937;max-width:150px;z-index:3}',
       /* ===== 2026-12-14 下學期全面升級 ===== */
@@ -1902,10 +1905,18 @@
       }
       pump();
     }
-    function mainMaker() {
+    /** 接在某一種帽子底下的積木（每個角色、每一頂這種帽子各一段，依序接起來）。
+        ★ 2026-12-15 老師決定照 Scratch：沒接在帽子底下的積木，按綠旗不會跑。 */
+    function scriptsFor(hat) {
+      var out = [];
+      /* 帽子也放進去：一步一步時先亮帽子（和 Scratch 一樣） */
+      SP.forEach(function (sp) { scriptsOf(sp.program, hat).forEach(function (sc) { out = out.concat(sc); }); });
+      return out;
+    }
+    function mainMaker(hat) {
       return function () {
         var T = newT(mainActor(), collectDefs(whole()));
-        var g = LCFG.harness === 'selection' ? harnessSel(T) : runList(whole(), T);
+        var g = LCFG.harness === 'selection' ? harnessSel(T) : runList(scriptsFor(hat || 'events.whenflag'), T);
         g.__T = T;
         return g;
       };
@@ -1917,6 +1928,7 @@
     function scriptsOf(list, hat) {
       var out = [], cur = null;
       (list || []).forEach(function (n) {
+        if (isDefine(n.id)) { cur = null; return; }
         if (DEFS[n.id] && DEFS[n.id].shape === 'hat') { cur = (n.id === hat) ? [n] : null; if (cur) out.push(cur); }
         else if (cur) cur.push(n);
       });
@@ -2113,12 +2125,38 @@
       });
     }
 
-    function run() {
+    /* ★ 2026-12-15 照 Scratch 的帽子規則（老師決定）：
+         綠旗（和「執行」按鈕）→ 只跑「當綠旗被點擊」底下的積木；
+         點舞台上的角色      → 只跑「當角色被點擊」底下的積木（第 6 關搜尋、插入排序）；
+         「定義」副程式        → 被呼叫才跑；6-2-1 照舊由系統外圈呼叫。
+         沒接在帽子底下的那一疊，按綠旗不會動 —— 但直接點它還是可以試跑（Scratch 也是）。
+       ⚠️ 判分（judge）完全沒動：這裡只管「按下去會不會動」。 */
+    function run(kind) {
       stats.runs++;
       if (GAME) return startGame();
+      var click = kind === 'click';
       stopAll(true);
       resetStage(); resetWorld();
-      startSeq(mainMaker());
+      if (LCFG.harness === 'selection') return startSeq(mainMaker());
+      var hat = click ? 'events.whenclicked' : 'events.whenflag';
+      var tops = whole();
+      if (!tops.some(function (n) { return n.id === hat; })) {
+        if (tops.length) say(noHatMsg(click, tops));
+        return;
+      }
+      startSeq(mainMaker(hat));
+    }
+    /** 按了卻沒有任何積木會跑：告訴學生為什麼（不然看起來像壞掉） */
+    function noHatMsg(click, tops) {
+      if (!click && tops.some(function (n) { return n.id === 'events.whenclicked'; })) {
+        pokeSprite();
+        return '👆 這段程式接在「當角色被點擊」底下 —— 點舞台上的角色才會開始。';
+      }
+      return '🚩 積木要接在「當綠旗被點擊」底下，按綠旗才會動。（還沒接上的那一疊，可以直接點它試跑。）';
+    }
+    function pokeSprite() {
+      if (!sprite) return;
+      sprite.classList.remove('bk-poke'); void sprite.offsetWidth; sprite.classList.add('bk-poke');
     }
 
     /* ===================================================================
@@ -2258,7 +2296,11 @@
       if (GAME && running) { e.preventDefault(); return; }
       /* 點舞台上的角色 ＝「當角色被點擊」（第 6～9 關的主程式就是這樣開始的） */
       var hit = Math.hypot(p.x - (st ? st.x : 0), p.y - (st ? st.y : 0)) < 40;
-      if (hit && !running && whole().some(function (n) { return n.id === 'events.whenclicked'; })) run();
+      if (hit && !running && whole().some(function (n) { return n.id === 'events.whenclicked'; })) run('click');
+    });
+    /* 程式裡有「當角色被點擊」時，滑鼠移到角色上變成手指 —— 提示「這個可以點」 */
+    stage.addEventListener('pointerover', function () {
+      stage.classList.toggle('bk-canclick', !GAME && whole().some(function (n) { return n.id === 'events.whenclicked'; }));
     });
     document.addEventListener('pointerup', function () { world.mouse.down = false; });
     var KEYMAP = { ' ': '空白', 'ArrowUp': '上', 'ArrowDown': '下', 'ArrowLeft': '左', 'ArrowRight': '右' };

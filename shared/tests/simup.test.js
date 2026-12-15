@@ -47,6 +47,9 @@ function mount(id, extra) {
 }
 const host = () => document.getElementById('sim');
 const flag = () => host().querySelectorAll('.bk-flag')[0].click();
+/** 點舞台上的角色（「當角色被點擊」）—— jsdom 量不到大小，點在 (0,0) ＝ 角色的起始位置 */
+const poke = () => host().querySelector('.bk-stage').dispatchEvent(new W.PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 0, clientY: 0 }));
+const say = () => { const m = [...host().querySelectorAll('div')].find(d => /^[👆🚩]/.test(d.textContent) && d.children.length === 0); return m ? m.textContent : ''; };
 const msgText = () => [...host().querySelectorAll('div')].filter(d => /^[✅❌🔁⏹↶]/.test(d.textContent) && d.children.length === 0).map(d => d.textContent).join('|');
 const bubbles = () => [...host().querySelectorAll('.bk-bubble')].filter(b => b.style.display !== 'none').map(b => b.textContent);
 const lists = () => { const o = {}; host().querySelectorAll('.bk-list').forEach(b => {
@@ -69,13 +72,13 @@ function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.de
   let api = mount('6-3-1'); api._debug.speed('fast'); load(api, L['6-3-1'].goal);
   let data = lists()['原始資料'];
   ok(data.length === 10 && new Set(data).size === 10, '舞台下方有一列 10 個不重複的數字', data);
-  flag();
+  poke();
   await answer(data[6]);
   await until(() => /找到了/.test(bubbles().join()));
   ok(bubbles().some(t => t === '找到了，位於第7個數字'), '★★★ 輸入第 7 個數字 ⇒ 「找到了，位於第7個數字」', bubbles());
   ok(api._debug.world().vars['位置'] === 7, '　位置 停在 7', api._debug.world().vars);
   ok(/位置/.test(host().querySelector('.bk-mons').textContent) && /詢問的答案/.test(host().querySelector('.bk-mons').textContent), '★ 舞台左上角看得到「位置」「詢問的答案」');
-  flag();
+  poke();
   await answer(0);
   await until(() => /沒有符合/.test(bubbles().join()));
   ok(bubbles().some(t => t === '沒有符合的數字'), '★★ 輸入清單裡沒有的 ⇒ 「沒有符合的數字」', bubbles());
@@ -85,7 +88,7 @@ function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.de
   section('第 8 關 誘餌：只有一個停止條件 ⇒ 停不下來');
   const bad = clone(L['6-3-1'].goal);
   bad.forEach(n => { if (n.id === 'control.untilfound') n.id = 'control.until'; });
-  load(api, bad); flag(); await answer(0);
+  load(api, bad); poke(); await answer(0);
   await until(() => /停不下來/.test(msgText()), 5000);
   ok(/停不下來/.test(msgText()), '★★★ 目標不在清單裡 ⇒ 告訴學生「停不下來了」（不是當掉）', msgText());
 
@@ -94,24 +97,24 @@ function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.de
   data = lists()['已排序資料'];
   ok(data.length === 13 && data.every((v, i) => !i || data[i - 1] < v), '舞台下方有 13 個排好的數字', data);
   for (const k of [0, 6, 12]) {
-    flag(); await answer(data[k]);
+    poke(); await answer(data[k]);
     await until(() => /找到了/.test(bubbles().join()));
     ok(bubbles().some(t => t === '找到了，位於第' + (k + 1) + '個數字'), '★★ 找第 ' + (k + 1) + ' 項 ⇒ 找得到（頭、中間、尾巴都試）', bubbles());
   }
-  flag(); await answer(1000);
+  poke(); await answer(1000);
   await until(() => /沒有符合/.test(bubbles().join()));
   ok(bubbles().some(t => t === '沒有符合的數字'), '★ 找不到 ⇒ 「沒有符合的數字」');
   ok(host().querySelectorAll('.bk-cell.out').length > 0, '★ 砍掉的那一半變淡（範圍外）');
   const noPlus = clone(L['6-3-2'].goal);
   (function walk(l) { l.forEach(n => { if (n.id === 'control.ifmid') { n.children = [{ id: 'list.setmid', args: [] }]; n.children2 = [{ id: 'list.setmid', args: [] }]; } walk(n.children || []); walk(n.children2 || []); }); })(noPlus);
-  load(api, noPlus); flag(); await answer(1000);
+  load(api, noPlus); poke(); await answer(1000);
   await until(() => /停不下來/.test(msgText()), 6000);
   ok(/停不下來/.test(msgText()), '★★ 範圍不縮小（拿掉 ±1）⇒ 停不下來', msgText());
 
   section('第 7 關 插入排序');
   api = mount('6-2-2'); api._debug.speed('fast'); load(api, L['6-2-2'].goal);
   data = lists()['原始資料'];
-  flag();
+  poke();
   await until(() => !api._debug.world().lists['原始資料'].length, 5000);
   await sleep(30);
   let after = lists();
@@ -120,7 +123,7 @@ function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.de
   ok(/排好了/.test(host().querySelector('.bk-harness').textContent), '　跑完告訴學生「排好了」', host().querySelector('.bk-harness').textContent);
   const noOr = clone(L['6-2-2'].goal);
   (function walk(l) { l.forEach(n => { if (n.id === 'control.untilspot') n.id = 'control.until'; walk(n.children || []); }); })(noOr);
-  load(api, noOr); flag();
+  load(api, noOr); poke();
   await until(() => /停不下來/.test(msgText()), 6000);
   ok(/停不下來/.test(msgText()), '★ 少了「找到底」那個條件 ⇒ 停不下來', msgText());
 
@@ -141,6 +144,22 @@ function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.de
   await until(() => /空了/.test(host().querySelector('.bk-harness').textContent), 6000);
   ok(lists()['已排序資料'].join() === data.join(), '★★ 「資料位置 改變 1」放進如果裡 ⇒ 每一輪都卡在第 1 項，挑到的不是最小的', lists());
   ok(/沒有由小到大/.test(host().querySelector('.bk-harness').textContent), '　而且直接告訴學生「沒有由小到大」', host().querySelector('.bk-harness').textContent);
+
+  section('★ 帽子規則（2026-12-15 照 Scratch）');
+  api = mount('6-3-1'); api._debug.speed('fast'); load(api, L['6-3-1'].goal);
+  flag(); await sleep(40);
+  ok(host().querySelector('.bk-ask').style.display === 'none' && !bubbles().length, '★★★ 主程式接在「當角色被點擊」⇒ 按綠旗不會動');
+  ok(/點舞台上的角色/.test(say()), '★★ 而且告訴學生「點舞台上的角色才會開始」', say());
+  ok(/小貓/.test(host().querySelector('.bk-lists').textContent), '　清單下面的說明改成「點舞台上的小貓」');
+  const decoy = clone(L['6-3-1'].goal); decoy[0] = { id: 'events.whenflag', args: [] };
+  load(api, decoy); flag(); await sleep(40);
+  ok(host().querySelector('.bk-ask').style.display !== 'none', '★ 學生拿綠旗當開頭 ⇒ 按綠旗照樣會跑（和 Scratch 一樣；判分另外會說不對）');
+  host().querySelectorAll('.bk-flag')[1].click();
+  api = mount('4-2-1'); api._debug.speed('fast');
+  const noHat = clone(L['4-2-1'].goal).filter(n => n.id !== 'events.whenflag');
+  load(api, noHat); flag(); await sleep(40);
+  ok(!host().querySelector('.bk-run') && /接在「當綠旗被點擊」底下/.test(say()), '★★★ 沒接帽子 ⇒ 按綠旗不會動，並提示「要接在當綠旗被點擊底下」', say());
+  /* 沒接上的那一疊直接點它還是會跑 —— 見下面〈點一下就執行〉 */
 
   section('一步一步：亮黃的積木往下走');
   api = mount('4-2-1'); load(api, clone(L['4-2-1'].goal));

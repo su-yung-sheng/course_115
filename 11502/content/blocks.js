@@ -2712,20 +2712,21 @@ window.BLOCK_LEVELS = {
     '6-2-2': {
       lists: { '原始資料': { n: 5 }, '已排序資料': { n: 0 } },
       pointers: { '已排序資料': ['插入位置'] },
-      pace: 260, check: 'sorted'
+      pace: 260, check: 'sorted',
+      listNote: '點舞台上的小貓開始排序（這一支接在「當角色被點擊」底下）。'
     },
     '6-3-1': {
       lists: { '原始資料': { n: 10 } },
       pointers: { '原始資料': ['位置'] },
       pace: 260,
-      listNote: '按綠旗後輸入要找的數字。試試清單裡有的、也試試沒有的。'
+      listNote: '點舞台上的小貓，輸入要找的數字。試試清單裡有的、也試試沒有的。'
     },
     '6-3-2': {
       lists: { '已排序資料': { n: 13, sorted: true } },
       pointers: { '已排序資料': ['位置'] },
       range: { '已排序資料': ['開始位置', '結束位置'] },
       pace: 320,
-      listNote: '變淡的格子 ＝ 已經被砍掉的那一半。'
+      listNote: '點舞台上的小貓開始搜尋。變淡的格子 ＝ 已經被砍掉的那一半。'
     }
   };
   Object.keys(S).forEach(function (id) { if (L[id]) L[id].stage = S[id]; });
