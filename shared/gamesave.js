@@ -28,11 +28,14 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2026-10-09-gamesave';
+  var VERSION = '2026-12-15-gamesave';
   var KEY = 'morningstar';
   var CLEARS_CAP = 20;
+  // 2026-12-15 第三章鐘樓小鎮加了 4 張（單元 3 依序播放、單元 6 建立牌堆／洗牌／依序發牌），共 18 張。
+  // ⚠️ 只能往後加、不能改順序或改名：舊存檔的 cards 是用這些名字記的。
   var CARD_KEYS = ['add', 'ins', 'replace', 'del', 'has', 'index', 'sum', 'judge',
-                   'avg', 'random', 'scope', 'collide', 'clone', 'sync'];
+                   'avg', 'random', 'scope', 'collide', 'clone', 'sync',
+                   'play', 'deck', 'shuffle', 'deal'];
 
   function blank() {
     return { v: 1, trained: false, save: null, cards: {}, clears: [], clearCount: 0 };

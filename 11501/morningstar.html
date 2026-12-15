@@ -228,6 +228,52 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .chip{padding:4px 12px;border:1px solid var(--rune);border-radius:12px;background:rgba(161,132,242,.15);font-size:14px}
 .chip:disabled{border-color:var(--brass-dim);background:none;color:var(--brass-dim);cursor:default}
 .muted{color:var(--muted);font-size:13px;margin:0}
+/* 酒館牌局 */
+.panel.wide{width:min(660px,100%)}
+.steps{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+.steps span{font-size:13px;padding:3px 10px;border:1px solid var(--brass-dim);border-radius:12px;color:var(--muted)}
+.steps span.on{border-color:var(--gold);color:var(--text);background:rgba(240,195,90,.12)}
+.steps span.done{color:var(--good);border-color:rgba(134,201,143,.5)}
+.felt{background:#1d4434;border:1px solid #2f6b50;border-radius:6px;padding:12px;min-height:120px;margin-bottom:14px}
+.felt .cap2{font-size:14px;color:#d7e9dd;margin:0 0 10px;line-height:1.6}
+.dk{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:3px}
+.pc{display:inline-grid;place-items:center;aspect-ratio:5/7;min-width:0;border-radius:3px;background:#f7f3ea;color:#1d1d1d;font:700 11px/1 var(--num);box-shadow:0 1px 0 rgba(0,0,0,.45);padding:2px 0}
+.pc i{font-style:normal;font-size:12px}
+.pc.red{color:#c3271f}
+.pc.new{animation:pcpop .25s ease-out}
+@keyframes pcpop{from{transform:scale(.4);opacity:0}}
+.pile{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:start}
+.pile h5{margin:0 0 6px;font-size:13px;color:#d7e9dd;font-weight:400}
+.pile .dk{grid-template-columns:repeat(7,minmax(0,1fr))}
+.pile .arrow{align-self:center;font-size:20px;color:var(--gold)}
+.hand{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;min-height:40px}
+.pc.big{width:52px;font-size:17px;border:0}
+.pc.big i{font-size:20px}
+button.pc.big{cursor:pointer}
+button.pc.big:hover:not(:disabled){transform:translateY(-3px)}
+button.pc.big:disabled{opacity:.3;cursor:default}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;justify-items:center;margin:4px 0 12px}
+.vs .who{font-size:13px;color:#d7e9dd;text-align:center}
+.score{font:700 15px var(--num);text-align:center;color:var(--gold);margin:8px 0}
+/* 樂譜、送信 */
+#songBar,#questTag{position:absolute;left:50%;transform:translateX(-50%);z-index:2;pointer-events:none;background:rgba(22,32,29,.92);border:1px solid var(--brass);border-radius:3px;padding:6px 12px;font-size:14px;white-space:nowrap;max-width:calc(100% - 32px);overflow:hidden}
+#songBar{top:58px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;white-space:normal}
+#questTag{top:100px}
+#songBar .nt{font:700 12px var(--num);padding:2px 6px;border-radius:3px;background:rgba(255,255,255,.08);color:var(--muted)}
+#songBar .nt.cur{background:var(--gold);color:#1a1a1a}
+#songBar .nt.ok{color:var(--good)}
+/* 手機：鐘樓在地圖最上面，看板放上面會蓋住音階石 ⇒ 移到觸控按鈕上方 */
+.touching #songBar{top:auto;bottom:calc(150px + env(safe-area-inset-bottom,0px));gap:4px;padding:5px 8px;font-size:12px}
+.touching #songBar .nt{padding:1px 4px;font-size:11px}
+.touching #toasts{z-index:4}
+/* 任務日誌 */
+.qrow{padding:10px 0;border-bottom:1px solid rgba(195,154,87,.18)}
+.qrow h4{margin:0;font-size:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.qrow p{margin:4px 0 0;font-size:14px;color:var(--muted);line-height:1.6}
+.st{font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid var(--brass-dim);color:var(--muted);font-weight:400}
+.st.go{border-color:var(--gold);color:var(--gold)} .st.ok{border-color:var(--good);color:var(--good)} .st.miss{opacity:.55}
+.main-q{padding:10px 12px;background:rgba(240,195,90,.08);border-left:3px solid var(--gold);margin-bottom:14px;font-size:15px;line-height:1.6}
+.blk.sound{background:#b4479c}.blk.in2{margin-left:44px}
 .toggle{background:none;border:1px solid var(--brass-dim);border-radius:3px;padding:5px 12px;font-size:13px;color:var(--muted)}
 
 /* 對話框 */
@@ -274,6 +320,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
     </div>
     <div class="hud-mid" id="areaName"></div>
     <div class="hud-right">
+      <button id="bQuest" aria-label="任務日誌">📜<span class="lbl">任務</span></button>
       <button id="bBag" aria-label="背包">🎒<span class="lbl">背包</span></button>
       <button id="bSound" aria-label="音效開關">🔊</button>
       <button id="bPause" aria-label="暫停">⏸</button>
@@ -281,6 +328,8 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   </div>
   <canvas id="mini" width="120" height="84"></canvas>
   <div id="arenaTag" hidden></div>
+  <div id="songBar" hidden></div>
+  <div id="questTag" hidden></div>
   <div id="bossBar" hidden><span>魔王 · 奪星者</span><div><i id="bossFill"></i></div></div>
   <div id="prompt" hidden></div>
   <div id="toasts" aria-live="polite"></div>
@@ -298,6 +347,8 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   <div class="modal" id="mShop" hidden><div class="panel" id="pShop"></div></div>
   <div class="modal" id="mFull" hidden><div class="panel" id="pFull"></div></div>
   <div class="modal" id="mExit" hidden><div class="panel" id="pExit"></div></div>
+  <div class="modal" id="mDuel" hidden><div class="panel wide" id="pDuel"></div></div>
+  <div class="modal" id="mQuest" hidden><div class="panel" id="pQuest"></div></div>
   <div class="modal" id="mCard" hidden><div class="panel ccard" id="pCard"></div></div>
   <div id="screen"></div>
   <div id="fade"></div>
@@ -322,7 +373,7 @@ function setTrained() { if (STORE && !STORE.get().trained) STORE.update(r => { r
 // 觀念卡收藏（跨每一輪累積）：有新卡才寫
 function syncCards() { if (STORE && P && GAMESAVE.CARD_KEYS.some(k => P.cards[k] && !STORE.get().cards[k])) STORE.update(r => GAMESAVE.addCards(r, P.cards)); }
 
-const MAPS = {"forest": ["########################################", "#..........m,#.,.,.........#,...,.,...,#", "#.C.,..,.....#.$.........C.#..M.....,E.#", "#...b...#....#...,.........#....,......#", "#............#,...~~~~~....#,,,...,....#", "#,....s...........~~~~~....#...#...,...#", "#.......,.........~~~~~....#.......#...#", "#..#.,...b.,.#.....,..,....#,...b......#", "#...,.......,#..s....,.,s,.#.....,,.b..#", "#,...........#...,.........#.......,..,#", "#,.,,.,...,..#....,........#.,.....,...#", "######..#########################D######", "#.,..........#.,.,.........#.....,..,..#", "#...,.....#..#...s..,.,....#..C.,......#", "#,H......s,..#...,........,#.......#..,#", "#,..#........#...#.........#........,..#", "#,,,..........,.......,.,,.G...#.....,.#", "#.......,#,,.....,...O.....G.,..,......#", "#......,,....#.........#...#..,....,.,.#", "#,.....N.....#,...,........#.....s...,,#", "#..P..,...s..#..,.,....,s.,#,........,.#", "#,..,.,....C.#.,..s........#.........K,#", "#....,.......#.............#...........#", "########################################"], "cave": ["########################################", "#.....,........#............,.,...,.,..#", "#.K......#..b..#..C...,,,......N......,#", "#.,..#.......,.#..........,......~~....#", "#....,..k...,,.#........,.p.,....~~....#", "#....b....,..,.#....................$..#", "#..............#..........,.....,......#", "###########,.#########D#################", "##########..........,.,.......#....,...#", "##########.........,..b....#C.#...k,..,#", "#H....N,.#....~~~.p...........#..,.....#", "#.,......#....~~~..,..,..p....#........#", "#.P........,..,.....##..,.....D......E.#", "#,......,....,........,.......#.,.#....#", "#...,,...#...........,,~~~~...#.,......#", "#,..M....#..#,b....,...~~~~...#........#", "##########....,...............#....k.,.#", "##########....,....,..,......j#..,.....#", "###################,.###################", "##########......,....,..,.....#........#", "##########...k................#..C....,#", "##########....#..........#....G........#", "##########.,........O.....,...G,...,...#", "##########.,,...p....,...,.k..#......K.#", "##########....................#...,....#", "########################################"], "castle": ["########################################", "#.............#..,...,...#.............#", "#.K.......,C..#...,......#..C,.......K.#", "#....,.....,..#.#..,...#.#.,...........#", "#...........,.#....B..,..#...,..N.....,#", "#,.....,,.....#..........#.............#", "#.....k.,.....#........,.#.......,.....#", "#......,.,....#..........#....,........#", "#........,,...#.#,..,..#.#.........n...#", "#...#.........#..........#...,.....#...#", "#.,......b....#,..,......#,..,......,,,#", "#.............#..........#.............#", "#.,..,....,...#####D######....,..,..,..#", "######GG###########D############GG######", "#.............####..,.####........,....#", "#....,....,.,.####..g.####...,.........#", "#......,....,.####.k..####.........k..,#", "#..,n....#...,####....####.,.#n........#", "#.,...,.......####....####..........,..#", "#...~~........####....####...,...~~....#", "#...~~...,....#####,.#####.......~~,...#", "#...~~.....,..#..........#..,..,,~~....#", "#.............#..C.......#...........O.#", "#......g...............,.............,.#", "#,........n,...........,........,...n..#", "#.O...........#.H..P...M,#..g..........#", "#......,......#...,......#.........,...#", "########################################"], "camp": ["##################################", "#,.......#,.......,#.......,.#####", "#......,.#.N....,..#.N...,...#####", "#....N...#....,..C.#...s.....#####", "#..,.....#..,......#.,.......#####", "#,.......#,..w....,#.......,.#...#", "#..P,.d..G...,.....D..,..O...G.E.#", "#......,.G......,..#.....,...G...#", "#.,......#.,.......#,.......,#...#", "#...d,...#....,a...#...,.....#####", "#..,...d.#.H,....K.#.,....s..#####", "#,.......#,.......,#.......,.#####", "#......,.#......,..#.....,...#####", "##################################"]};
+const MAPS = {"forest": ["########################################", "#..........m,#.,.,.........#,...,.,...,#", "#.C.,..,.....#.$.........C.#..M.....,E.#", "#...b...#....#...,.........#....,......#", "#............#,...~~~~~....#,,,...,....#", "#,....s...........~~~~~....#...#...,...#", "#.......,.........~~~~~....#.......#...#", "#..#.,...b.,.#.....,..,....#,...b......#", "#...,.......,#..s....,.,s,.#.....,,.b..#", "#,c..........#...,.......c.#.......,..,#", "#,.,,.,...,..#....,........#.,.....,...#", "######..#########################D######", "#.,..........#.,.,.........#.....,..,..#", "#...,.....#..#...s..,.,....#..C.,......#", "#,H......s,..#...,........,#.......#..,#", "#,..#........#...#.........#........,..#", "#,,,..........,.......,.,,.G...#.....,.#", "#.......,#,,.....,...O.....G.,..,......#", "#......,,....#.........#...#..,....,.,.#", "#,.....N.....#,...,........#.....s...,,#", "#..P..,...s..#..,.,....,s.,#,........,.#", "#,..,.,....C.#.,..s........#...c.....K,#", "#....,...N...#.............#...........#", "########################################"], "cave": ["########################################", "#.....,........#............,.,...,.,..#", "#.K......#..b..#..C...,,,......N......,#", "#.,..#.......,.#..........,......~~....#", "#....,..k...,,.#........,.p.,....~~....#", "#....b....,..r.#....................$..#", "#..............#....r.....,.....,......#", "###########,.#########D#################", "##########r.........,.,.......#....,...#", "##########.........,..b....#C.#...k,..,#", "#H....N,.#....~~~.p...........#..,.....#", "#.,......#....~~~..,..,..p....#........#", "#.P........,..,.....##..,.....D......E.#", "#,.....N,....,........,.......#.,.#....#", "#...,,...#...........,,~~~~...#.,......#", "#,..M....#..#,b....,...~~~~...#........#", "##########....,.............r.#....k.,.#", "##########....,....,..,......j#..,.....#", "###################,.###################", "##########......,....,..,.....#......r.#", "##########...k................#..C....,#", "##########....#..........#....G........#", "##########.,........O.....,...G,...,...#", "##########.,,...p....,...,.k..#......K.#", "##########....................#...,....#", "########################################"], "castle": ["########################################", "#.............#..,...,...#.............#", "#.K.......,C..#...,......#..C,.......K.#", "#....,.....,..#.#..,...#.#.,...........#", "#...........,.#....B..,..#...,..N.....,#", "#,.....,,.....#..........#.............#", "#.....k.,.....#........,.#.......,.....#", "#......,.,....#..........#....,........#", "#........,,...#.#,..,..#.#.........n...#", "#...#.........#..........#...,.....#...#", "#.,......b....#,..,......#,..,......,,,#", "#...........L.#..........#.L...........#", "#.,..,....,...#####D######....,..,..,..#", "######GG###########D############GG######", "#.............####..,.####........,....#", "#....,....,.,.####..g.####...,.........#", "#......,....,.####.k..####.........k..,#", "#..,n....#...,####....####.,.#n........#", "#.,...,.......####....####..........,..#", "#...~~........####...L####...,...~~....#", "#...~~...,....#####,.#####.......~~,...#", "#...~~.....,..#.........N#..,..,,~~....#", "#.............#..C.......#...........O.#", "#......g...............,.............,.#", "#,........n,...........,........,...n..#", "#.O...........#.H..P...M,#..g..........#", "#......,......#...,......#.........,...#", "########################################"], "camp": ["##################################", "#,.......#,.......,#.......,.#####", "#......,.#.N....,..#.N...,...#####", "#....N...#....,..C.#...s.....#####", "#..,.....#..,......#.,.......#####", "#,.......#,..w....,#.......,.#...#", "#..P,.d..G...,.....D..,..O...G.E.#", "#......,.G......,..#.....,...G...#", "#.,......#.,.......#,.......,#...#", "#...d,...#....,a...#...,.....#####", "#..,...d.#.H,....K.#.,....s..#####", "#,.......#,.......,#.......,.#####", "#......,.#......,..#.....,...#####", "##################################"], "town": ["############################################", "############################################", "##############.....,...........#############", "#####.....####....,.,...,.,....##......#####", "#####.N...####.#1#2#3#4#5#6#7#.##...N.,#####", "#####.,...####......,..........##.,....#####", "#####.....####.....,......,,...##..k...#####", "#####,.k.,####.N...............##,..,..#####", "#####.....####.................##......#####", "#####.....####.............,...##..,...#####", "#####C..,.############Z##########.g...C#####", "#####....,############.##########,.....#####", "#####......,............,.............,#####", "#####..,......,.........Q..b.......,...#####", "#####...,.s..........,..,..............Y..E#", "#####.......,..b.......,......s......b.Y...#", "#####.,....,........,........,........,#####", "#####,..............,,....,......,.....#####", "##################....,b..#######..,...#####", "###...........####....,...#######......#####", "###.....N.....####.,.s...,#######....,.#####", "###.,#........####,.....,.#######....N.#####", "###,....,..,..............#######C.p...#####", "###...........####........#######.,....#####", "###..#.....#..#............,.###############", "###...........#..,.N.,...,...###############", "###.,,........#,...,.........###############", "###...........#.H....P.....M.###############", "###############.,............###############", "############################################"]};
 
 /* ================= 資料 ================= */
 const ITEMS = {
@@ -346,6 +397,15 @@ const ITEMS = {
   key:       {n:'鑰匙', i:'🗝️', slot:'key', r:1, d:'可以打開一扇上鎖的門，用過就會消失。'},
   mushroom:  {n:'月光蘑菇', i:'🍄', slot:'quest', r:1, d:'在暗處會微微發亮。森林裡的老隱士在找它。'},
   gem:       {n:'藍寶石', i:'💎', slot:'quest', r:1, d:'矮人鐵匠弄丟的寶石。'},
+  // ── 第三章與支線（2026-12-15）──
+  boots:     {n:'疾風靴', i:'👢', slot:'acc', spd:.25, r:2, d:'牧場女孩的謝禮。穿上之後走路快很多。'},
+  lamp:      {n:'礦工頭燈', i:'🔦', slot:'acc', atk:1, light:1.6, r:2, d:'礦工的謝禮。在暗的地方照得更遠。'},
+  medal:     {n:'勇氣勳章', i:'🎖️', slot:'acc', atk:2, def:2, r:2, d:'王子的謝禮。攻擊、防禦各 +2。'},
+  ore:       {n:'藍晶礦石', i:'💠', slot:'quest', r:1, d:'從洞窟的礦脈敲下來的礦石。礦工在收。'},
+  bellkey:   {n:'鐘樓鑰匙', i:'🗝️', slot:'key', r:2, d:'只開得了鐘樓的門。酒館老闆給的。'},
+  letterA:   {n:'給奶奶的信', i:'💌', slot:'quest', r:0, d:'郵差的信，第 1 封。奶奶住在小鎮的西北邊。'},
+  letterB:   {n:'給鐵匠的信', i:'📩', slot:'quest', r:0, d:'郵差的信，第 2 封。鐵匠在小鎮的東北邊。'},
+  letterC:   {n:'給麵包師的信', i:'✉️', slot:'quest', r:0, d:'郵差的信，第 3 封。麵包師在小鎮的東南邊。'},
 };
 const SLOT_NAME = {weapon:'武器', armor:'防具', acc:'飾品'};
 function sellPrice(id) {
@@ -361,6 +421,7 @@ const FOES = {
   k:{n:'骷髏投手', i:'💀', hp:7, atk:3, def:1, spd:50, r:12, gold:[3,5], aggro:7, xp:4},
   g:{n:'幽靈', i:'👻', hp:8, atk:3, def:0, spd:42, r:13, gold:[3,6], aggro:8, ghost:1, xp:4},
   n:{n:'石魔像', i:'🗿', hp:24, atk:6, def:2, spd:40, r:15, gold:[6,9], aggro:6, fixed:1, xp:8},
+  r:{n:'藍晶礦脈', hp:6, atk:0, def:0, spd:0, r:13, gold:[0,0], aggro:0, ore:1, fixed:1, xp:0},
   d:{n:'木樁', i:'🎯', hp:3, atk:0, def:0, spd:0, r:13, gold:[0,0], aggro:0, dummy:1, fixed:1, xp:0},
   O:{n:'召喚陣', hp:12, atk:0, def:0, spd:0, r:16, gold:[5,8], aggro:8, nest:1, xp:6},
   B:{n:'魔王', i:'👹', hp:110, atk:6, def:2, spd:58, r:28, gold:[0,0], aggro:8, boss:1, fixed:1},
@@ -380,22 +441,37 @@ const AREAS = [
     pool:['sword','woodshield','potion','potion','apple','copper'],
     shop:['potion','sword','woodshield'],
     arenas:[{rect:[14,12,26,22], gates:[[27,16],[27,17]]}],
-    npcs:{'7,19':'hermit'}, items:{m:'mushroom'} },
+    npcs:{'7,19':'hermit','9,22':'farmgirl'}, items:{m:'mushroom'} },
   { key:'cave', name:'幽暗洞窟', ch:'第二章', intro:'火把只照得到身邊一小圈。', lvl:1, nestKid:'b', kidCap:3,
     pal:{floor:'#3a3444', alt:'#413a4c', deco:'#5d5468', wall:'#1c1824', face:'#2d2738', water:'#22507a', waterHi:'#5b93c0', slime:'#b48be0'},
     wallIcon:null, dark:.86, light:190, vignette:0,
     pool:['iron','bow','helm','silver','potion','meat','fruit'],
     shop:['potion','meat','bow','helm'],
     arenas:[{rect:[10,19,29,24], gates:[[30,21],[30,22]]}],
-    npcs:{'6,10':'explorer','31,2':'dwarf'}, items:{j:'gem'} },
-  { key:'castle', name:'魔王城', ch:'第三章', intro:'城門在身後關上了。', lvl:2, nestKid:'b', kidCap:4,
+    npcs:{'6,10':'explorer','31,2':'dwarf','7,13':'miner'}, items:{j:'gem'} },
+  // 第三章（2026-12-15 加）：酒館牌局＝單元 6、鐘樓樂譜鎖＝單元 3，兩關都在主線上
+  { key:'town', name:'鐘樓小鎮', ch:'第三章', intro:'鐘樓的鐘停了，往魔王城的城門也跟著關上。', lvl:1.5, nestKid:'b', kidCap:3,
+    pal:{floor:'#58524a', alt:'#5f5950', deco:'#47423b', wall:'#5a2f27', face:'#2a1713', water:'#2e6c8a', waterHi:'#6fb3cf', slime:'#9fd46e'},
+    wallIcon:null, dark:.28, light:330, vignette:0,
+    pool:['iron','silver','meat','potion','bigpotion'],
+    shop:['potion','meat','bigpotion','helm'],
+    arenas:[],
+    tower:[14,2,30,9],
+    npcs:{'15,7':'bard','8,20':'keeper','19,25':'postman','6,4':'grandma','36,4':'smith','37,21':'baker'}, items:{} },
+  { key:'castle', name:'魔王城', ch:'第四章', intro:'城門在身後關上了。', lvl:2, nestKid:'b', kidCap:4,
     pal:{floor:'#47403f', alt:'#4f4746', deco:'rgba(0,0,0,.22)', wall:'#29232a', face:'#1b171c', water:'#c14d1c', waterHi:'#f4a53a', slime:'#e07a5a'},
     wallIcon:null, dark:.5, light:260, vignette:0,
     pool:['elfbow','trident','kshield','bigpotion','bigpotion','fruit'],
     shop:['potion','bigpotion','kshield','trident'],
     arenas:[{rect:[1,14,13,26], gates:[[6,13],[7,13]]},{rect:[26,14,38,26], gates:[[32,13],[33,13]]}],
-    npcs:{'32,4':'fairy'}, items:{} },
+    npcs:{'32,4':'fairy','24,21':'prince'}, items:{} },
 ];
+// 舊存檔（2026-12-15 以前）只記章節的「第幾個」：那時魔王城是第 3 個，現在中間多了鐘樓小鎮
+function saveAreaIdx(s) {
+  if (!s) return 0;
+  if (s.ak) { const i = AREAS.findIndex(a => a.key === s.ak); if (i >= 0) return i; }
+  return s.area >= 3 ? s.area + 1 : s.area;
+}
 
 const NPCS = {
   captain:{n:'衛兵隊長', i:'💂',
@@ -446,6 +522,96 @@ const NPCS = {
         '我的藍寶石掉了，八成滾到大廳東南邊的角落去了。',
         '幫我找回來，我打一只力量手環給你。'
       ]},
+  // ── 支線：森林 ──
+  farmgirl:{n:'牧場女孩', i:'👧',
+    want:() => !P.talked.farmgirl || (P.quests.chick === 1 && followers().length > 0),
+    act() {
+      const q = P.quests;
+      if (!q.chick) return talk(this, [
+        '勇者先生！我家的三隻小雞跑進森林裡了……',
+        '牠們很怕生，可是只要你走過去，就會乖乖排成一列跟著你。',
+        '一隻在北邊的樹林、一隻在湖的南邊，還有一隻好像跑到東南邊去了。拜託你了！'
+      ], () => { q.chick = 1; q.chickN = q.chickN || 0; toast('📜 接下支線「走失的小雞」（按 L 看任務日誌）'); sfx('pick'); });
+      if (q.chick === 2) return talk(this, ['小雞們都很好！疾風靴穿起來還合腳嗎？']);
+      const f = followers();
+      if (!f.length) return talk(this, [`還有 ${3 - (q.chickN || 0)} 隻沒回來……北邊樹林、湖的南邊、東南邊，你找過了嗎？`]);
+      f.forEach(c => { c.home = true; });
+      q.chickN = (q.chickN || 0) + f.length;
+      if (q.chickN >= 3) return talk(this, ['全部回來了！一、二、三，一隻都沒少！', '這雙疾風靴是我爸爸的，送你。穿上之後跑得像風一樣快！'],
+        () => { q.chick = 2; give('boots'); });
+      talk(this, [`謝謝你帶回 ${f.length} 隻！還差 ${3 - q.chickN} 隻。`]);
+    }},
+  // ── 支線：洞窟 ──
+  miner:{n:'礦工', i:'👷',
+    want:() => !P.talked.miner || (P.quests.ore === 1 && countOf('ore') >= 3),
+    act() {
+      const q = P.quests, n = countOf('ore');
+      if (!q.ore) return talk(this, [
+        '小心點走，這洞裡到處是會發光的藍晶礦脈。',
+        '用武器敲幾下，礦脈就會碎掉、掉出藍晶礦石。幫我帶 3 顆回來，我把頭燈送你。',
+        '對了，礦石很佔背包的位置，記得先空出 3 格。'
+      ], () => { q.ore = 1; toast('📜 接下支線「礦工的訂單」（按 L 看任務日誌）'); sfx('pick'); });
+      if (q.ore === 2) return talk(this, ['頭燈好用吧？戴在飾品那一格，洞裡就不怕黑了。']);
+      if (n < 3) return talk(this, [`你身上有 ${n} 顆，還差 ${3 - n} 顆。發光的礦脈多半長在牆角。`]);
+      talk(this, ['三顆都齊了！成色真好。', '這盞礦工頭燈給你，戴上之後在暗的地方能看得更遠。'], () => {
+        for (let k = 0; k < 3; k++) bagDel(P.bag.indexOf('ore'), true);
+        q.ore = 2; give('lamp');
+      });
+    }},
+  // ── 第三章：主線 ──
+  keeper:{n:'酒館老闆', i:'🤵',
+    want:() => !P.quests.duel,
+    act() {
+      if (P.quests.duel) return talk(this, ['鑰匙已經給你啦。想再玩一局的話，贏了我請你 5 枚金幣。'], () => openDuel());
+      talk(this, [
+        '鐘樓的鑰匙？在我這裡。可是我不隨便給人。',
+        '跟我玩一局牌：5 回合，每回合我先亮牌，你從手上挑一張比我大的。贏 3 回合，鑰匙就是你的。',
+        '先看我怎麼準備這副牌吧。'
+      ], () => openDuel());
+    }},
+  bard:{n:'精靈吟遊詩人', i:'🧝',
+    want:() => !P.talked.bard && !(G.song && G.song.done),
+    act() {
+      if (G.song.done) return talk(this, ['鐘聲多好聽！東邊的城門開了，去吧，勇者。']);
+      talk(this, [
+        '這座鐘樓的鎖是一份樂譜。地上的七塊石頭，從左到右是 Do、Re、Mi、Fa、Sol、La、Si。',
+        '樂譜就是一份清單。從第 1 項開始，讀到哪個音就踩哪塊石頭，踩對了就往下讀一項。',
+        '踩錯的話，就要從第 1 項重來。我先彈一次給你聽——小星星的第一句。'
+      ], () => songDemo());
+    }},
+  // ── 第三章：支線（送信）──
+  postman:{n:'郵差', i:'👱',
+    want:() => !P.quests.mail,
+    act() {
+      const q = P.quests;
+      if (q.mail === 2) return talk(this, ['信都送到了，大家都很開心。謝謝你！']);
+      if (q.mail === 1) return talk(this, [`還有 ${3 - q.mailIdx} 封！下一封是${MAIL[q.mailIdx].to}的。`]);
+      if (P.bag.filter(b => !b).length < 3) return talk(this, ['我腳扭傷了，想請你幫忙送 3 封信。可是你的背包太滿了，先空出 3 格再來找我吧。']);
+      talk(this, [
+        '我腳扭傷了，可以幫我送 3 封信嗎？',
+        '一定要照順序送：第 1 封給西北邊的奶奶，第 2 封給東北邊的鐵匠，第 3 封給東南邊的麵包師。',
+        '限時 2 分鐘喔！時間到還沒送完，信就要退回來了。'
+      ], () => {
+        q.mail = 1; q.mailIdx = 0; q.mailT = 120;
+        MAIL.forEach(m => { P.bag[P.bag.indexOf(null)] = m.id; });
+        toast('📜 接下支線「郵差的三封信」：2 分鐘內照順序送到'); sfx('pick');
+      });
+    }},
+  grandma:{n:'奶奶', i:'👵', want:() => mailWants(0), act() { mailTo(this, 0, ['年輕人，晚上別在外面亂跑，到處都是魔物。']); }},
+  smith:{n:'鐵匠', i:'👨', want:() => mailWants(1), act() { mailTo(this, 1, ['鐘一停，城門就關了，我的鐵也運不出去。']); }},
+  baker:{n:'麵包師', i:'👩', want:() => mailWants(2), act() { mailTo(this, 2, ['麵包剛出爐，可惜魔物把客人都嚇跑了。']); }},
+  // ── 第四章：支線 ──
+  prince:{n:'被鎖住的王子', i:'🤴',
+    want:() => !P.talked.prince || (leversOn() >= 3 && P.quests.knight !== 2),
+    act() {
+      const q = P.quests, n = leversOn();
+      if (q.knight === 2) return talk(this, ['謝謝你，勇者。我留在這裡守著大門，你去把晨星帶回來吧！']);
+      if (n >= 3) return talk(this, ['鎖鏈斷了！我自由了！', '這枚勇氣勳章是我們王國的寶物，請你收下。'], () => { q.knight = 2; give('medal'); });
+      talk(this, [
+        '勇者！我是這個王國的王子，被魔王用魔法鎖鏈綁在這裡。',
+        `城裡有 3 個機關：西塔一個、東塔一個，還有往王座廳的長廊上一個。全部拉下，鎖鏈就會解開。（現在 ${n} / 3）`
+      ], () => { if (!q.knight) { q.knight = 1; toast('📜 接下支線「被鎖住的王子」（按 L 看任務日誌）'); sfx('pick'); } });
+    }},
   fairy:{n:'晨星妖精', i:'🧚',
     lines:() => [
       '勇者，你終於來了！晨星被關在正北方的王座廳裡。',
@@ -491,6 +657,15 @@ const CARDS = {
     b:[['ctrl', '建立 [史萊姆] 的分身'], ['ctrl', '當分身產生'], ['var in', '將 [血量] 設為 (4)']]},
   sync:{u:10, n:'同步偵測', what:'柵門一直在數試煉場裡還剩幾隻怪物，連召喚陣後來生出的分身也算。要等全部倒下、數到 0，門才會打開。',
     b:[['ctrl', '等待直到 ⟨ (剩下的怪物) = (0) ⟩'], ['ctrl', '廣播 [打開柵門]']]},
+  // ── 第三章（2026-12-15）：步驟照 content/flowchart.js 的 2-1-2、2-1-5 ──
+  play:{u:3, n:'依序播放', what:'鐘樓的樂譜是一份清單。編號從 1 開始，讀到哪個音就踩哪塊石頭，踩對了編號加 1，一直讀到清單的最後一項。',
+    b:[['var', '將 [編號] 設為 (1)'], ['ctrl', '重複 ([樂譜] 的長度) 次'], ['sound in', '演奏 ([樂譜] 的第 (編號) 項) 的音'], ['var in', '將 [編號] 改變 (1)']]},
+  deck:{u:6, n:'建立牌堆', what:'52 張牌是用兩層重複做出來的：外層跑 4 種花色，每一種花色裡面，內層再跑 13 個點數。4 × 13 = 52。',
+    b:[['ctrl', '重複 (4) 次（花色）'], ['ctrl in', '重複 (13) 次（點數）'], ['list in2', '添加 ((花色) 連接 (點數)) 到 [牌堆]']]},
+  shuffle:{u:6, n:'洗牌', what:'從牌堆隨機抽一張，移到「洗好的牌」，再把它從牌堆刪除。一直做到牌堆空了，洗牌就完成了。',
+    b:[['ctrl', '重複直到 ⟨ ([牌堆] 的長度) = (0) ⟩'], ['var in', '將 [號碼] 設為 (在 1 到 ([牌堆] 的長度) 間隨機取數)'], ['list in', '添加 ([牌堆] 的第 (號碼) 項) 到 [洗好的牌]'], ['list in', '刪除 [牌堆] 的第 (號碼) 項']]},
+  deal:{u:6, n:'依序發牌', what:'每次都發清單的第 1 項，發完就把第 1 項刪掉，下一張自動變成新的第 1 項。一張給你、一張給對手，輪流發。',
+    b:[['list', '添加 ([洗好的牌] 的第 (1) 項) 到 [你的手牌]'], ['list', '刪除 [洗好的牌] 的第 (1) 項']]},
 };
 const CARD_ORDER = Object.keys(CARDS);
 let hintsOn = true;
@@ -516,14 +691,19 @@ function showCard(key) {
   $('#mCard').hidden = false; sfx('pick');
   $('#pCard [data-a="ok"]').focus({preventScroll:true});
 }
-function closeCard() { UI.card = null; $('#mCard').hidden = true; input.keys.clear(); input.atkHeld = false; }
+function closeCard() {
+  UI.card = null; $('#mCard').hidden = true; input.keys.clear(); input.atkHeld = false;
+  if (UI.duel && cardQ.length) showCard(cardQ.shift());
+}
+// 牌局進行中：學到的觀念馬上疊在牌桌上面跳出來（演完那一步就講，不等關掉牌局）
+function learnNow(key) { learn(key); if (UI.duel && !UI.card && cardQ.length) showCard(cardQ.shift()); }
 $('#pCard').addEventListener('click', ev => { if (ev.target.closest('[data-a="ok"]')) closeCard(); });
 function setHints(on) { hintsOn = on; try { localStorage.setItem(HINT_KEY, on ? 'on' : 'off'); } catch (e) {} if (!on) cardQ.length = 0; }
 
 /* ================= 狀態 ================= */
 let G = null;        // 目前區域
 let P = null;        // 勇者
-const UI = {screen:true, bag:false, shop:false, full:null, dlg:null, pause:false, fading:false, ask:false, card:null};
+const UI = {screen:true, bag:false, shop:false, full:null, dlg:null, pause:false, fading:false, ask:false, card:null, duel:false, quest:false};
 const input = {keys:new Set(), atkHeld:false, atkQ:false, joy:{x:0,y:0}};
 let muted = false;
 
@@ -548,6 +728,7 @@ function stats() {
   const w = weapon(), a = ITEMS[P.equip.armor], c = ITEMS[P.equip.acc];
   return {atk:1 + (w.atk || 0) + (c?.atk || 0), def:(a?.def || 0) + (c?.def || 0)};
 }
+const accOf = k => (ITEMS[P.equip.acc] || {})[k] || 0;
 
 /* ================= 地圖載入 ================= */
 function loadArea(idx) {
@@ -556,7 +737,10 @@ function loadArea(idx) {
   const h = rows.length, w = rows[0].length;
   G = { idx, A, w, h, lvl:A.lvl, base:[], solid:[], objs:[], enemies:[], projs:[], drops:[], items:[], fx:[], texts:[],
         arenas:[], pool:A.pool.slice(), stock:A.shop.slice(), exit:null, start:null, cam:{x:0,y:0}, shake:0,
-        seen:[], won:false, boss:null, bossRage:false, leaving:false, kills:0, goldIn:0, t0:P.time };
+        seen:[], won:false, boss:null, bossRage:false, leaving:false, kills:0, goldIn:0, t0:P.time,
+        chicks:[], trail:[], lastTile:'', song:{idx:0, done:false, demo:-1, flash:{}} };
+  // 送信是限時的小鎮支線：離開小鎮時還沒送完，信就退回去
+  if (P.quests.mail === 1) { MAIL.forEach(m => { const i = P.bag.indexOf(m.id); if (i >= 0) bagDel(i, true); }); P.quests.mail = 0; }
   for (let y = 0; y < h; y++) {
     G.base.push([]); G.solid.push([]); G.seen.push(new Array(w).fill(false));
     for (let x = 0; x < w; x++) {
@@ -575,6 +759,13 @@ function loadArea(idx) {
         case 'H': obj('fountain'); break;
         case 'M': obj('shop'); break;
         case 'N': obj('npc'); G.objs[G.objs.length-1].npc = A.npcs[x + ',' + y]; break;
+        case 'Z': obj('belldoor'); break;
+        case 'Y': obj('bellgate'); break;
+        case 'L': obj('lever'); break;
+        case 'Q': obj('board'); break;
+        case 'c': G.chicks.push({x:(x+.5)*T, y:(y+.5)*T, sx:(x+.5)*T, sy:(y+.5)*T, follow:false, home:false, t:rand(0, 6)}); break;
+        case '1': case '2': case '3': case '4': case '5': case '6': case '7':
+          G.objs.push({kind:'stone', tx:x, ty:y, note:+c - 1, open:false, fade:1}); break;   // 音階石可以踩（不是牆）
         case 'E': G.exit = {tx:x, ty:y}; break;
         case 'P': G.start = {x:(x+.5)*T, y:(y+.5)*T}; break;
         case '$': for (let i = 0; i < 6; i++) dropCoin((x+.5)*T + rand(-8,8), (y+.5)*T + rand(-8,8), 2, true); break;
@@ -597,6 +788,7 @@ function loadArea(idx) {
   }
   G.checkpoint = {...G.start};
   P.x = G.start.x; P.y = G.start.y; P.kbx = P.kby = 0;
+  hideTags();
   G.pre = prerender();
   snapCamera();
   $('#areaName').textContent = A.ch + ' · ' + A.name;
@@ -604,13 +796,14 @@ function loadArea(idx) {
   banner(A.ch, A.name, A.intro);
   if (idx === 0) setTimeout(() => toast(`先跟衛兵隊長說說話（走過去按 ${touchMode ? '✋' : 'E'}）`), 3200);
   if (idx === 1 && !P.talked.hermit) setTimeout(() => toast('先去找附近的老隱士聊聊吧。'), 3200);
+  if (A.key === 'town') setTimeout(() => toast('小鎮西邊有一間酒館，鐘樓的鑰匙在老闆手上。'), 3200);
 }
 
 function makeEnemy(type, x, y) {
   const F = FOES[type];
   const sc = F.fixed ? 1 : 1 + .5 * G.lvl;
   const hp = Math.round(F.hp * sc);
-  return {type, F, x, y, sx:x, sy:y, r:F.r, hp, max:hp, atk:F.atk + (F.fixed ? 0 : G.lvl), def:F.def, spd:F.spd,
+  return {type, F, x, y, sx:x, sy:y, r:F.r, hp, max:hp, atk:F.atk + (F.fixed ? 0 : Math.round(G.lvl)), def:F.def, spd:F.spd,
           kbx:0, kby:0, hx:0, hy:0, t:rand(0,1), cd:rand(1,2.2), state:0, flash:0, stun:0, kids:0, arena:null, parent:null,
           dead:false, face:1, anim:rand(0,6), fire:2.5, sum:5, dx:0, dy:0};
 }
@@ -713,7 +906,7 @@ function prerender() {
     if (b === ',') {
       x.fillStyle = pal.deco;
       if (A.key === 'forest') { for (let i = 0; i < 3; i++) { const gx = px + 8 + i * 6 + r * 4, gy = py + 20 + (i % 2) * 3; x.fillRect(gx, gy - 6, 2, 7); } if (r > .8) { x.fillStyle = '#e8d36a'; x.beginPath(); x.arc(px + 22, py + 12, 2.4, 0, 7); x.fill(); } }
-      else if (A.key === 'cave' || A.key === 'camp') { x.beginPath(); x.ellipse(px + 10 + r * 10, py + 18, 4, 3, 0, 0, 7); x.fill(); x.beginPath(); x.ellipse(px + 20, py + 10 + r * 8, 2.5, 2, 0, 0, 7); x.fill(); }
+      else if (A.key === 'cave' || A.key === 'camp' || A.key === 'town') { x.beginPath(); x.ellipse(px + 10 + r * 10, py + 18, 4, 3, 0, 0, 7); x.fill(); x.beginPath(); x.ellipse(px + 20, py + 10 + r * 8, 2.5, 2, 0, 0, 7); x.fill(); }
       else { x.fillRect(px + 4, py + 12 + r * 6, T - 8, 3); }
     }
     if (b === '~') {
@@ -733,6 +926,9 @@ function prerender() {
       } else if (A.key === 'camp') {
         for (let i = 0; i < 4; i++) { x.fillStyle = i % 2 ? '#5a4430' : '#6a5038'; x.fillRect(px + 1 + i * 8, py + 3, 6, T - 3); x.fillStyle = '#7d6146'; x.fillRect(px + 1 + i * 8, py + 3, 6, 3); }
         x.fillStyle = '#3b2f22'; x.fillRect(px, py + 12, T, 3);
+      } else if (A.key === 'town') {
+        for (let i = 0; i < 4; i++) { x.fillStyle = i % 2 ? '#6a372d' : '#7a4134'; x.fillRect(px, py + i * 8, T, 8); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(px, py + i * 8 + 6, T, 2);
+          x.fillStyle = 'rgba(0,0,0,.18)'; for (let j = 0; j < 4; j++) x.fillRect(px + j * 8 + (i % 2) * 4, py + i * 8, 1, 6); }
       } else if (A.key === 'cave') {
         x.fillStyle = pal.face; x.beginPath(); x.moveTo(px, py + 10 + r * 6); x.lineTo(px + 12, py + 4 + r * 4); x.lineTo(px + 22, py + 9); x.lineTo(px + T, py + 3 + r * 8); x.lineTo(px + T, py + T); x.lineTo(px, py + T); x.fill();
       }
@@ -789,6 +985,11 @@ function render(t) {
     if (d.kind === 'heart') emoji('❤️', d.x, d.y - d.z, 12);
     else { ctx.fillStyle = '#f0c35a'; ctx.beginPath(); ctx.ellipse(d.x, d.y - d.z, Math.abs(Math.cos(t / 120 + d.x)) * 4 + .8, 4.5, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#9b7420'; ctx.lineWidth = 1; ctx.stroke(); }
   }
+  // 小雞（排成一列跟著勇者）
+  for (const c of G.chicks) if (!c.home) {
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(c.x, c.y + 6, 6, 2.2, 0, 0, 7); ctx.fill();
+    emoji('🐤', c.x, c.y - 2 - Math.abs(Math.sin(t / 140 + c.t)) * (c.follow ? 3 : 1), 16, c.face < 0);
+  }
   // 角色依 y 排序
   const list = G.enemies.filter(e => !e.dead);
   list.push(P);
@@ -820,11 +1021,12 @@ function render(t) {
       g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)');
       lctx.fillStyle = g; lctx.beginPath(); lctx.arc(px, py, R, 0, 7); lctx.fill();
     };
-    hole(P.x, P.y, G.A.light * (1 + Math.sin(t / 180) * .02), 1);
+    hole(P.x, P.y, G.A.light * (accOf('light') || 1) * (1 + Math.sin(t / 180) * .02), 1);
     for (const o of G.objs) if (o.kind === 'fountain' || o.kind === 'shop') hole((o.tx + .5) * T, (o.ty + .5) * T, 80, .7);
     if (G.exit) hole((G.exit.tx + .5) * T, (G.exit.ty + .5) * T, 90, .8);
     for (const p of G.projs) if (p.kind === 'fire') hole(p.x, p.y, 40, .6);
     for (const it of G.items) if (it.lost) hole(it.x, it.y, 60, .75);
+    for (const e of G.enemies) if (e.F.ore && !e.dead) hole(e.x, e.y, 46, .55);
     ctx.drawImage(light, 0, 0);
   }
   if (G.A.vignette) {
@@ -891,10 +1093,46 @@ function drawObj(o, t) {
     case 'npc': {
       const N = NPCS[o.npc];
       emoji(N.i, cx, cy - 1 + Math.sin(t / 380 + o.tx) * 1, 24);
-      const want = !P.talked[o.npc] || (N.quest && !P.quests[o.npc] && has(N.quest));
+      const want = N.want ? N.want() : (!P.talked[o.npc] || (N.quest && !P.quests[o.npc] && has(N.quest)));
       if (want) emoji('💬', cx + 11, y - 4 + Math.sin(t / 200) * 2, 13);
+      if (o.npc === 'prince' && P.quests.knight !== 2 && leversOn() < 3) emoji('⛓️', cx, cy + 6, 14);
       break;
     }
+    case 'stone': {   // 音階石：Do～Si，七種顏色
+      const hue = [0, 30, 55, 120, 190, 230, 280][o.note], lit = G.song.flash[o.note] > 0 || G.song.demo === o.note;
+      ctx.fillStyle = `hsla(${hue},55%,${lit ? 70 : 45}%,${lit ? 1 : .85})`;
+      ctx.beginPath(); ctx.ellipse(cx, cy + 2, 13, 11, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = '700 10px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(NOTE_NAMES[o.note], cx, cy + 2);
+      break;
+    }
+    case 'belldoor':
+      if (o.open && o.fade <= 0) break;
+      ctx.globalAlpha = o.open ? o.fade : 1;
+      ctx.fillStyle = '#3d2614'; ctx.fillRect(x, y, T, T); ctx.fillStyle = '#5b3a1e'; ctx.fillRect(x + 3, y + 2, T - 6, T - 2);
+      ctx.fillStyle = '#d6b45a'; ctx.fillRect(x + 3, y + 8, T - 6, 3); ctx.fillRect(x + 3, y + 22, T - 6, 3);
+      emoji('🔔', cx, cy + 1, 14); ctx.globalAlpha = 1; break;
+    case 'bellgate': {
+      if (o.open && o.fade <= 0) break;
+      ctx.globalAlpha = o.open ? o.fade : 1;
+      ctx.fillStyle = 'rgba(60,40,10,.6)'; ctx.fillRect(x, y, T, T);
+      ctx.strokeStyle = '#d6b45a'; ctx.lineWidth = 3;
+      for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x + 5 + i * 7.3, y); ctx.lineTo(x + 5 + i * 7.3, y + T); ctx.stroke(); }
+      ctx.globalAlpha = 1; break;
+    }
+    case 'lever': {
+      ctx.fillStyle = '#3a3438'; ctx.fillRect(x + 8, y + 20, 16, 7);
+      ctx.save(); ctx.translate(cx, y + 22); ctx.rotate(o.on ? .7 : -.7);
+      ctx.strokeStyle = '#9aa0a8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -16); ctx.stroke();
+      ctx.fillStyle = o.on ? '#6fe08a' : '#e05a4a'; ctx.beginPath(); ctx.arc(0, -17, 4, 0, 7); ctx.fill();
+      ctx.restore(); break;
+    }
+    case 'board':
+      ctx.fillStyle = '#5a4030'; ctx.fillRect(cx - 2, y + 14, 4, 16);
+      emoji('📋', cx, cy - 3, 22);
+      if (!P.quests.bounty) emoji('❗', cx + 10, y - 2 + Math.sin(t / 200) * 2, 12);
+      break;
   }
 }
 function drawPlayer(t) {
@@ -930,6 +1168,15 @@ function drawEnemy(e, t, pal) {
     ctx.fillStyle = pal.slime; ctx.beginPath(); ctx.moveTo(-12, 6); ctx.quadraticCurveTo(-13, -12, 0, -12); ctx.quadraticCurveTo(13, -12, 12, 6); ctx.quadraticCurveTo(0, 9, -12, 6); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.ellipse(-5, -6, 3, 2, -.5, 0, 7); ctx.fill();
     ctx.fillStyle = '#1b1b1b'; ctx.beginPath(); ctx.arc(-4 * e.face + (e.face > 0 ? 6 : -6) * .3, -2, 1.8, 0, 7); ctx.arc(4 * e.face + (e.face > 0 ? 6 : -6) * .3, -2, 1.8, 0, 7); ctx.fill();
+    ctx.restore();
+  } else if (F.ore) {   // 藍晶礦脈：幾根發光的晶柱
+    ctx.save(); ctx.translate(e.x, e.y + 4);
+    const glow = .6 + Math.sin(e.anim * 3) * .25;
+    ctx.fillStyle = `rgba(90,200,255,${glow * .35})`; ctx.beginPath(); ctx.arc(0, -4, 16, 0, 7); ctx.fill();
+    for (const [ox, h, w] of [[-7, 14, 6], [0, 20, 7], [7, 12, 6]]) {
+      ctx.fillStyle = '#5ac8f0'; ctx.beginPath(); ctx.moveTo(ox - w / 2, 4); ctx.lineTo(ox, 4 - h); ctx.lineTo(ox + w / 2, 4); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.moveTo(ox - 1, 2); ctx.lineTo(ox, 4 - h + 3); ctx.lineTo(ox + 1, 2); ctx.fill();
+    }
     ctx.restore();
   } else if (F.nest) {
     ctx.save(); ctx.translate(e.x, e.y);
@@ -992,7 +1239,10 @@ function drawMini() {
     else if (o.kind === 'gate' && !o.open) c = '#a184f2';
     else if ((o.kind === 'chest' || o.kind === 'keychest') && !o.open) c = '#f0c35a';
     else if (o.kind === 'fountain') c = '#6fc3ff';
-    else if (o.kind === 'shop' || o.kind === 'npc') c = '#86c98f';
+    else if (o.kind === 'shop' || o.kind === 'npc' || o.kind === 'board') c = '#86c98f';
+    else if (o.kind === 'belldoor' && !o.open) c = '#d6b45a';
+    else if (o.kind === 'bellgate' && !o.open) c = '#d6b45a';
+    else if (o.kind === 'lever') c = o.on ? '#6fe08a' : '#e05a4a';
     if (c) { mctx.fillStyle = c; mctx.fillRect(o.tx * k, o.ty * k, k, k); }
   }
   if (G.exit && G.seen[G.exit.ty][G.exit.tx]) { mctx.fillStyle = '#ffffff'; mctx.fillRect(G.exit.tx * k - 1, G.exit.ty * k - 1, k + 2, k + 2); }
@@ -1024,6 +1274,7 @@ function update(dt) {
   for (const o of G.objs) if (o.open && o.fade > 0) o.fade -= dt * 2;
   G.enemies = G.enemies.filter(e => !e.dead);
   checkArenas();
+  updateQuests(dt);
   checkExit();
   const t = camTarget();
   G.cam.x += (t.x - G.cam.x) * Math.min(1, dt * 8);
@@ -1042,12 +1293,15 @@ function updatePlayer(dt) {
   let len = Math.hypot(mx, my);
   if (len > 1) { mx /= len; my /= len; len = 1; }
   if (len > .2) { P.dir = {x:mx / len, y:my / len}; P.walk += dt * 11; } else P.walk = 0;
-  const sp = 132;
+  const sp = 132 * (1 + accOf('spd'));
   move(P, (mx * sp + P.kbx) * dt, (my * sp + P.kby) * dt, 'walk', true);
   P.kbx -= P.kbx * Math.min(1, dt * 10); P.kby -= P.kby * Math.min(1, dt * 10);
   P.atkCd -= dt; P.inv -= dt;
   if (P.swing > 0) { P.swing -= dt; meleeHits(); }
   if ((input.atkHeld || input.atkQ) && P.atkCd <= 0) { input.atkQ = false; attack(); }
+  // 踩到新的一格（音階石用）
+  const tk = Math.floor(P.x / T) + ',' + Math.floor(P.y / T);
+  if (tk !== G.lastTile) { G.lastTile = tk; onTile(Math.floor(P.x / T), Math.floor(P.y / T)); }
 }
 function attack() {
   const w = weapon(), st = stats();
@@ -1072,7 +1326,7 @@ function hitEnemy(e, atk, dir) {
   const d = Math.max(1, atk - e.def);
   e.hp -= d; e.flash = .12;
   learn('collide');
-  if (!e.F.nest && !e.F.dummy) {
+  if (!e.F.nest && !e.F.dummy && !e.F.ore) {
     const kb = e.F.boss ? 60 : e.type === 'n' ? 110 : 230;
     e.kbx = dir.x * kb; e.kby = dir.y * kb; e.stun = e.F.boss ? 0 : .18;
     if (e.state === 1 && !e.F.boss) e.state = 0;
@@ -1084,13 +1338,19 @@ function hitEnemy(e, atk, dir) {
 }
 function killEnemy(e) {
   if (e.dead) return;
+  if (e.F.ore) {   // 礦脈不是怪物：不算打倒數、不給經驗金幣，掉一顆藍晶礦石
+    e.dead = true; burst(e.x, e.y, 16, '#8fe0ff'); sfx('pop');
+    G.items.push({x:e.x, y:e.y, id:'ore', cool:false, t:0});
+    return;
+  }
   e.dead = true; P.kills++; G.kills++;
+  bountyTick();
   const col = e.type === 's' ? G.A.pal.slime : e.F.nest ? '#b9a0ff' : '#d8d2c4';
   burst(e.x, e.y, e.F.boss ? 60 : 14, col);
   if (e.parent) e.parent.kids--;
   gainXp(e.parent ? 0 : (e.F.xp || 0) * (e.F.fixed ? 1 : 1 + .5 * G.lvl), e.x, e.y, !!e.parent);
   const [g0, g1] = e.F.gold;
-  let g = randi(g0, g1) + (e.F.fixed ? 0 : G.lvl);
+  let g = randi(g0, g1) + (e.F.fixed ? 0 : Math.round(G.lvl));
   const coins = Math.min(g, 6);
   for (let i = 0; i < coins; i++) dropCoin(e.x, e.y, Math.ceil(g / coins));
   if (!e.F.nest && !e.F.dummy && Math.random() < .12) G.drops.push({kind:'heart', x:e.x, y:e.y, vx:rand(-40,40), vy:rand(-40,40), z:0, vz:120, t:0});
@@ -1188,8 +1448,8 @@ function updateEnemies(dt) {
     if (d > 0 && d < m) {
       const push = (m - d) / 2, ux = dx / d, uy = dy / d;
       const ma = a.F.ghost ? 'ghost' : a.F.fly ? 'fly' : 'walk', mb = b.F.ghost ? 'ghost' : b.F.fly ? 'fly' : 'walk';
-      if (!a.F.boss) move(a, -ux * push, -uy * push, ma);
-      if (!b.F.boss) move(b, ux * push, uy * push, mb);
+      if (!a.F.boss && a.spd) move(a, -ux * push, -uy * push, ma);
+      if (!b.F.boss && b.spd) move(b, ux * push, uy * push, mb);
     }
   }
 }
@@ -1366,6 +1626,8 @@ function itemTags(it) {
   if (it.atk) t.push('攻擊 +' + it.atk);
   if (it.def) t.push(`防禦 +${it.def}（每次受傷少 ${it.def} 點）`);
   if (it.kind === 'bow') t.push('遠距離');
+  if (it.spd) t.push(`移動 +${Math.round(it.spd * 100)}%`);
+  if (it.light) t.push('暗處照得更遠');
   if (it.heal) t.push(it.heal >= 99 ? '回滿生命' : '回復 ' + it.heal);
   if (it.maxhp) t.push('最大生命 +' + it.maxhp);
   if (it.slot === 'key') t.push('開門');
@@ -1479,11 +1741,311 @@ $('#pShop').addEventListener('click', ev => {
   renderShop();
 });
 
+
+/* ================= 第三章與支線（2026-12-15）================= */
+const NOTE_NAMES = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
+const NOTE_HZ = [262, 294, 330, 349, 392, 440, 494];
+const SONG = [0, 0, 4, 4, 5, 5, 4];          // 小星星第一句：Do Do Sol Sol La La Sol（樂譜清單）
+const MAIL = [{id:'letterA', to:'奶奶'}, {id:'letterB', to:'鐵匠'}, {id:'letterC', to:'麵包師'}];
+
+function give(id) { G.items.push({x:P.x, y:P.y + 2, id, cool:false, t:0}); toast(`得到 ${ITEMS[id].i} ${ITEMS[id].n}！`); sfx('gate'); }
+function followers() { return G.chicks.filter(c => c.follow && !c.home); }
+function leversOn() { return G.objs.filter(o => o.kind === 'lever' && o.on).length; }
+function inRect(r) { const tx = Math.floor(P.x / T), ty = Math.floor(P.y / T); return r && tx >= r[0] && tx <= r[2] && ty >= r[1] && ty <= r[3]; }
+function hideTags() { $('#songBar').hidden = true; $('#questTag').hidden = true; }
+
+// ── 送信：照順序（清單的第 1、2、3 項）──
+function mailWants(i) { return P.quests.mail === 1 && P.quests.mailIdx === i; }
+function mailTo(N, i, idle) {
+  const q = P.quests, m = MAIL[i];
+  if (q.mail !== 1 || !has(m.id)) return talk(N, idle);
+  if (q.mailIdx !== i) return talk(N, [`這是給我的信？可是郵差交代要照順序送——現在該送的是第 ${q.mailIdx + 1} 封，給${MAIL[q.mailIdx].to}的。`]);
+  bagDel(P.bag.indexOf(m.id), true); q.mailIdx++;
+  if (q.mailIdx >= 3) return talk(N, ['謝謝你！這是最後一封了吧？郵差一定很高興。'], () => {
+    q.mail = 2; for (let k = 0; k < 6; k++) dropCoin(P.x, P.y, 5); give('bigpotion');
+    toast('📜 支線完成：郵差的三封信');
+  });
+  talk(N, [`謝謝你把信送來！下一封是給${MAIL[q.mailIdx].to}的。`]);
+  sfx('pick');
+}
+
+// ── 懸賞：打倒的怪物一隻一隻累加 ──
+function bountyTick() {
+  const q = P.quests;
+  if (q.bounty !== 1) return;
+  q.bountyK = (q.bountyK || 0) + 1;
+  if (q.bountyK >= 12) {
+    q.bounty = 2; for (let k = 0; k < 6; k++) dropCoin(P.x, P.y, 7); give('bigpotion');
+    toast('📜 懸賞完成！');
+  } else if (q.bountyK % 4 === 0) toast(`懸賞：${q.bountyK} / 12 隻`);
+}
+
+// ── 每一格：踩到音階石就演奏，照樂譜清單往下讀 ──
+function onTile(tx, ty) {
+  const st = G.objs.find(o => o.kind === 'stone' && o.tx === tx && o.ty === ty);
+  if (!st) return;
+  playNote(st.note); G.song.flash[st.note] = .35;
+  const S = G.song;
+  if (S.done || S.demo >= 0) return;
+  if (st.note === SONG[S.idx]) {
+    S.idx++;
+    text(P.x, P.y - 22, `第 ${S.idx} 項 ✓`, '#ffe08a', true);
+    if (S.idx >= SONG.length) songDone();
+  } else {
+    if (S.idx > 0) toast(`踩錯了：第 ${S.idx + 1} 項是 ${NOTE_NAMES[SONG[S.idx]]}，不是 ${NOTE_NAMES[st.note]}。從第 1 項重來。`);
+    else toast(`第 1 項是 ${NOTE_NAMES[SONG[0]]}。`);
+    S.idx = 0; sfx('deny');
+  }
+}
+function playNote(n) { if (!muted && AC) try { tone(NOTE_HZ[n], .45, 'triangle', 0, .09); } catch (e) {} }
+function songDone() {
+  G.song.done = true; P.quests.song = 1;
+  if (!muted && AC) try { [523, 392, 523, 392].forEach((f, i) => tone(f, 1.1, 'sine', 0, .09, i * .55)); } catch (e) {}
+  for (const o of G.objs) if (o.kind === 'bellgate') { o.open = true; G.solid[o.ty][o.tx] = 0; burst((o.tx + .5) * T, (o.ty + .5) * T, 14, '#ffe08a'); }
+  G.shake = .3;
+  toast('噹——噹——鐘聲響遍小鎮，東邊的城門打開了！');
+  learn('play');
+}
+// 吟遊詩人示範：照清單一項一項彈出來
+function songDemo() {
+  const S = G.song; let i = 0;
+  S.demo = SONG[0];
+  const step = () => {
+    if (!G || G.song !== S) return;
+    if (i >= SONG.length) { S.demo = -1; toast('換你了：照樂譜清單，從第 1 項開始踩。'); return; }
+    S.demo = SONG[i]; S.demoIdx = i; playNote(SONG[i]); i++;
+    setTimeout(step, 520);
+  };
+  step();
+}
+
+// ── 每一幀：小雞跟隨、送信倒數、樂譜看板 ──
+function updateQuests(dt) {
+  const q = P.quests;
+  // 小雞：碰到就跟上，排在隊伍最後面（每一隻跟著前一隻走過的路）
+  if (G.chicks.length) {
+    const last = G.trail[G.trail.length - 1];
+    if (!last || Math.hypot(P.x - last.x, P.y - last.y) > 3) { G.trail.push({x:P.x, y:P.y}); if (G.trail.length > 200) G.trail.shift(); }
+    let k = 0;
+    for (const c of G.chicks) {
+      if (c.home) continue;
+      if (!c.follow) {
+        c.y = c.sy + Math.sin(P.time * 2 + c.t) * 2;
+        if (Math.hypot(P.x - c.x, P.y - c.y) < 24) {
+          if (q.chick === 1) { c.follow = true; toast(`🐤 小雞跟上來了（${followers().length} 隻跟著你）`); sfx('pick'); }
+          else if (!c.told) { c.told = true; toast('🐤 小雞嚇了一跳。好像有人在找牠？'); }
+        }
+        continue;
+      }
+      k++;
+      const tgt = G.trail[Math.max(0, G.trail.length - 1 - k * 9)];
+      if (tgt) { const dx = tgt.x - c.x; c.face = dx < -1 ? -1 : dx > 1 ? 1 : c.face; c.x += (tgt.x - c.x) * Math.min(1, dt * 8); c.y += (tgt.y - c.y) * Math.min(1, dt * 8); }
+    }
+  }
+  // 送信倒數
+  const tag = $('#questTag');
+  if (q.mail === 1) {
+    q.mailT -= dt;
+    if (q.mailT <= 0) {
+      MAIL.forEach(m => { const i = P.bag.indexOf(m.id); if (i >= 0) bagDel(i, true); });
+      q.mail = 0; q.mailIdx = 0; toast('⏰ 時間到，信退回郵差那裡了。再找郵差試一次吧。'); sfx('deny');
+    } else {
+      tag.hidden = false;
+      const h = `📩 送信　剩 <b>${fmtTime(q.mailT)}</b>　下一封：給${MAIL[q.mailIdx].to}`;
+      if (tag.innerHTML !== h) tag.innerHTML = h;
+    }
+  }
+  if (q.mail !== 1) tag.hidden = true;
+  // 樂譜看板：在鐘樓裡才顯示
+  for (const k2 in G.song.flash) G.song.flash[k2] -= dt;
+  const bar = $('#songBar');
+  if (G.A.tower && inRect(G.A.tower) && !G.song.done) {
+    const S = G.song, cur = S.demo >= 0 ? S.demoIdx : S.idx;
+    const h = `<span>樂譜清單</span>${SONG.map((n, i) => `<span class="nt${i === cur ? ' cur' : i < S.idx && S.demo < 0 ? ' ok' : ''}">${i + 1}. ${NOTE_NAMES[n]}</span>`).join('')}<span>編號 <b>${(cur || 0) + 1}</b> / 共 ${SONG.length} 項</span>`;
+    if (bar.innerHTML !== h) bar.innerHTML = h;
+    bar.hidden = false;
+  } else bar.hidden = true;
+}
+
+/* ── 酒館牌局：建牌堆（雙重迴圈）→ 洗牌（隨機抽、移到新清單、刪除）→ 發牌（第 1 項、刪掉）→ 5 回合 ── */
+const SUITS = ['♠', '♥', '♦', '♣'], RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+let duel = null;
+const wait = ms => new Promise(res => setTimeout(res, ms));
+function openDuel() {
+  UI.duel = true;
+  duel = {phase:'build', deck:[], done:[], you:[], foe:[], round:0, wins:0, loss:0, busy:false, msg:'', picked:null, foeCard:null, again:!!P.quests.duelPlayed};
+  if (duel.again) { duel.deck = buildDeck(); duel.phase = 'shuffle'; }
+  $('#mDuel').hidden = false; renderDuel();
+}
+function closeDuel() { if (duel && duel.busy) return; UI.duel = false; duel = null; $('#mDuel').hidden = true; input.keys.clear(); input.atkHeld = false; }
+function buildDeck() { const d = []; for (const s of SUITS) for (let v = 1; v <= 13; v++) d.push({s, v, r:RANKS[v - 1]}); return d; }
+function pcHTML(c, cls) { return `<span class="pc${c.s === '♥' || c.s === '♦' ? ' red' : ''}${cls ? ' ' + cls : ''}">${c.r}<i>${c.s}</i></span>`; }
+function renderDuel() {
+  const d = duel; if (!d) return;
+  const steps = [['build', '① 建立牌堆'], ['shuffle', '② 洗牌'], ['deal', '③ 發牌'], ['play', '④ 對決']];
+  const order = steps.map(s => s[0]), pi = order.indexOf(d.phase === 'result' ? 'play' : d.phase);
+  let body = '', acts = '';
+  if (d.phase === 'build') {
+    body = `<p class="cap2">${d.msg || '一副牌有 4 種花色，每種花色有 A 到 K 共 13 個點數。'}</p><div class="dk">${d.deck.map(c => pcHTML(c, 'new')).join('')}</div>`;
+    acts = `<button class="btn primary" data-d="build" ${d.busy ? 'disabled' : ''}>建立牌堆</button>`;
+  } else if (d.phase === 'shuffle') {
+    body = `<p class="cap2">${d.msg || '牌堆是照順序排好的。從牌堆隨機抽一張，移到「洗好的牌」，再把它從牌堆刪除，直到牌堆空了。'}</p>
+      <div class="pile"><div><h5>牌堆（${d.deck.length} 張）</h5><div class="dk">${d.deck.map(c => pcHTML(c)).join('')}</div></div>
+      <div class="arrow">→</div><div><h5>洗好的牌（${d.done.length} 張）</h5><div class="dk">${d.done.map((c, i) => pcHTML(c, i === d.done.length - 1 ? 'new' : '')).join('')}</div></div></div>`;
+    acts = `<button class="btn primary" data-d="shuffle" ${d.busy ? 'disabled' : ''}>洗牌</button>`;
+  } else if (d.phase === 'deal') {
+    body = `<p class="cap2">${d.msg || '每次都發「洗好的牌」的第 1 項，發完就刪掉它。一張給你、一張給老闆，輪流發，各 5 張。'}</p>
+      <div class="pile"><div><h5>你的手牌</h5><div class="hand">${d.you.map(c => pcHTML(c, 'big new')).join('')}</div></div><div class="arrow">⇄</div>
+      <div><h5>老闆的手牌</h5><div class="hand">${d.foe.map(() => '<span class="pc big" style="background:repeating-linear-gradient(45deg,#7a2d2d 0 4px,#8f3a3a 4px 8px)"></span>').join('')}</div></div></div>
+      <p class="cap2" style="margin:10px 0 0">洗好的牌還剩 ${d.done.length} 張，第 1 項是：${d.done[0] ? pcHTML(d.done[0]) : '—'}</p>`;
+    acts = `<button class="btn primary" data-d="deal" ${d.busy ? 'disabled' : ''}>發牌</button>`;
+  } else {
+    const fc = d.foeCard;
+    body = `<div class="vs"><div class="who">老闆出的牌<br>${fc ? pcHTML(fc, 'big') : ''}</div><div style="font:700 18px var(--num);color:var(--gold)">VS</div>
+      <div class="who">你出的牌<br>${d.picked ? pcHTML(d.picked, 'big') : '<span class="pc big" style="background:rgba(255,255,255,.1)"></span>'}</div></div>
+      <div class="score">第 ${Math.min(d.round + 1, 5)} / 5 回合　你贏 ${d.wins}　老闆贏 ${d.loss}</div>
+      <p class="cap2" style="text-align:center">${d.msg}</p>
+      <div class="hand">${d.you.map((c, i) => `<button class="pc big${c.s === '♥' || c.s === '♦' ? ' red' : ''}" data-pick="${i}" ${c.used || d.phase !== 'play' || d.busy ? 'disabled' : ''} aria-label="${c.s}${c.r}">${c.r}<i>${c.s}</i></button>`).join('')}</div>`;
+    if (d.phase === 'result') acts = `<button class="btn primary" data-d="again">再來一局</button><button class="btn" data-d="close">離開</button>`;
+  }
+  $('#pDuel').innerHTML = `<header><h3>酒館牌局</h3><small>對手：酒館老闆 🤵</small><button class="x" data-d="close" ${d.busy ? 'disabled' : ''}>離開 Esc</button></header>
+    <div class="steps">${steps.map(([k, n], i) => `<span class="${i === pi ? 'on' : i < pi ? 'done' : ''}">${n}</span>`).join('')}</div>
+    <div class="felt">${body}</div><div class="acts">${acts}</div>`;
+}
+async function duelBuild() {
+  const d = duel; d.busy = true; d.deck = [];
+  for (let si = 0; si < 4; si++) for (let v = 1; v <= 13; v++) {   // 外層：花色　內層：點數
+    d.deck.push({s:SUITS[si], v, r:RANKS[v - 1]});
+    d.msg = `外層第 ${si + 1} 種花色 ${SUITS[si]}，內層第 ${v} 個點數 → 牌堆第 ${d.deck.length} 張`;
+    if (v % 2 === 1 || v === 13) { renderDuel(); await wait(28); if (duel !== d) return; }
+  }
+  d.msg = `4 種花色 × 13 個點數 = 牌堆共 ${d.deck.length} 張。`;
+  d.busy = false; d.phase = 'shuffle'; renderDuel();
+  P.quests.duelPlayed = 1;
+  learnNow('deck');
+}
+async function duelShuffle() {
+  const d = duel; d.busy = true; d.done = [];
+  while (d.deck.length > 0) {                                      // 重複直到牌堆空了
+    const k = Math.floor(Math.random() * d.deck.length);          // 隨機抽一個號碼
+    d.done.push(d.deck[k]);                                        // 移到洗好的牌
+    d.deck.splice(k, 1);                                           // 從牌堆刪除
+    d.msg = `隨機抽到第 ${k + 1} 項 → 移到洗好的牌，再從牌堆刪除。`;
+    renderDuel(); await wait(d.again ? 12 : 30); if (duel !== d) return;
+  }
+  d.msg = '牌堆空了，洗牌完成！';
+  d.busy = false; d.phase = 'deal'; renderDuel();
+  learnNow('shuffle');
+}
+async function duelDeal() {
+  const d = duel; d.busy = true; d.you = []; d.foe = [];
+  for (let i = 0; i < 10; i++) {
+    const c = d.done[0]; d.done.splice(0, 1);                      // 發第 1 項，發完刪掉
+    (i % 2 === 0 ? d.you : d.foe).push(c);
+    d.msg = `第 1 項 ${c.s}${c.r} → ${i % 2 === 0 ? '你' : '老闆'}，刪掉第 1 項。`;
+    renderDuel(); await wait(220); if (duel !== d) return;
+  }
+  d.busy = false; d.phase = 'play'; d.round = 0; d.wins = 0; d.loss = 0;
+  nextRound();
+  learnNow('deal');
+}
+function nextRound() {
+  const d = duel;
+  if (d.round >= 5 || d.wins >= 3 || d.loss >= 3) return duelEnd();
+  d.foeCard = d.foe[d.round]; d.picked = null;                    // 老闆照手牌的順序出
+  d.msg = `老闆出了 ${d.foeCard.s}${d.foeCard.r}（點數 ${d.foeCard.v}）。從你的手牌挑一張比它大的。`;
+  renderDuel();
+}
+async function duelPick(i) {
+  const d = duel; if (!d || d.phase !== 'play' || d.busy) return;
+  const c = d.you[i]; if (!c || c.used) return;
+  c.used = true; d.picked = c; d.busy = true;
+  if (c.v > d.foeCard.v) { d.wins++; d.msg = `${c.v} 比 ${d.foeCard.v} 大，你贏這回合！`; sfx('pick'); }
+  else if (c.v < d.foeCard.v) { d.loss++; d.msg = `${c.v} 比 ${d.foeCard.v} 小，老闆贏這回合。`; sfx('deny'); }
+  else { d.msg = '一樣大，平手。'; }
+  renderDuel(); await wait(900); if (duel !== d) return;
+  d.busy = false; d.round++; nextRound();
+}
+function duelEnd() {
+  const d = duel, won = d.wins >= 3;
+  d.phase = 'result';
+  if (won && !P.quests.duel) {
+    P.quests.duel = 1;
+    d.msg = `你贏了 ${d.wins} 回合！老闆：「願賭服輸，鐘樓鑰匙給你。」`;
+    G.items.push({x:P.x, y:P.y + 2, id:'bellkey', cool:false, t:0});
+    sfx('gate');
+  } else if (won) { d.msg = `你贏了 ${d.wins} 回合！老闆請你 5 枚金幣。`; P.gold += 5; sfx('coin'); }
+  else d.msg = `這局你只贏 ${d.wins} 回合。再來一局吧，這次會重新洗牌。`;
+  renderDuel();
+}
+$('#pDuel').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b || !duel) return;
+  if (b.dataset.pick != null) return duelPick(+b.dataset.pick);
+  const a = b.dataset.d;
+  if (a === 'close') closeDuel();
+  else if (a === 'build') duelBuild();
+  else if (a === 'shuffle') duelShuffle();
+  else if (a === 'deal') duelDeal();
+  else if (a === 'again') { duel.deck = buildDeck(); duel.done = []; duel.you = []; duel.foe = []; duel.again = true; duel.msg = ''; duel.phase = 'shuffle'; renderDuel(); }
+});
+function duelKey(c, ev) {
+  if (ev.repeat || !duel) return;
+  if (c === 'Escape') return closeDuel();
+  const n = digit(c);
+  if (duel.phase === 'play' && n >= 0 && n < 5) return duelPick(n);
+  if (c === 'Enter' || c === 'Space') { const b = $('#pDuel .acts .btn.primary'); if (b && !b.disabled) b.click(); }
+}
+
+/* ── 任務日誌：主線的下一步，和每一條支線的進度 ── */
+const QUESTS = [
+  {k:'hermit', area:1, n:'月光蘑菇', who:'老隱士', goal:'把北邊樹林角落的月光蘑菇帶給老隱士', reward:'💗 生命果實'},
+  {k:'chick', area:1, n:'走失的小雞', who:'牧場女孩', goal:'找到 3 隻走失的小雞，帶回牧場女孩身邊', prog:() => `帶回 ${P.quests.chickN || 0} / 3 隻`, reward:'👢 疾風靴（走得更快）'},
+  {k:'dwarf', area:2, n:'藍寶石', who:'矮人鐵匠', goal:'把大廳東南角的藍寶石還給矮人鐵匠', reward:'📿 力量手環'},
+  {k:'ore', area:2, n:'礦工的訂單', who:'礦工', goal:'敲開發光的礦脈，帶 3 顆藍晶礦石給礦工', prog:() => `背包裡有 ${countOf('ore')} / 3 顆`, reward:'🔦 礦工頭燈（暗處照得更遠）'},
+  {k:'mail', area:3, n:'郵差的三封信', who:'郵差', goal:'2 分鐘內照順序送信：奶奶 → 鐵匠 → 麵包師', prog:() => `已送 ${P.quests.mailIdx || 0} / 3 封`, reward:'💰 30 金幣、⚗️ 大藥水'},
+  {k:'bounty', area:3, n:'懸賞：清除魔物', who:'告示板', goal:'接下懸賞之後打倒 12 隻怪物（之後的章節也算）', prog:() => `${P.quests.bountyK || 0} / 12 隻`, reward:'💰 40 金幣、⚗️ 大藥水'},
+  {k:'knight', area:4, n:'被鎖住的王子', who:'王子', goal:'找到魔王城裡的 3 個機關，全部拉下', prog:() => `${leversOn()} / 3 個`, reward:'🎖️ 勇氣勳章'},
+];
+function questState(q) {
+  if (q.k === 'hermit' || q.k === 'dwarf') return P.quests[q.k] ? 2 : P.talked[q.k] ? 1 : 0;
+  return P.quests[q.k] || 0;
+}
+function mainGoal() {
+  const k = G.A.key;
+  if (k === 'camp') return '打倒木樁、拿到鑰匙，通過最後的試煉，走出訓練場。';
+  if (k === 'forest') return '清空試煉場、拿到鑰匙，打開北邊上鎖的木門，從東北角的出口離開森林。';
+  if (k === 'cave') return '找到鑰匙，打開往東的門，前往鐘樓小鎮。';
+  if (k === 'town') return !P.quests.duel ? '到小鎮西邊的酒館，在牌局贏過酒館老闆，拿到鐘樓鑰匙。'
+    : !G.song.done ? '到北邊的鐘樓，照樂譜清單踩音階石，讓鐘聲響起。' : '鐘響了！從東邊的城門前往魔王城。';
+  return '清空兩翼的試煉場、拿到兩把鑰匙，打開王座廳，打倒魔王。';
+}
+function openQuest() {
+  if (blockedUI()) return;
+  UI.quest = true;
+  const rows = QUESTS.map(q => {
+    let st = questState(q);
+    // 過了那一章還沒完成就算錯過；懸賞例外——接了之後，後面的章節打的怪也算
+    const missed = st !== 2 && q.area < G.idx && !(q.k === 'bounty' && st === 1);
+    const chip = missed ? '<span class="st miss">已錯過</span>' : st === 2 ? '<span class="st ok">完成</span>' : st === 1 ? '<span class="st go">進行中</span>' : '<span class="st">還沒接</span>';
+    const known = st > 0 || q.area <= G.idx;
+    return `<div class="qrow"><h4>${known ? q.n : '？？？'} ${chip}<small style="color:var(--muted);font-weight:400">${AREAS[q.area].ch} ${AREAS[q.area].name}</small></h4>
+      <p>${known ? `${q.goal}${st === 1 && q.prog ? `<br>進度：<b style="color:var(--text)">${q.prog()}</b>` : ''}<br>委託人：${q.who}　獎勵：${q.reward}` : '還沒去過那一章。'}</p></div>`;
+  }).join('');
+  const done = QUESTS.filter(q => questState(q) === 2).length;
+  $('#pQuest').innerHTML = `<header><h3>任務日誌</h3><small>支線完成 ${done} / ${QUESTS.length}</small><button class="x" data-q="close">關閉 L</button></header>
+    <p class="label">主線：${G.A.ch} ${G.A.name}</p><div class="main-q">${mainGoal()}</div>
+    <p class="label">支線</p>${rows}`;
+  $('#mQuest').hidden = false;
+}
+function closeQuest() { UI.quest = false; $('#mQuest').hidden = true; }
+$('#pQuest').addEventListener('click', ev => { if (ev.target.closest('[data-q="close"]')) closeQuest(); });
+
 /* ================= 互動 ================= */
 function nearest() {
   let best = null, bd = 50;
   for (const o of G.objs) {
-    if ((o.kind === 'door' || o.kind === 'gate') && o.open) continue;
+    if ((o.kind === 'door' || o.kind === 'gate' || o.kind === 'belldoor' || o.kind === 'bellgate') && o.open) continue;
+    if (o.kind === 'stone') continue;
     const d = Math.hypot((o.tx + .5) * T - P.x, (o.ty + .5) * T - P.y);
     if (d < bd) { bd = d; best = o; }
   }
@@ -1497,6 +2059,11 @@ function promptText(o) {
     case 'fountain': return '泉水';
     case 'shop': return '商店';
     case 'npc': return '和' + NPCS[o.npc].n + '說話';
+    case 'belldoor': return has('bellkey') ? '用鐘樓鑰匙開門' : '鐘樓的門';
+    case 'bellgate': return '東城門';
+    case 'lever': return o.on ? null : '拉下機關';
+    case 'board': return '懸賞告示';
+    case 'stone': return null;
   }
 }
 function interact() {
@@ -1532,8 +2099,29 @@ function interact() {
       burst(cx, cy, 16, '#8fd3ff');
       toast('生命回滿了。泉水記住了你的位置。'); return;
     case 'shop': openShop(); return;
+    case 'belldoor': {
+      const i = P.bag.indexOf('bellkey');
+      learn('has');
+      if (i < 0) { toast('鐘樓的門鎖著。鑰匙在酒館老闆手上。'); sfx('deny'); return; }
+      bagDel(i); o.open = true; G.solid[o.ty][o.tx] = 0; sfx('door');
+      toast('鐘樓的門打開了。'); burst(cx, cy, 10, '#d6b45a'); return;
+    }
+    case 'bellgate': toast('城門關著。鐘樓的鐘響起來，城門才會打開。'); sfx('deny'); return;
+    case 'lever': {
+      if (o.on) return;
+      o.on = true; sfx('door'); burst(cx, cy, 8, '#6fe08a');
+      const n = leversOn();
+      toast(n >= 3 ? '喀啦——遠處傳來鎖鏈斷開的聲音！' : `拉下了一個機關（${n} / 3）`);
+      return;
+    }
+    case 'board': {
+      const q = P.quests;
+      if (!q.bounty) { q.bounty = 1; q.bountyK = 0; sfx('pick'); toast('📜 接下懸賞：打倒 12 隻怪物（之後的章節也算）'); return; }
+      toast(q.bounty === 2 ? '懸賞已經完成了。' : `懸賞進行中：${q.bountyK} / 12 隻`); return;
+    }
     case 'npc': {
       const N = NPCS[o.npc];
+      if (N.act) { N.act(); P.talked[o.npc] = true; return; }
       const lines = N.lines(P);
       const turnIn = N.quest && !P.quests[o.npc] && has(N.quest);
       P.talked[o.npc] = true;
@@ -1680,7 +2268,7 @@ function updateHud() {
 
 /* ================= 存檔 ================= */
 function snapshot() {
-  return {v:2, area:G.idx, hp:P.maxHp, maxHp:P.maxHp, gold:P.gold, bag:P.bag.slice(), equip:{...P.equip}, quests:{...P.quests}, talked:{...P.talked}, kills:P.kills, deaths:P.deaths, time:P.time, lv:P.lv, xp:P.xp, cards:{...P.cards}};
+  return {v:2, area:G.idx, ak:G.A.key, hp:P.maxHp, maxHp:P.maxHp, gold:P.gold, bag:P.bag.slice(), equip:{...P.equip}, quests:{...P.quests}, talked:{...P.talked}, kills:P.kills, deaths:P.deaths, time:P.time, lv:P.lv, xp:P.xp, cards:{...P.cards}};
 }
 // 每章開頭存一份（loadArea 呼叫）。存檔格式照原作的 v2，整份放進 games.morningstar.save
 function writeSave() { if (STORE) STORE.update(r => { r.save = snapshot(); GAMESAVE.addCards(r, P.cards); }); }
@@ -1688,7 +2276,7 @@ function readSave() { const s = STORE && STORE.get().save; return s && s.v === 2
 function clearSave() { if (STORE) STORE.update(r => { r.save = null; }); }
 
 /* ================= 畫面切換 ================= */
-function blockedUI() { return UI.screen || UI.bag || UI.shop || UI.full || UI.dlg || UI.pause || UI.fading || UI.ask || UI.card; }
+function blockedUI() { return UI.screen || UI.bag || UI.shop || UI.full || UI.dlg || UI.pause || UI.fading || UI.ask || UI.card || UI.duel || UI.quest; }
 function showScreen(html) { const s = $('#screen'); s.innerHTML = html; s.hidden = false; UI.screen = true; const b = s.querySelector('.btn'); if (b) b.focus({preventScroll:true}); }
 function hideScreen() { $('#screen').hidden = true; UI.screen = false; }
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -1696,15 +2284,15 @@ const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStar
 function showTitle() {
   const s = readSave();
   showScreen(`<div class="card">
-    <p class="eyebrow">一趟約二十分鐘的冒險</p>
+    <p class="eyebrow">一趟約三十分鐘的冒險</p>
     <h1>晨<span class="star">星</span>勇者</h1>
-    <p class="lead">魔王從村莊奪走了「晨星」，從此天空再也沒有亮過。穿過迷霧森林和幽暗洞窟，闖進魔王城，把晨星帶回來。</p>
+    <p class="lead">魔王從村莊奪走了「晨星」，從此天空再也沒有亮過。穿過迷霧森林、幽暗洞窟和鐘樓小鎮，闖進魔王城，把晨星帶回來。</p>
     <div class="keys">
       <div><kbd>WASD／方向鍵</kbd>移動</div><div><kbd>空白鍵／J</kbd>攻擊</div><div><kbd>E</kbd>開寶箱、說話</div>
-      <div><kbd>I／1～8</kbd>背包／快速使用</div><div><kbd>Q</kbd>喝藥水</div><div><kbd>Esc</kbd>暫停</div>
+      <div><kbd>I／1～8</kbd>背包／快速使用</div><div><kbd>Q／L</kbd>喝藥水／任務日誌</div><div><kbd>Esc</kbd>暫停</div>
     </div>
     <div class="acts">
-      ${s ? `<button class="btn primary" data-go="continue">繼續：${AREAS[s.area].ch} ${AREAS[s.area].name}</button>` : ''}
+      ${s ? `<button class="btn primary" data-go="continue">繼續：${AREAS[saveAreaIdx(s)].ch} ${AREAS[saveAreaIdx(s)].name}</button>` : ''}
       <button class="btn ${s ? '' : 'primary'}" data-go="new">${s ? '重新開始：新手訓練' : '從新手訓練開始'}</button>
       <button class="btn" data-go="skip" ${isTrained() ? '' : 'disabled'}>跳過訓練，直接到第一章</button>
     </div>
@@ -1743,7 +2331,7 @@ function startGame(save, from) {
   P = newPlayer(save);
   cardQ.length = 0;
   hideScreen();
-  loadArea(save ? save.area : (from || 0));
+  loadArea(save ? saveAreaIdx(save) : (from || 0));
 }
 // 倒下時：身上的裝備散落在原地，可以回去撿；金幣少一半，找不回來
 function dropGear() {
@@ -1877,6 +2465,7 @@ function sfx(n) {
 }
 $('#bSound').addEventListener('click', () => { muted = !muted; $('#bSound').textContent = muted ? '🔇' : '🔊'; unlockAudio(); });
 $('#bBag').addEventListener('click', () => { unlockAudio(); UI.bag ? closeBag() : openBag(); });
+$('#bQuest').addEventListener('click', () => { unlockAudio(); UI.quest ? closeQuest() : openQuest(); });
 $('#gear').addEventListener('click', ev => { if (ev.target.closest('[data-g]')) { unlockAudio(); if (!UI.bag) openBag(); } });
 $('#bPause').addEventListener('click', () => { if (!UI.screen) togglePause(true); else if (UI.pause) togglePause(false); });
 
@@ -1891,6 +2480,8 @@ window.addEventListener('keydown', ev => {
   }
   if (UI.dlg) { if (['Space', 'KeyE', 'Enter', 'KeyJ', 'KeyK'].includes(c) && !ev.repeat) advance(); return; }
   if (UI.card) { if (['Escape', 'Enter', 'Space', 'KeyE'].includes(c) && !ev.repeat) closeCard(); return; }
+  if (UI.duel) { duelKey(c, ev); return; }
+  if (UI.quest) { if (c === 'Escape' || c === 'KeyL') closeQuest(); return; }
   if (UI.ask) { if (c === 'Escape') closeExitAsk(false); return; }
   if (UI.full) { if (c === 'Escape') closeFull(); return; }
   if (UI.shop) { if (c === 'Escape' || c === 'KeyE') closeShop(); return; }
@@ -1901,6 +2492,7 @@ window.addEventListener('keydown', ev => {
   if ((c === 'KeyE' || c === 'KeyK' || c === 'Enter') && !ev.repeat && P.hp > 0) interact();
   if ((c === 'KeyI' || c === 'KeyB' || c === 'Tab') && !ev.repeat) openBag();
   if (c === 'KeyQ' && !ev.repeat && P.hp > 0) quickPotion();
+  if (c === 'KeyL' && !ev.repeat) openQuest();
   if (digit(c) >= 0 && !ev.repeat && P.hp > 0) quickSlot(digit(c));
   if ((c === 'Escape' || c === 'KeyP') && !ev.repeat) togglePause(true);
 });
