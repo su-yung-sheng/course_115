@@ -153,7 +153,7 @@
     'list.setidx':      { cat:'list',    shape:'stack', label:'變數 %s 設為 %n',   args:['位置', 1], idArgs:[0], idNs:['var'] }, // DATA_SETVARIABLETO
     'list.changeidx':   { cat:'list',    shape:'stack', label:'變數 %s 改變 %n',   args:['位置', 1], idArgs:[0], idNs:['var'] }, // DATA_CHANGEVARIABLEBY
     'control.ifless':   { cat:'control', shape:'c',     label:'如果 原始資料 的第 %n 項 < 原始資料 的第 %n 項 那麼', args:[1, 2] }, // ★自訂
-    'control.repeatlen':{ cat:'control', shape:'c',     label:'重複 原始資料 的長度 次' },                     // ★自訂
+    'control.repeatlen':{ cat:'control', shape:'c',     label:'重複 清單 原始資料 的長度 次' },                     // ★自訂
     /* 二元搜尋（第 9 關）要的四塊。
        ★自訂 —— 在真的 Scratch 裡，「（開始＋結束）÷2 的整數部分」
        是「無條件捨去（( ) / ( )）」套「( ) + ( )」三塊橢圓積木疊起來的。
@@ -161,8 +161,8 @@
        而這一關要學的是「每回合砍掉一半」——不是積木怎麼疊。
        ⚠️ 用詞照課本（開始位置／結束位置／二分位置），
           學生回課本第 208 頁要對得起來。 */
-    'list.setlen':      { cat:'list',    shape:'stack', label:'變數 %s 設為 已排序資料 的長度', args:['結束位置'], idArgs:[0], idNs:['var'] }, // ★自訂
-    'list.setmid':      { cat:'list',    shape:'stack', label:'變數 位置 設為（開始位置＋結束位置）÷ 2 的整數部分' },                     // ★自訂
+    'list.setlen':      { cat:'list',    shape:'stack', label:'變數 %s 設為 清單 已排序資料 的長度', args:['結束位置'], idArgs:[0], idNs:['var'] }, // ★自訂
+    'list.setmid':      { cat:'list',    shape:'stack', label:'變數 位置 設為 無條件捨去 數值（（開始位置 + 結束位置）/ 2）' },                     // ★自訂
     'list.tolo':        { cat:'list',    shape:'stack', label:'變數 開始位置 設為 位置 ＋ 1' },                                            // ★自訂
     'list.tohi':        { cat:'list',    shape:'stack', label:'變數 結束位置 設為 位置 － 1' },                                            // ★自訂
     /* ⚠️ 寫法和範例檔對齊：範例是「如果 詢問的答案 > 第二分位置項」。
@@ -183,7 +183,7 @@
     'control.untilhalf':{ cat:'control', shape:'c',     label:'重複直到 開始位置 > 結束位置 或 詢問的答案 = 已排序資料 的第 位置 項' },         // ★自訂
     'control.iffoundmid':{cat:'control', shape:'c2',    label:'如果 詢問的答案 = 已排序資料 的第 位置 項 那麼' },                                // ★自訂
     'looks.saycomparemid':{cat:'looks',  shape:'stack', label:'說出「目前比對的數字是（已排序資料 的第 位置 項）」持續 0.5 秒' },                // ★自訂
-    'looks.sayfoundmid':{ cat:'looks',   shape:'stack', label:'說出「找到了，位於第（位置）個數字」' },                                    // ★自訂
+    'looks.sayfoundmid':{ cat:'looks',   shape:'stack', label:'說出「找到了，位於第（位置）個數字」持續 2 秒' },                                    // ★自訂
     /* 第 10 關（搜尋法的程式應用，課本 6-3-3）要的四塊。
        ★ 這一關要補上第 8 關**故意留下**的那個洞：
          迴圈的停止條件其實有**兩個** —— 找到了，或位置已經超過資料量。
@@ -200,12 +200,12 @@
        ★ 條件的順序也照範例：先問「位置有沒有超過」，再問「是不是找到了」。
        ⚠️ 範例檔寫死「位置 > 50」，這裡用「數列的長度」——
           寫死的話資料筆數一改就壞，那不是要教給學生的習慣。 */
-    'control.untilfound':{cat:'control', shape:'c',     label:'重複直到 位置 > 原始資料 的長度 或 詢問的答案 = 原始資料 的第 位置 項' },              // ★自訂
-    'control.ifover':   { cat:'control', shape:'c2',    label:'如果 位置 > 原始資料 的長度 那麼' },                                                // ★自訂
+    'control.untilfound':{cat:'control', shape:'c',     label:'重複直到 位置 > 清單 原始資料 的長度 或 詢問的答案 = 原始資料 的第 位置 項' },              // ★自訂
+    'control.ifover':   { cat:'control', shape:'c2',    label:'如果 位置 > 清單 原始資料 的長度 那麼' },                                                // ★自訂
     'looks.saycompare': { cat:'looks',   shape:'stack', label:'說出「目前比對的數字是（原始資料 的第 位置 項）」持續 0.5 秒' },                    // ★自訂
-    'looks.saynone':    { cat:'looks',   shape:'stack', label:'說出「沒有符合的數字」' },                                                      // ★自訂
+    'looks.saynone':    { cat:'looks',   shape:'stack', label:'說出「沒有符合的數字」持續 2 秒' },                                                      // ★自訂
     'control.iffound':  { cat:'control', shape:'c2',    label:'如果 原始資料 的第 位置 項 = 目標資料 那麼' },                                      // ★自訂
-    'looks.sayfound':   { cat:'looks',   shape:'stack', label:'說出「找到了，位於第（位置）個數字」' },                                        // ★自訂
+    'looks.sayfound':   { cat:'looks',   shape:'stack', label:'說出「找到了，位於第（位置）個數字」持續 2 秒' },                                        // ★自訂
     /* 第 6 關 選擇排序（課本 6-2-1、備課用書 p.198 的「找出最小值位置」副程式）。
        ★ 課本把「找最小值」單獨包成一個函式積木，理由寫在 p.198：
          那是每一回合都要做的同一件事 —— 正是副程式存在的意義。 */
@@ -221,8 +221,8 @@
        原本用一塊「取出第 1 項當作新牌（並從原始資料刪掉）」把兩件事合成一塊，
        老師的做法是：**一路用「原始資料的第 1 項」比對，插入之後才刪掉它**。
        ⇒ 少了「新牌」這個中間變數，學生在真的 Scratch 裡也拼得出同一支程式。 */
-    'control.untilspot':{ cat:'control', shape:'c',     label:'重複直到 已排序資料 的第 插入位置 項 > 原始資料 的第 1 項 或 插入位置 > 已排序資料 的長度' }, // ★自訂
-    'list.insertfirst': { cat:'list',    shape:'stack', label:'把 原始資料 的第 1 項 插入 已排序資料 的第 插入位置 項' },                          // ★自訂
+    'control.untilspot':{ cat:'control', shape:'c',     label:'重複直到 已排序資料 的第 插入位置 項 > 原始資料 的第 1 項 或 插入位置 > 清單 已排序資料 的長度' }, // ★自訂
+    'list.insertfirst': { cat:'list',    shape:'stack', label:'插入 原始資料 的第 1 項 到 已排序資料 的第 插入位置 項' },                          // ★自訂
     'list.delfirst':    { cat:'list',    shape:'stack', label:'刪除 原始資料 的第 1 項' },                                                     // ★自訂
     'looks.saytake':    { cat:'looks',   shape:'stack', label:'說出「目前取出的數字是（原始資料 的第 1 項）」持續 2 秒' },                     // ★自訂
     'list.insertcard':  { cat:'list',    shape:'stack', label:'把 新牌 插入 已排序資料 的第 插入位置 項' },                                        // ★自訂
@@ -1501,8 +1501,9 @@
       }
     }
     function speak(t, ms) {
-      bubble.textContent = t; bubble.style.display = ''; paint();
-      if (ms) setTimeout(function () { bubble.style.display = 'none'; }, ms);
+      var b = bubble, tok = (b._tok || 0) + 1;
+      b._tok = tok; b.textContent = t; b.style.display = ''; paint();
+      if (ms) setTimeout(function () { if (b._tok === tok) b.style.display = 'none'; }, ms);
     }
 
     /* ===================================================================
@@ -1730,9 +1731,9 @@
         case 'list.say':            yield step(n, T, { say: String(item(L0, vals[0])) }); return;
         case 'looks.saycompare':    yield step(n, T, { say: '目前比對的數字是' + item(L0, V('位置')), secs: 0.5 }); return;
         case 'looks.saycomparemid': yield step(n, T, { say: '目前比對的數字是' + item(L1, V('位置')), secs: 0.5 }); return;
-        case 'looks.saynone':       yield step(n, T, { say: '沒有符合的數字' }); return;
+        case 'looks.saynone':       yield step(n, T, { say: '沒有符合的數字', secs: 2 }); return;
         case 'looks.sayfound': case 'looks.sayfoundmid':
-                                    yield step(n, T, { say: '找到了，位於第' + V('位置') + '個數字' }); return;
+                                    yield step(n, T, { say: '找到了，位於第' + V('位置') + '個數字', secs: 2 }); return;
         case 'looks.saytake':       yield step(n, T, { say: '目前取出的數字是' + item(L0, 1), secs: 2 }); return;
         case 'sensing.ask':
           yield step(n, T, { ask: String(vals[0] == null ? '' : vals[0]) });   // 排程器停下來等學生打字
@@ -1765,9 +1766,11 @@
           yield { harness: '⚠️ 最小值位置 是 ' + p + '，不在原始資料裡 —— 副程式哪裡記錯了？', actor: T.actor, ctx: [] };
           return;
         }
+        yield { harness: '第 ' + round + ' 輪：說出找到的最小值', actor: T.actor, ctx: [], say: '目前從原始資料中找到的最小值是' + v, secs: 2 };
         listOf(L1).push(v); listOf(L0).splice(Math.round(p) - 1, 1);
         yield { harness: '第 ' + round + ' 輪：把第 ' + p + ' 項（' + v + '）搬到已排序資料', actor: T.actor, ctx: [], moved: true };
       }
+      yield { harness: '說出排好的結果', actor: T.actor, ctx: [], say: '這' + round + '個數字由小排到大的順序是' + listOf(L1).join(' '), secs: 2 };
       var Ls = listOf(L1), up = Ls.every(function (v, i) { return !i || cmp(Ls[i - 1], v) <= 0; });
       yield { harness: up ? '✅ 原始資料空了 —— 已排序資料就是排好的結果。'
                           : '⚠️ 原始資料空了，可是已排序資料沒有由小到大 —— 副程式每一輪找到的不一定是最小的。', actor: T.actor, ctx: [] };
@@ -1847,7 +1850,10 @@
       highlight(s);
       if (s.actor) useActor(s.actor);
       var w = ms;
-      if (s.harness) { harnessLine(s.harness); if (s.moved) renderLists(); w = Math.max(ms, speedMode === 'fast' ? 0 : 450 * waitFactor()); }
+      if (s.harness) {
+        harnessLine(s.harness); if (s.moved) renderLists(); w = Math.max(ms, speedMode === 'fast' ? 0 : 450 * waitFactor());
+        if (s.say != null) { var h2 = (s.secs || 0) * 1000 * waitFactor(); speak(s.say, h2); w = Math.max(w, h2); }   // 外圈也會說話（範例檔 單元六）
+      }
       else if (s.ask != null) speak(s.ask);
       else if (s.say != null) {
         var hold = s.secs ? s.secs * 1000 * waitFactor() : 0;
@@ -2131,26 +2137,42 @@
          「定義」副程式        → 被呼叫才跑；6-2-1 照舊由系統外圈呼叫。
          沒接在帽子底下的那一疊，按綠旗不會動 —— 但直接點它還是可以試跑（Scratch 也是）。
        ⚠️ 判分（judge）完全沒動：這裡只管「按下去會不會動」。 */
+    /* ★ 2026-12-15 對照老師的範例檔（11502/content/reference/*.sb3）再修一次，照 Scratch：
+         · 舞台不會自己重設：位置、方向、下筆與否、畫過的線都留著 ——
+           所以課本才要「筆跡全部清除」「定位到」「面朝」放在最前面（概念檢測也這樣問）。
+         · 變數、清單也留著。清單關卡的綠旗 ＝ 範例檔綠旗那一段「建立資料」：
+           重新產生原始資料、清空已排序資料；點角色才跑演算法，用的是清單「現在」的樣子。
+         · 「當角色被點擊」跑到一半再點角色 ＝ 從頭重跑（Scratch 也是）。 */
     function run(kind) {
       stats.runs++;
       if (GAME) return startGame();
       var click = kind === 'click';
       stopAll(true);
-      resetStage(); resetWorld();
-      if (LCFG.harness === 'selection') return startSeq(mainMaker());
-      var hat = click ? 'events.whenclicked' : 'events.whenflag';
-      var tops = whole();
+      if (!st) resetStage();
+      if (!click && LCFG.lists) newData();
+      var tops = whole(), hat = click ? 'events.whenclicked' : 'events.whenflag';
+      if (LCFG.harness === 'selection') {
+        if (!click) { say(dataMsg()); pokeSprite(); return; }
+        if (!listOf(L0).length) { say(emptyMsg()); return; }
+        return startSeq(mainMaker());
+      }
       if (!tops.some(function (n) { return n.id === hat; })) {
         if (tops.length) say(noHatMsg(click, tops));
+        else if (!click && LCFG.lists) say(dataMsg());
         return;
       }
+      if (click && LCFG.check === 'sorted' && !listOf(L0).length) { say(emptyMsg()); return; }
       startSeq(mainMaker(hat));
     }
+    /** 清單關卡按綠旗：和範例檔一樣，綠旗那一段負責「建立資料」 */
+    function newData() { genData(); Object.keys(dataSet.lists).forEach(function (k) { world.lists[k] = dataSet.lists[k].slice(); }); renderLists(); refreshMons(); harnessLine(''); }
+    function dataMsg() { return '🚩 綠旗：產生了一組新的數字（範例檔的綠旗就是在「建立資料」）。點舞台上的角色開始' + (LCFG.check === 'sorted' || LCFG.harness ? '排序' : '搜尋') + '。'; }
+    function emptyMsg() { return '📋 原始資料已經空了 —— 先按綠旗產生一組新的數字，再點角色。'; }
     /** 按了卻沒有任何積木會跑：告訴學生為什麼（不然看起來像壞掉） */
     function noHatMsg(click, tops) {
       if (!click && tops.some(function (n) { return n.id === 'events.whenclicked'; })) {
         pokeSprite();
-        return '👆 這段程式接在「當角色被點擊」底下 —— 點舞台上的角色才會開始。';
+        return (LCFG.lists ? '🚩 產生了一組新的數字。' : '') + '👆 這段程式接在「當角色被點擊」底下 —— 點舞台上的角色才會開始。';
       }
       return '🚩 積木要接在「當綠旗被點擊」底下，按綠旗才會動。（還沒接上的那一疊，可以直接點它試跑。）';
     }
@@ -2248,7 +2270,7 @@
       });
       if (LCFG.listNote) listBox.appendChild(el('div', 'bk-list-note', LCFG.listNote));
       var dice = el('button', 'bk-dice', '🎲 換一組數字');
-      dice.addEventListener('click', function () { stopAll(true); genData(); resetWorld(); resetStage(); harnessLine(''); });
+      dice.addEventListener('click', function () { stopAll(true); newData(); });
       listBox.appendChild(dice);
     }
 
@@ -2296,11 +2318,11 @@
       if (GAME && running) { e.preventDefault(); return; }
       /* 點舞台上的角色 ＝「當角色被點擊」（第 6～9 關的主程式就是這樣開始的） */
       var hit = Math.hypot(p.x - (st ? st.x : 0), p.y - (st ? st.y : 0)) < 40;
-      if (hit && !running && whole().some(function (n) { return n.id === 'events.whenclicked'; })) run('click');
+      if (hit && (LCFG.harness === 'selection' || whole().some(function (n) { return n.id === 'events.whenclicked'; }))) run('click');
     });
     /* 程式裡有「當角色被點擊」時，滑鼠移到角色上變成手指 —— 提示「這個可以點」 */
     stage.addEventListener('pointerover', function () {
-      stage.classList.toggle('bk-canclick', !GAME && whole().some(function (n) { return n.id === 'events.whenclicked'; }));
+      stage.classList.toggle('bk-canclick', !GAME && (LCFG.harness === 'selection' || whole().some(function (n) { return n.id === 'events.whenclicked'; })));
     });
     document.addEventListener('pointerup', function () { world.mouse.down = false; });
     var KEYMAP = { ' ': '空白', 'ArrowUp': '上', 'ArrowDown': '下', 'ArrowLeft': '左', 'ArrowRight': '右' };
@@ -2719,6 +2741,7 @@
       stop: function () { stopAll(true); },
       /* 測試用（shared/tests/simup.test.js）：看舞台上的狀態、切速度 */
       _debug: { world: function () { return world; }, actors: function () { return actors; },
+                stage: function () { return { st: st, segs: segs.length }; },
                 speed: function (m) { speedMode = m; speedSel.value = m; } },
       get program() { return plain(whole()); }
     };

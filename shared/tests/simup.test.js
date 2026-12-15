@@ -123,7 +123,9 @@ function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.de
   ok(/排好了/.test(host().querySelector('.bk-harness').textContent), '　跑完告訴學生「排好了」', host().querySelector('.bk-harness').textContent);
   const noOr = clone(L['6-2-2'].goal);
   (function walk(l) { l.forEach(n => { if (n.id === 'control.untilspot') n.id = 'control.until'; walk(n.children || []); }); })(noOr);
-  load(api, noOr); poke();
+  load(api, noOr); poke(); await sleep(30);
+  ok(/原始資料已經空了/.test(host().textContent), '★★ 排完再點小貓 ⇒ 原始資料空了，提示先按綠旗（和 Scratch 一樣清單會留著）');
+  flag(); poke();
   await until(() => /停不下來/.test(msgText()), 6000);
   ok(/停不下來/.test(msgText()), '★ 少了「找到底」那個條件 ⇒ 停不下來', msgText());
 
@@ -131,16 +133,23 @@ function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.de
   api = mount('6-2-1'); api._debug.speed('fast'); load(api, L['6-2-1'].goal);
   data = lists()['原始資料'];
   ok(/外面那圈/.test(host().querySelector('.bk-lists').textContent), '清單下面說明「外圈由系統代跑」');
-  flag();
+  ok(data.length === 5 && data.every(v => v >= 1 && v <= 10), '★ 和範例檔一樣：1～10 隨機 5 個', data);
+  flag(); await sleep(20);
+  ok(!host().querySelector('.bk-harness').textContent && /綠旗/.test(say()), '★ 按綠旗只產生資料（範例檔的綠旗在「建立資料」），外圈要點小貓才開始', say());
+  data = lists()['原始資料'];
+  poke();
   await until(() => /原始資料空了/.test(host().querySelector('.bk-harness').textContent), 6000);
   after = lists();
   ok(after['已排序資料'].join() === data.slice().sort((a, b) => a - b).join() && !after['原始資料'].length, '★★★ 副程式拼對 ⇒ 外圈每輪搬走最小的，最後排好', after);
   ok(/原始資料空了/.test(host().querySelector('.bk-harness').textContent), '　藍色那一行講外圈在做什麼');
+  ok(bubbles().some(t => /由小排到大的順序是/.test(t)), '★ 最後小貓說出排好的結果（範例檔 單元六）', bubbles());
   const inside = clone(L['6-2-1'].goal);
   const rl = inside[0].children.find(n => n.id === 'control.repeatlen');
   const chg = rl.children.pop();            // 「資料位置 改變 1」
   rl.children[0].children.push(chg);       // 放進如果裡面（最常見的錯）
   load(api, inside); flag();
+  api._debug.world().lists['原始資料'] = [5, 3, 8, 1, 9]; data = [5, 3, 8, 1, 9];   // 固定一組沒排好的，免得剛好抽到已排序
+  poke();
   await until(() => /空了/.test(host().querySelector('.bk-harness').textContent), 6000);
   ok(lists()['已排序資料'].join() === data.join(), '★★ 「資料位置 改變 1」放進如果裡 ⇒ 每一輪都卡在第 1 項，挑到的不是最小的', lists());
   ok(/沒有由小到大/.test(host().querySelector('.bk-harness').textContent), '　而且直接告訴學生「沒有由小到大」', host().querySelector('.bk-harness').textContent);
@@ -160,6 +169,29 @@ function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.de
   load(api, noHat); flag(); await sleep(40);
   ok(!host().querySelector('.bk-run') && /接在「當綠旗被點擊」底下/.test(say()), '★★★ 沒接帽子 ⇒ 按綠旗不會動，並提示「要接在當綠旗被點擊底下」', say());
   /* 沒接上的那一疊直接點它還是會跑 —— 見下面〈點一下就執行〉 */
+
+  section('★ 舞台、變數照 Scratch：綠旗不會自己重設');
+  api = mount('4-2-1'); api._debug.speed('fast');
+  const noClear = clone(L['4-2-1'].goal).filter(n => n.id !== 'pen.clear');
+  load(api, noClear); flag();
+  await until(() => !host().querySelector('.bk-run') && api._debug.stage().segs > 0, 3000); await sleep(50);
+  const seg1 = api._debug.stage().segs;
+  flag(); await until(() => api._debug.stage().segs > seg1, 3000); await sleep(50);
+  ok(api._debug.stage().segs > seg1, '★★★ 少了「筆跡全部清除」⇒ 再按一次綠旗，上次的線還在（概念檢測問的就是這個）', [seg1, api._debug.stage().segs]);
+  load(api, clone(L['4-2-1'].goal)); flag(); await sleep(400);
+  ok(api._debug.stage().segs <= seg1, '　有「筆跡全部清除」⇒ 從乾淨的舞台開始', [seg1, api._debug.stage().segs]);
+  api = mount('6-3-1'); api._debug.speed('fast'); load(api, L['6-3-1'].goal);
+  const d0 = lists()['原始資料'].join();
+  flag(); await sleep(20);
+  ok(lists()['原始資料'].join() !== d0 || lists()['原始資料'].length === 10, '★ 綠旗 ⇒ 重新產生一組數字（範例檔的綠旗）');
+  poke(); await answer(lists()['原始資料'][2]);
+  await until(() => /找到了/.test(bubbles().join()));
+  ok(api._debug.world().vars['位置'] === 3, '　找到第 3 項');
+  poke(); await sleep(30);
+  ok(host().querySelector('.bk-ask').style.display !== 'none', '★ 再點小貓 ⇒ 從頭再跑一次（重新詢問）');
+  poke(); await sleep(30);
+  ok(host().querySelector('.bk-ask').style.display !== 'none', '★ 跑到一半（等輸入時）再點小貓 ⇒ 重新開始，和 Scratch 一樣');
+  host().querySelectorAll('.bk-flag')[1].click();
 
   section('一步一步：亮黃的積木往下走');
   api = mount('4-2-1'); load(api, clone(L['4-2-1'].goal));
