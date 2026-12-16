@@ -394,7 +394,9 @@
          看起來只是清單，有榫頭才看得出「它們是接在一起的」。
          盒子底部多留 4px 給凸榫，所以堆疊時不留任何縫隙。 */
       ':root{--bk-notch:4px}',
-      '.bk{position:relative;display:block;color:#fff;font-weight:500;',
+      /* ★ 2026-12-16 老師：「為什麼都要延伸到底？」—— Scratch 的積木是**照自己的字有多長就多寬**，
+         一疊裡長短不齊。原本 display:block 會撐滿整個容器，看起來像一排色帶。 */
+      '.bk{position:relative;display:block;width:max-content;min-width:48px;box-sizing:border-box;color:#fff;font-weight:500;',
       '    font-size:13px;line-height:1.25;padding:8px 12px 12px;margin:0;cursor:grab;',
       '    background:var(--c);user-select:none;touch-action:none;white-space:nowrap;',
       '    clip-path:polygon(0 0, 12px 0, 16px 4px, 26px 4px, 30px 0, 100% 0,',
@@ -437,9 +439,21 @@
       '.bk-in:focus{box-shadow:0 0 0 2px rgba(0,0,0,.25)}',
 
       /* ★ C 型積木：左側直條 ＋ 上下臂，中間的嘴巴露出程式區底色 */
-      '.bk-c{padding-bottom:0;clip-path:none;border-radius:4px 4px 0 0}',
-      '.bk-c>.bk-row{padding-bottom:4px}',
-      '.bk-slot{min-height:24px;margin:0 0 0 15px;padding:0;',
+      '.bk-c{padding-bottom:0;padding-right:0;clip-path:none;border-radius:4px 4px 0 0}',
+      /* 右邊不留邊：Scratch 的「嘴巴」右側是開口的，不是一圈框 */
+      '.bk-c>.bk-row{padding-bottom:4px;padding-right:12px}',
+      '.bk-c>.bk-else{padding-left:0;padding-right:12px}',
+      '.bk-c.bk-def{background:transparent;padding:0;border-radius:0}',
+      '.bk-def>.bk-row{background:var(--c);padding:18px 12px 10px;',
+      '  clip-path:polygon(0 14px,4px 6px,12px 2px,26px 0,calc(100% - 26px) 0,calc(100% - 12px) 2px,calc(100% - 4px) 6px,100% 14px,',
+      '                    100% calc(100% - 4px),30px calc(100% - 4px),26px 100%,16px 100%,12px calc(100% - 4px),0 calc(100% - 4px))}',
+      '.bk-def>.bk-slot{margin:0;background:transparent;min-height:6px}',
+      '.bk-def>.bk-foot{display:none}',
+      '.bk.bk-cap:not(.bk-c){padding-bottom:8px;clip-path:polygon(0 0,12px 0,16px 4px,26px 4px,30px 0,100% 0,100% 100%,0 100%)}',
+      '.bk-cap>.bk-foot{clip-path:none;height:12px;border-radius:0 0 4px 4px}',
+      /* C 型積木的寬度只看上面那一條（和 Scratch 一樣），裡面包的積木比較長就往右凸出去 ——
+         contain:inline-size 讓「嘴巴」裡的積木不會把整塊 C 型積木撐寬。 */
+      '.bk-slot{min-height:24px;margin:0 0 0 4px;padding:0;contain:inline-size;',
       '         background:var(--bk-canvas);border-radius:4px 0 0 4px}',
       /* 「否則」那一條：夾在兩個容器中間，用同一個積木色 ——
          要看得出是同一塊積木的一部分，不是兩塊疊在一起。 */
@@ -1099,7 +1113,13 @@
     function renderBlock(node, isTemplate) {
       var d = DEFS[node.id], c = CATS[d.cat];
       if (d.shape === 'reporter') return renderReporter(node, isTemplate);
-      var b = el('div', 'bk' + (d.shape === 'hat' ? ' hat' : '') + (d.shape === 'c' ? ' bk-c' : ''));
+      /* ⚠️ 「如果…否則」（c2）也是 C 型：原本少了 bk-c，整塊被裁成一般積木的形狀 ——
+         積木照字長變寬之後，嘴巴裡比較長的積木會被裁掉一截。 */
+      var b = el('div', 'bk' + (d.shape === 'hat' ? ' hat' : '') + (d.shape === 'c' || d.shape === 'c2' ? ' bk-c' : ''));
+      /* 「定義」在 Scratch 是一頂帽子，下面直接接積木（不是包起來的 C 型）—— 資料照舊是 C 型，只有畫法照 Scratch */
+      if (isDefine(node.id)) b.classList.add('bk-def');
+      /* 「重複無限次」「分身刪除」在 Scratch 底下是平的（後面接不了東西） */
+      if (node.id === 'control.forever' || node.id === 'control.delclone') b.classList.add('bk-cap');
       b.style.setProperty('--c', c.color);
       b.style.setProperty('--bk-canvas', '#f9f9f9');   // C 型積木「嘴巴」露出的底色
       /* ⚠️ 一定要關掉原生拖曳。瀏覽器看到「按住有文字的元素在移動」
