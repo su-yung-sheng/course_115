@@ -19,6 +19,9 @@
    ===================================================================== */
 'use strict';
 
+/* 2026-12-16：積木盒的一項可以是 'id' 或 { id, args }（先填好的值）—— 比對時只看 id */
+const palIds = p => (p || []).map(x => typeof x === 'string' ? x : x && x.id);
+
 const fs = require('fs');
 const path = require('path');
 
@@ -299,8 +302,8 @@ const onStage = s => s.x0 >= 0 && s.x1 <= 480 && s.y0 >= 0 && s.y1 <= 360;
     const lv = L[id], used = new Set();
     (function walk(l) { (l || []).forEach(n => { used.add(n.id); walk(n.children); }); })(lv.goal);
     is([...used].filter(x => !B.DEFS[x]), [], id + '　答案沒有不存在的積木');
-    is([...used].filter(x => !lv.palette.includes(x)), [], id + '　答案要的積木調色盤都給了');
-    is(lv.palette.filter(x => !B.DEFS[x]), [], id + '　調色盤沒有不存在的積木');
+    is([...used].filter(x => !palIds(lv.palette).includes(x)), [], id + '　答案要的積木調色盤都給了');
+    is(palIds(lv.palette).filter(x => !B.DEFS[x]), [], id + '　調色盤沒有不存在的積木');
     is(lv.palette.length > used.size, true, id + '　有干擾積木（不能全丟進去就過）');
     is(CFG.UNITS.some(u => u[0] === id), true, id + '　代號在 config.js 裡（星數 key 對得上）');
     is(B._same(build(lv.goal), lv.goal), true, id + '　照答案組 → 通過');
@@ -626,7 +629,7 @@ const onStage = s => s.x0 >= 0 && s.x1 <= 480 && s.y0 >= 0 && s.y1 <= 360;
        ⚠️ 沒有誘餌的話，「選對積木」不是一個選擇 ——
           學生只是把唯一剩下的那塊拖進去，①②③ 三件事一件都沒考到。 */
     ['sensing.touching', 'sensing.keydown', 'op.or'].forEach(id => {
-      is(lv.palette.indexOf(id) >= 0, true, '★ 調色盤上有誘餌 ' + id);
+      is(palIds(lv.palette).indexOf(id) >= 0, true, '★ 調色盤上有誘餌 ' + id);
     });
     /* 誘餌不可以真的出現在答案裡（那就不是誘餌，是漏拼的正解）。 */
     const used = new Set();
@@ -637,7 +640,7 @@ const onStage = s => s.x0 >= 0 && s.x1 <= 480 && s.y0 >= 0 && s.y1 <= 360;
       is(used.has(id), false, '   誘餌 ' + id + ' 沒有混進答案裡');
     });
     /* 反過來：答案用到的每一塊都要拿得到。 */
-    is([...used].filter(id => lv.palette.indexOf(id) < 0).length, 0,
+    is([...used].filter(id => palIds(lv.palette).indexOf(id) < 0).length, 0,
        '★ 答案用到的積木調色盤上都拿得到');
   }
 

@@ -14,6 +14,9 @@
        查 1 次 → 不必排；查很多次 → 先排划算。
      所以測試要釘住：**同一批資料、不同的查詢次數，答案要不一樣**。 */
 'use strict';
+
+/* 2026-12-16：積木盒的一項可以是 'id' 或 { id, args }（先填好的值）—— 比對時只看 id */
+const palIds = p => (p || []).map(x => typeof x === 'string' ? x : x && x.id);
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
@@ -558,19 +561,19 @@ section('★★ 第 10 關的關卡設定');
 
   /* ★★ 那支「兩個停止條件」的程式要真的搬到第 8 關 */
   const g8 = JSON.stringify(L['6-3-1'].goal);
-  ok(/control\.untilfound/.test(g8),
-     '★★ 第 8 關的拼圖現在是**完整版**（兩個停止條件）');
+  /* ⚠️ 2026-12-16 第 8 關拆掉合成積木，改成真正的 Scratch 積木一層層嵌：
+     停止條件＝「重複直到 ⟨⟨位置 > 清單長度⟩ 或 ⟨詢問的答案 = 第(位置)項⟩⟩」 */
+  ok(/control\.repeatuntil/.test(g8) && /op\.or/.test(g8) && /list\.length/.test(g8) && /sensing\.answer/.test(g8),
+     '★★ 第 8 關的拼圖現在是**完整版**（兩個停止條件用「或」接起來）');
   ok(/sensing\.ask/.test(g8), '   含「詢問」那一段');
-  /* ⚠️ 2026-08-17 依老師的範例檔改寫第 8 關之後，判斷從迴圈**裡面**
-     搬到迴圈**外面**：原本是 control.iffound（相等就說找到了、否則往下移），
-     現在是 control.ifover（位置超過長度嗎 → 沒有／找到了）。
-     ★ 這一條紅了一段時間我才發現 —— 那次我沒跑 bigcost。
-       教訓：改關卡資料要跑**所有**讀那份資料的測試，不是印象中相關的幾支。 */
-  ok(/control\.ifover/.test(g8) && /children2/.test(g8),
-     '★★ 而且報告結果在迴圈**外面**（找不到也要說話）');
-  ok(/looks\.saynone/.test(g8), '   有「沒有符合的數字」那一句');
-  ok(L['6-3-1'].palette.indexOf('control.until') >= 0,
-     '★★ 只有一個條件的舊版留在調色盤裡當**誘餌**');
+  {
+    const gg = L['6-3-1'].goal, iL = gg.findIndex(n => n.id === 'control.repeatuntil'), iR = gg.findIndex(n => n.id === 'control.ifelse');
+    ok(iL >= 0 && iR > iL && gg[iR].children2 && gg[iR].children2.length,
+       '★★ 而且報告結果在迴圈**外面**（找不到也要說話）');
+  }
+  ok(/沒有符合的數字/.test(g8), '   有「沒有符合的數字」那一句');
+  ok(palIds(L['6-3-1'].palette).indexOf('op.and') >= 0,
+     '★★ 「且」留在調色盤裡當**誘餌**（兩個條件要「或」）');
   ok(/永遠停不下來|無窮迴圈/.test(JSON.stringify(L['6-3-1'].tips)),
      '★ 而且 tips 講明拿那個誘餌會怎樣');
 

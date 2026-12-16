@@ -378,45 +378,129 @@ section('★★ 系統的目標程式要有同樣的性質');
   /* ⚠️ 上面那圈只確認**範例檔**長什麼樣。
      系統這邊要跟得上，不然對照了等於沒對照。 */
   const flatOf = id => flat(L[id].goal).join(' ');
+  /* ⚠️ 2026-12-16 拆掉合成積木：第 6～9 關改成真正的 Scratch 積木，條件判斷改看結構（樹），不再看自訂的 id */
+  const G = id => L[id].goal;
+  const at = (l, id, from) => l.findIndex((n, i) => i >= (from || 0) && n.id === id);
   const CASES = [
     ['6-2-1', '★ 位置改變 1 在「如果」外面',
-      t => /control\.ifsmaller[\s\S]*list\.setmin[\s\S]*list\.changeidx/.test(t)],
+      () => { const loop = G('6-2-1')[0].children.find(n => n.id === 'control.repeat');
+              return loop && loop.children[0].id === 'control.if' && loop.children[1].id === 'data.changevar'; }],
     ['6-2-2', '★ 先插入、才刪除第 1 項',
-      t => t.indexOf('list.insertfirst') < t.indexOf('list.delfirst')],
-    ['6-2-2', '★ 不再用「取出即刪除」那一塊（那是舊版）',
-      t => t.indexOf('list.takenext') < 0],
+      () => { const k = G('6-2-2').find(n => n.id === 'control.repeat').children;
+              return at(k, 'list.insert') >= 0 && at(k, 'list.insert') < at(k, 'list.delete'); }],
     ['6-3-1', '★★ 報告結果在迴圈外面（找不到也會說話）',
-      t => t.indexOf('control.ifover') > t.indexOf('control.untilfound')],
-    ['6-3-1', '★ 有「沒有符合的數字」', t => /looks\.saynone/.test(t)],
+      () => at(G('6-3-1'), 'control.ifelse') > at(G('6-3-1'), 'control.repeatuntil')],
+    ['6-3-1', '★ 有「沒有符合的數字」', () => /沒有符合的數字/.test(JSON.stringify(G('6-3-1')))],
     ['6-3-1', '★ 「說出找到了」不在迴圈裡面（那是舊版的寫法）',
-      t => t.indexOf('looks.sayfound') > t.indexOf('control.ifover')],
+      () => !/找到了/.test(JSON.stringify(G('6-3-1')[at(G('6-3-1'), 'control.repeatuntil')].children))],
     ['6-3-2', '★★ 報告結果在迴圈外面',
-      t => t.indexOf('control.iffoundmid') > t.indexOf('control.untilhalf')],
-    ['6-3-2', '★ 有「沒有符合的數字」', t => /looks\.saynone/.test(t)],
-    /* ⚠️⚠️ 這一條是刻意和範例檔**不一樣**的地方，要釘死。
-       範例檔用「開始位置 ← 二分位置」（不加減 1），
-       接上它自己那 50 筆資料跑，有 2 個數字找不到
-       （第 25 項的 50、第 50 項的 100）——
-       範圍剩兩格時，(開始＋結束)÷2 取整數永遠等於開始位置，
-       最後一項永遠輪不到被比較。
-       ⇒ 以後有人「照範例修正」把 ±1 拿掉的話，這條會紅。 */
-    /* ⚠️ 2026-08-17 傍晚：老師改好範例檔重傳了 ——
-       ±1、開始 > 結束、迴圈末尾那塊多餘的「再算一次」也刪掉了，
-       還加了「位置 ← 0」。重跑同一份 50 筆資料：全部找得到，最多 6 次。
-       ⇒ 這條從「刻意不一樣」變成「兩邊一樣」，但還是要釘 —— 拿掉就會漏答案。 */
+      () => G('6-3-2').map(n => n.id).lastIndexOf('control.ifelse') > at(G('6-3-2'), 'control.repeatuntil')],
+    ['6-3-2', '★ 有「沒有符合的數字」', () => /沒有符合的數字/.test(JSON.stringify(G('6-3-2')))],
     ['6-3-2', '★★ 收斂用 ±1（少了它，範圍剩兩格時最後一項永遠比不到）',
-      t => /list\.tolo/.test(t) && /list\.tohi/.test(t)],
+      () => /op\.add/.test(JSON.stringify(G('6-3-2'))) && /op\.sub/.test(JSON.stringify(G('6-3-2')))],
     ['6-3-2', '★ 先把「位置」歸零（停止條件第一次檢查時它還沒算過）',
-      /* ⚠️ 比對前兩邊都要去空白 —— flat() 印出來是「list.setidx ["位置",0]」，
-         regex 裡若還留著那個空白就永遠對不上（第一版就是這樣紅的）。
-         ⚠️ 變數名 2026-08-17 傍晚從「二分位置」改成「位置」（跟範例檔）。 */
-      t => /list\.setidx\["位置",0\]/.test(t.replace(/\s/g, ''))],
-    /* ★ 三關的主程式都是「當角色被點擊」—— 綠旗那一塊在範例裡是建立資料用的 */
-    ['6-2-2', '★ 主程式是「當角色被點擊」', t => /events\.whenclicked/.test(t)],
-    ['6-3-1', '★ 主程式是「當角色被點擊」', t => /events\.whenclicked/.test(t)],
-    ['6-3-2', '★ 主程式是「當角色被點擊」', t => /events\.whenclicked/.test(t)]
+      () => G('6-3-2').some(n => n.id === 'data.setvar' && n.args[0] === '位置' && String(n.args[1]) === '0')],
+    ['6-2-2', '★ 主程式是「當角色被點擊」', () => G('6-2-2')[0].id === 'events.whenclicked'],
+    ['6-3-1', '★ 主程式是「當角色被點擊」', () => G('6-3-1')[0].id === 'events.whenclicked'],
+    ['6-3-2', '★ 主程式是「當角色被點擊」', () => G('6-3-2')[0].id === 'events.whenclicked']
   ];
-  CASES.forEach(([id, label, fn]) => ok(fn(flatOf(id)), '   ' + id + '　' + label));
+  CASES.forEach(([id, label, fn]) => ok(fn(), '   ' + id + '　' + label));
+}
+
+section('★★★ 第 6～9 關：拆掉合成積木之後，可以和範例檔**逐塊**比對了（2026-12-16）');
+{
+  if (!global.window.BLOCKS) (0, eval)(fs.readFileSync(path.join(ROOT, 'shared', 'blocks.js'), 'utf8'));
+  const B = global.window.BLOCKS;
+  /* sb3 → 和 blocks.js 同一種結構（只認第 6～9 關用得到的積木） */
+  function conv6(bl) {
+    const num = x => { const f = parseFloat(x); return isFinite(f) && String(f) === String(x).trim() ? f : x; };
+    function inp(b, name) {
+      const v = ((b.inputs || {})[name] || [])[1];
+      if (Array.isArray(v)) {
+        if (v[0] === 12) return { id: 'data.var', args: [v[1]] };
+        if (v[0] === 13) return { id: 'list.contents', args: [v[1]] };
+        return num(v[1]);
+      }
+      if (typeof v === 'string' && bl[v]) return rep(bl[v]);
+      return '';
+    }
+    const fld = (b, n) => ((b.fields || {})[n] || [''])[0];
+    const R2 = { operator_or: 'op.or', operator_and: 'op.and', operator_gt: 'op.gt', operator_lt: 'op.lt', operator_equals: 'op.eq' };
+    function rep(b) {
+      const o = b.opcode;
+      if (R2[o]) return { id: R2[o], args: [inp(b, 'OPERAND1'), inp(b, 'OPERAND2')] };
+      if (o === 'operator_add') return { id: 'op.add', args: [inp(b, 'NUM1'), inp(b, 'NUM2')] };
+      if (o === 'operator_subtract') return { id: 'op.sub', args: [inp(b, 'NUM1'), inp(b, 'NUM2')] };
+      if (o === 'operator_divide') return { id: 'op.div', args: [inp(b, 'NUM1'), inp(b, 'NUM2')] };
+      if (o === 'operator_mathop') return { id: 'op.mathop', args: [{ floor: '無條件捨去', ceiling: '無條件進位', abs: '絕對值', sqrt: '平方根' }[fld(b, 'OPERATOR')] || fld(b, 'OPERATOR'), inp(b, 'NUM')] };
+      if (o === 'operator_join') return { id: 'op.join', args: [inp(b, 'STRING1'), inp(b, 'STRING2')] };
+      if (o === 'sensing_answer') return { id: 'sensing.answer' };
+      if (o === 'data_itemoflist') return { id: 'list.item', args: [fld(b, 'LIST'), inp(b, 'INDEX')] };
+      if (o === 'data_lengthoflist') return { id: 'list.length', args: [fld(b, 'LIST')] };
+      return { id: '?' + o };
+    }
+    function stack(k) {
+      const out = [];
+      while (k && bl[k]) {
+        const b = bl[k], o = b.opcode, sub = n => ((b.inputs || {})[n] ? stack(b.inputs[n][1]) : []);
+        let n = null;
+        if (o === 'event_whenthisspriteclicked') n = { id: 'events.whenclicked' };
+        else if (o === 'sensing_askandwait') n = { id: 'sensing.ask', args: [inp(b, 'QUESTION')] };
+        else if (o === 'data_setvariableto') n = { id: 'data.setvar', args: [fld(b, 'VARIABLE'), inp(b, 'VALUE')] };
+        else if (o === 'data_changevariableby') n = { id: 'data.changevar', args: [fld(b, 'VARIABLE'), inp(b, 'VALUE')] };
+        else if (o === 'control_repeat') n = { id: 'control.repeat', args: [inp(b, 'TIMES')], children: sub('SUBSTACK') };
+        else if (o === 'control_repeat_until') n = { id: 'control.repeatuntil', args: [inp(b, 'CONDITION')], children: sub('SUBSTACK') };
+        else if (o === 'control_if') n = { id: 'control.if', args: [inp(b, 'CONDITION')], children: sub('SUBSTACK') };
+        else if (o === 'control_if_else') n = { id: 'control.ifelse', args: [inp(b, 'CONDITION')], children: sub('SUBSTACK'), children2: sub('SUBSTACK2') };
+        else if (o === 'looks_sayforsecs') n = { id: 'looks.sayfor', args: [inp(b, 'MESSAGE'), inp(b, 'SECS')] };
+        else if (o === 'data_deletealloflist') n = { id: 'list.deleteall', args: [fld(b, 'LIST')] };
+        else if (o === 'data_deleteoflist') n = { id: 'list.delete', args: [fld(b, 'LIST'), inp(b, 'INDEX')] };
+        else if (o === 'data_insertatlist') n = { id: 'list.insert', args: [inp(b, 'ITEM'), fld(b, 'LIST'), inp(b, 'INDEX')] };
+        else if (o === 'procedures_definition') {
+          const proto = bl[b.inputs.custom_block[1]];
+          return [{ id: 'my.define', args: [proto.mutation.proccode], children: stack(b.next) }];
+        } else n = { id: '?' + o };
+        out.push(n);
+        k = b.next;
+      }
+      return out;
+    }
+    const scripts = {};
+    Object.keys(bl).filter(k => bl[k].topLevel).forEach(k => {
+      const o = bl[k].opcode;
+      const key = o === 'procedures_definition' ? 'def:' + bl[bl[k].inputs.custom_block[1]].mutation.proccode : o;
+      scripts[key] = stack(k);
+    });
+    return scripts;
+  }
+  const load = fn => {
+    const json = JSON.parse(readZipEntry(fs.readFileSync(path.join(refdir, fn)), 'project.json').toString('utf8'));
+    let s = {};
+    json.targets.filter(x => !x.isStage).forEach(x => { s = Object.assign(s, conv6(x.blocks)); });
+    return s;
+  };
+  /* 刻意和範例檔不一樣的地方要**明寫**，不可以偷偷放寬 */
+  const swap = (tree, fn) => JSON.parse(JSON.stringify(tree), (k, v) => fn(v));
+  const PAIR6 = [
+    ['11502_單元六.sb3', '6-2-1', 'def:找出最小值位置', null],
+    ['11502_單元七.sb3', '6-2-2', 'event_whenthisspriteclicked', null],
+    /* ⚠️ 範例檔寫「位置 > 50」（它匯入 50 筆）；系統用「清單 原始資料 的長度」—— 換一組資料也對 */
+    ['11502_單元八.sb3', '6-3-1', 'event_whenthisspriteclicked',
+      v => (v && v.id === 'op.gt' && v.args && v.args[1] === 50) ? { id: 'op.gt', args: [v.args[0], { id: 'list.length', args: ['原始資料'] }] } : v],
+    ['11502_單元九.sb3', '6-3-2', 'event_whenthisspriteclicked', null]
+  ];
+  PAIR6.forEach(([fn, uid, key, fix]) => {
+    const s = load(fn);
+    let ref = s[key];
+    ok(!!ref, '   ' + fn + ' 找得到那一支（' + key + '）');
+    if (!ref) return;
+    if (fix) ref = swap(ref, fix);
+    const unknown = JSON.stringify(ref).match(/"\?[a-z_]+"/g);
+    ok(!unknown, '   ' + uid + '　範例檔的積木全部認得' + (unknown ? '（' + unknown.join('、') + '）' : ''));
+    ok(B._same(ref, L[uid].goal, L[uid].loose || []),
+       '★★★ ' + uid + '　系統的參考答案和老師的範例檔**逐塊一樣**' + (fix ? '（除了上面註明的那一處）' : ''));
+  });
+
 }
 
 section('★★ 還沒有範例檔的關卡要列出來（不可以安靜跳過）');

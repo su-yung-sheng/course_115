@@ -10,6 +10,9 @@
      學生會照著一個錯的示範去理解「且」和「或」，
      而且他不會發現 —— 他只會覺得自己搞不懂。 */
 'use strict';
+
+/* 2026-12-16：積木盒的一項可以是 'id' 或 { id, args }（先填好的值）—— 比對時只看 id */
+const palIds = p => (p || []).map(x => typeof x === 'string' ? x : x && x.id);
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
@@ -195,7 +198,7 @@ section('★ 第 4 關（4-3-1）接得上');
 
   /* ★ 實驗室教的「或」，正是這一關拼圖裡最容易拿錯的那塊誘餌。
      兩邊要對得起來 —— 對不起來的話，實驗室就不是為這一關做的。 */
-  ok(lv.palette.indexOf('op.or') >= 0,
+  ok(palIds(lv.palette).indexOf('op.or') >= 0,
      '★ 這一關的調色盤上有「或」當誘餌 —— 實驗室先教會他分辨');
   const j = JSON.stringify(lv);
   ok(/或/.test(j) && /且/.test(j), '   關卡資料裡兩個都講到了');

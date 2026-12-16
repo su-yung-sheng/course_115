@@ -4,6 +4,9 @@
    ★ 這一份最重要的一條：選擇排序法要和課本一致（兩個清單），
      不是原地交換。同一個名字兩種做法，學生只會覺得自己記錯。 */
 'use strict';
+
+/* 2026-12-16：積木盒的一項可以是 'id' 或 { id, args } —— 比對時只看 id */
+const palIds = p => (p || []).map(x => typeof x === 'string' ? x : x && x.id);
 const fs = require('fs');
 const path = require('path');
 const W = {};
@@ -205,21 +208,25 @@ if (!JSDOM) {
     ok(!B._same(from0, lv.goal, lv.loose || []),
        '   起始值不是 1 → 判錯（Scratch 清單從第 1 項起算）');
 
-    /* 迴圈次數打死 */
+    /* 迴圈次數打死（⚠️ 2026-12-16 起是「重複 (清單 原始資料 的長度) 次」—— 長度是塞進去的橢圓積木） */
     const fixed = JSON.parse(JSON.stringify(got));
-    fixed[0].children[2].id = 'control.repeat';
+    fixed[0].children[2].args[0] = '5';
     ok(!B._same(fixed, lv.goal, lv.loose || []),
-       '★ 用「重複 N 次」取代「重複 清單長度 次」→ 判錯（換一組資料就不能用）');
+       '★ 用「重複 5 次」取代「重複 (清單長度) 次」→ 判錯（換一組資料就不能用）');
+
+    /* 找最小值要比「更小」 */
+    const useGt = JSON.parse(JSON.stringify(got));
+    useGt[0].children[2].children[0].args[0].id = 'op.gt';
+    ok(!B._same(useGt, lv.goal, lv.loose || []), '★ 「＜」換成「＞」→ 判錯（那會找成最大值）');
 
     const used = new Set();
     (function w(l) { (l || []).forEach(n => { used.add(n.id);
       (n.args || []).forEach(a => { if (a && typeof a === 'object') w([a]); });
       w(n.children); w(n.children2); }); })(lv.goal);
-    ok(!used.has('list.swap'),
-       '★ 答案裡沒有「交換」—— 課本的選擇排序是搬到另一排，不是原地對調');
-    ok(lv.palette.indexOf('list.swap') >= 0, '   但調色盤上要有它當誘餌');
-    ok(lv.palette.filter(id => !B.DEFS[id]).length === 0, '調色盤沒有不存在的積木');
-    ok([...used].filter(id => lv.palette.indexOf(id) < 0).length === 0, '答案要的積木都給了');
+    ok(!used.has('op.gt'), '★ 答案裡沒有「＞」');
+    ok(palIds(lv.palette).indexOf('op.gt') >= 0, '   但調色盤上要有它當誘餌');
+    ok(palIds(lv.palette).filter(id => !B.DEFS[id]).length === 0, '調色盤沒有不存在的積木');
+    ok([...used].filter(id => palIds(lv.palette).indexOf(id) < 0).length === 0, '答案要的積木都給了');
   }
 
   console.log('\n── ★ 第 7 關（6-2-2 插入排序法）──');
@@ -260,34 +267,48 @@ if (!JSDOM) {
     /* ★★ 每拿一張新牌，「插入位置」都要重新從 1 開始。
        搬到外圈外面的話，第二張牌會從上一張停的地方繼續找 —— 找錯位置，
        而且只有從第二張開始才會錯，第一張看起來完全正常。 */
+    /* ⚠️ 2026-12-16 拆掉合成積木：外圈的位置用 id 找（前面多了「刪除 已排序資料 的所有項目」） */
+    const iRep = got.findIndex(n => n.id === 'control.repeat');
     const outside = JSON.parse(JSON.stringify(got));
-    const reset = outside[1].children.splice(1, 1)[0];
-    outside.splice(1, 0, reset);
+    const reset = outside[iRep].children.splice(1, 1)[0];
+    outside.splice(iRep, 0, reset);
     ok(!B._same(outside, lv.goal, lv.loose || []),
        '★★ 把「插入位置 設為 1」搬到外圈外面 → 判錯' +
        '（第二張牌會接著上一張的位置往下找）');
 
     /* 插入那一塊跑到內圈裡面 —— 一張牌會被插很多次 */
     const inLoop = JSON.parse(JSON.stringify(got));
-    const ins = inLoop[1].children.pop();
-    inLoop[1].children[2].children.push(ins);
+    const iIns = inLoop[iRep].children.findIndex(n => n.id === 'list.insert');
+    const ins = inLoop[iRep].children.splice(iIns, 1)[0];
+    inLoop[iRep].children[2].children.push(ins);
     ok(!B._same(inLoop, lv.goal, lv.loose || []),
        '★ 把「插入」搬進內圈 → 判錯（一張牌只能插一次）');
 
+    /* 先刪才插：內圈就沒有「原始資料的第 1 項」可以比了 */
+    const delFirst = JSON.parse(JSON.stringify(got));
+    const kids = delFirst[iRep].children, iDel = kids.findIndex(n => n.id === 'list.delete');
+    const del = kids.splice(iDel, 1)[0]; kids.splice(1, 0, del);
+    ok(!B._same(delFirst, lv.goal, lv.loose || []), '★ 先刪掉第 1 項再找位置 → 判錯');
+
     /* 內圈少了往右走 */
     const noStep = JSON.parse(JSON.stringify(got));
-    noStep[1].children[2].children = [];
+    noStep[iRep].children[2].children = [];
     ok(!B._same(noStep, lv.goal, lv.loose || []), '   內圈漏掉「插入位置 改變 1」→ 判錯');
+
+    /* 兩個停止條件要用「或」 */
+    const useAnd = JSON.parse(JSON.stringify(got));
+    useAnd[iRep].children[2].args[0].id = 'op.and';
+    ok(!B._same(useAnd, lv.goal, lv.loose || []), '★ 內圈的「或」換成「且」→ 判錯');
 
     const used = new Set();
     (function w(l) { (l || []).forEach(n => { used.add(n.id);
       (n.args || []).forEach(a => { if (a && typeof a === 'object') w([a]); });
       w(n.children); w(n.children2); }); })(lv.goal);
-    ok(!used.has('control.ifsmaller') && !used.has('list.setmin'),
-       '★ 第 6 關「找最小值」的積木沒有混進來 —— 插入排序不挑最小的');
-    ok(lv.palette.indexOf('control.ifsmaller') >= 0, '   但調色盤上要有它當誘餌');
-    ok(lv.palette.filter(id => !B.DEFS[id]).length === 0, '調色盤沒有不存在的積木');
-    ok([...used].filter(id => lv.palette.indexOf(id) < 0).length === 0, '答案要的積木都給了');
+    ok(!used.has('list.add'),
+       '★ 「添加到最後面」沒有混進來 —— 插入排序要先找位置');
+    ok(palIds(lv.palette).indexOf('list.add') >= 0, '   但調色盤上要有它當誘餌');
+    ok(palIds(lv.palette).filter(id => !B.DEFS[id]).length === 0, '調色盤沒有不存在的積木');
+    ok([...used].filter(id => palIds(lv.palette).indexOf(id) < 0).length === 0, '答案要的積木都給了');
   }
 
   console.log('\n── ★ 自動播放真的掛得起來 ──');

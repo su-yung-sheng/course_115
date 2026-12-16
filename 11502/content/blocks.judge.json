@@ -65,6 +65,12 @@
   "control.repeatlen": {
    "shape": "c"
   },
+  "control.repeatuntil": {
+   "shape": "c",
+   "args": [
+    ""
+   ]
+  },
   "control.until": {
    "shape": "c"
   },
@@ -133,6 +139,13 @@
   "events.whenflag": {
    "shape": "hat"
   },
+  "list.add": {
+   "shape": "stack",
+   "args": [
+    "thing",
+    "已排序資料"
+   ]
+  },
   "list.changeidx": {
    "shape": "stack",
    "args": [
@@ -146,14 +159,54 @@
     "var"
    ]
   },
+  "list.contents": {
+   "shape": "reporter",
+   "args": [
+    "已排序資料"
+   ]
+  },
+  "list.delete": {
+   "shape": "stack",
+   "args": [
+    "原始資料",
+    1
+   ]
+  },
+  "list.deleteall": {
+   "shape": "stack",
+   "args": [
+    "已排序資料"
+   ]
+  },
   "list.delfirst": {
    "shape": "stack"
+  },
+  "list.insert": {
+   "shape": "stack",
+   "args": [
+    "thing",
+    "已排序資料",
+    1
+   ]
   },
   "list.insertcard": {
    "shape": "stack"
   },
   "list.insertfirst": {
    "shape": "stack"
+  },
+  "list.item": {
+   "shape": "reporter",
+   "args": [
+    "原始資料",
+    1
+   ]
+  },
+  "list.length": {
+   "shape": "reporter",
+   "args": [
+    "原始資料"
+   ]
   },
   "list.say": {
    "shape": "stack",
@@ -408,6 +461,13 @@
     "param"
    ]
   },
+  "op.add": {
+   "shape": "reporter",
+   "args": [
+    "",
+    ""
+   ]
+  },
   "op.and": {
    "shape": "reporter",
    "args": [
@@ -422,7 +482,49 @@
     4
    ]
   },
+  "op.eq": {
+   "shape": "reporter",
+   "args": [
+    "",
+    "50"
+   ]
+  },
+  "op.gt": {
+   "shape": "reporter",
+   "args": [
+    "",
+    "50"
+   ]
+  },
+  "op.join": {
+   "shape": "reporter",
+   "args": [
+    "蘋果",
+    "香蕉"
+   ]
+  },
+  "op.lt": {
+   "shape": "reporter",
+   "args": [
+    "",
+    "50"
+   ]
+  },
+  "op.mathop": {
+   "shape": "reporter",
+   "args": [
+    "絕對值",
+    ""
+   ]
+  },
   "op.or": {
+   "shape": "reporter",
+   "args": [
+    "",
+    ""
+   ]
+  },
+  "op.sub": {
    "shape": "reporter",
    "args": [
     "",
@@ -443,6 +545,9 @@
   },
   "pen.up": {
    "shape": "stack"
+  },
+  "sensing.answer": {
+   "shape": "reporter"
   },
   "sensing.ask": {
    "shape": "stack",
@@ -1130,32 +1235,80 @@
        ],
        "children": [
         {
-         "id": "list.setidx",
+         "id": "data.setvar",
          "args": [
           "資料位置",
           1
          ]
         },
         {
-         "id": "list.setidx",
+         "id": "data.setvar",
          "args": [
           "最小值位置",
           1
          ]
         },
         {
-         "id": "control.repeatlen",
+         "id": "control.repeat",
+         "args": [
+          {
+           "id": "list.length",
+           "args": [
+            "原始資料"
+           ]
+          }
+         ],
          "children": [
           {
-           "id": "control.ifsmaller",
+           "id": "control.if",
+           "args": [
+            {
+             "id": "op.lt",
+             "args": [
+              {
+               "id": "list.item",
+               "args": [
+                "原始資料",
+                {
+                 "id": "data.var",
+                 "args": [
+                  "資料位置"
+                 ]
+                }
+               ]
+              },
+              {
+               "id": "list.item",
+               "args": [
+                "原始資料",
+                {
+                 "id": "data.var",
+                 "args": [
+                  "最小值位置"
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ],
            "children": [
             {
-             "id": "list.setmin"
+             "id": "data.setvar",
+             "args": [
+              "最小值位置",
+              {
+               "id": "data.var",
+               "args": [
+                "資料位置"
+               ]
+              }
+             ]
             }
            ]
           },
           {
-           "id": "list.changeidx",
+           "id": "data.changevar",
            "args": [
             "資料位置",
             1
@@ -1179,26 +1332,96 @@
        "id": "events.whenclicked"
       },
       {
+       "id": "list.deleteall",
+       "args": [
+        "已排序資料"
+       ]
+      },
+      {
        "id": "control.repeat",
        "args": [
         5
        ],
        "children": [
         {
-         "id": "looks.saytake"
+         "id": "looks.sayfor",
+         "args": [
+          {
+           "id": "op.join",
+           "args": [
+            "目前從原始資料取出的數字是",
+            {
+             "id": "list.item",
+             "args": [
+              "原始資料",
+              1
+             ]
+            }
+           ]
+          },
+          2
+         ]
         },
         {
-         "id": "list.setidx",
+         "id": "data.setvar",
          "args": [
           "插入位置",
           1
          ]
         },
         {
-         "id": "control.untilspot",
+         "id": "control.repeatuntil",
+         "args": [
+          {
+           "id": "op.or",
+           "args": [
+            {
+             "id": "op.gt",
+             "args": [
+              {
+               "id": "list.item",
+               "args": [
+                "已排序資料",
+                {
+                 "id": "data.var",
+                 "args": [
+                  "插入位置"
+                 ]
+                }
+               ]
+              },
+              {
+               "id": "list.item",
+               "args": [
+                "原始資料",
+                1
+               ]
+              }
+             ]
+            },
+            {
+             "id": "op.gt",
+             "args": [
+              {
+               "id": "data.var",
+               "args": [
+                "插入位置"
+               ]
+              },
+              {
+               "id": "list.length",
+               "args": [
+                "已排序資料"
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ],
          "children": [
           {
-           "id": "list.changeidx",
+           "id": "data.changevar",
            "args": [
             "插入位置",
             1
@@ -1207,11 +1430,49 @@
          ]
         },
         {
-         "id": "list.insertfirst"
+         "id": "list.insert",
+         "args": [
+          {
+           "id": "list.item",
+           "args": [
+            "原始資料",
+            1
+           ]
+          },
+          "已排序資料",
+          {
+           "id": "data.var",
+           "args": [
+            "插入位置"
+           ]
+          }
+         ]
         },
         {
-         "id": "list.delfirst"
+         "id": "list.delete",
+         "args": [
+          "原始資料",
+          1
+         ]
         }
+       ]
+      },
+      {
+       "id": "looks.sayfor",
+       "args": [
+        {
+         "id": "op.join",
+         "args": [
+          "這5個數字由小排到大的順序是",
+          {
+           "id": "list.contents",
+           "args": [
+            "已排序資料"
+           ]
+          }
+         ]
+        },
+        2
        ]
       }
      ],
@@ -1234,20 +1495,85 @@
        ]
       },
       {
-       "id": "list.setidx",
+       "id": "data.setvar",
        "args": [
         "位置",
         1
        ]
       },
       {
-       "id": "control.untilfound",
+       "id": "control.repeatuntil",
+       "args": [
+        {
+         "id": "op.or",
+         "args": [
+          {
+           "id": "op.gt",
+           "args": [
+            {
+             "id": "data.var",
+             "args": [
+              "位置"
+             ]
+            },
+            {
+             "id": "list.length",
+             "args": [
+              "原始資料"
+             ]
+            }
+           ]
+          },
+          {
+           "id": "op.eq",
+           "args": [
+            {
+             "id": "sensing.answer"
+            },
+            {
+             "id": "list.item",
+             "args": [
+              "原始資料",
+              {
+               "id": "data.var",
+               "args": [
+                "位置"
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ],
        "children": [
         {
-         "id": "looks.saycompare"
+         "id": "looks.sayfor",
+         "args": [
+          {
+           "id": "op.join",
+           "args": [
+            "目前比對的數字是",
+            {
+             "id": "list.item",
+             "args": [
+              "原始資料",
+              {
+               "id": "data.var",
+               "args": [
+                "位置"
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          0.5
+         ]
         },
         {
-         "id": "list.changeidx",
+         "id": "data.changevar",
          "args": [
           "位置",
           1
@@ -1256,15 +1582,59 @@
        ]
       },
       {
-       "id": "control.ifover",
+       "id": "control.ifelse",
+       "args": [
+        {
+         "id": "op.gt",
+         "args": [
+          {
+           "id": "data.var",
+           "args": [
+            "位置"
+           ]
+          },
+          {
+           "id": "list.length",
+           "args": [
+            "原始資料"
+           ]
+          }
+         ]
+        }
+       ],
        "children": [
         {
-         "id": "looks.saynone"
+         "id": "looks.sayfor",
+         "args": [
+          "沒有符合的數字",
+          2
+         ]
         }
        ],
        "children2": [
         {
-         "id": "looks.sayfound"
+         "id": "looks.sayfor",
+         "args": [
+          {
+           "id": "op.join",
+           "args": [
+            "找到了，位於第",
+            {
+             "id": "op.join",
+             "args": [
+              {
+               "id": "data.var",
+               "args": [
+                "位置"
+               ]
+              },
+              "個數字"
+             ]
+            }
+           ]
+          },
+          2
+         ]
         }
        ]
       }
@@ -1288,59 +1658,261 @@
        ]
       },
       {
-       "id": "list.setidx",
+       "id": "data.setvar",
        "args": [
         "開始位置",
         1
        ]
       },
       {
-       "id": "list.setlen",
+       "id": "data.setvar",
        "args": [
-        "結束位置"
+        "結束位置",
+        {
+         "id": "list.length",
+         "args": [
+          "已排序資料"
+         ]
+        }
        ]
       },
       {
-       "id": "list.setidx",
+       "id": "data.setvar",
        "args": [
         "位置",
         0
        ]
       },
       {
-       "id": "control.untilhalf",
+       "id": "control.repeatuntil",
+       "args": [
+        {
+         "id": "op.or",
+         "args": [
+          {
+           "id": "op.gt",
+           "args": [
+            {
+             "id": "data.var",
+             "args": [
+              "開始位置"
+             ]
+            },
+            {
+             "id": "data.var",
+             "args": [
+              "結束位置"
+             ]
+            }
+           ]
+          },
+          {
+           "id": "op.eq",
+           "args": [
+            {
+             "id": "sensing.answer"
+            },
+            {
+             "id": "list.item",
+             "args": [
+              "已排序資料",
+              {
+               "id": "data.var",
+               "args": [
+                "位置"
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ],
        "children": [
         {
-         "id": "list.setmid"
+         "id": "data.setvar",
+         "args": [
+          "位置",
+          {
+           "id": "op.mathop",
+           "args": [
+            "無條件捨去",
+            {
+             "id": "op.div",
+             "args": [
+              {
+               "id": "op.add",
+               "args": [
+                {
+                 "id": "data.var",
+                 "args": [
+                  "開始位置"
+                 ]
+                },
+                {
+                 "id": "data.var",
+                 "args": [
+                  "結束位置"
+                 ]
+                }
+               ]
+              },
+              2
+             ]
+            }
+           ]
+          }
+         ]
         },
         {
-         "id": "looks.saycomparemid"
+         "id": "looks.sayfor",
+         "args": [
+          {
+           "id": "op.join",
+           "args": [
+            "目前比對的數字是",
+            {
+             "id": "list.item",
+             "args": [
+              "已排序資料",
+              {
+               "id": "data.var",
+               "args": [
+                "位置"
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          0.5
+         ]
         },
         {
-         "id": "control.ifmid",
+         "id": "control.ifelse",
+         "args": [
+          {
+           "id": "op.gt",
+           "args": [
+            {
+             "id": "sensing.answer"
+            },
+            {
+             "id": "list.item",
+             "args": [
+              "已排序資料",
+              {
+               "id": "data.var",
+               "args": [
+                "位置"
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ],
          "children": [
           {
-           "id": "list.tolo"
+           "id": "data.setvar",
+           "args": [
+            "開始位置",
+            {
+             "id": "op.add",
+             "args": [
+              {
+               "id": "data.var",
+               "args": [
+                "位置"
+               ]
+              },
+              1
+             ]
+            }
+           ]
           }
          ],
          "children2": [
           {
-           "id": "list.tohi"
+           "id": "data.setvar",
+           "args": [
+            "結束位置",
+            {
+             "id": "op.sub",
+             "args": [
+              {
+               "id": "data.var",
+               "args": [
+                "位置"
+               ]
+              },
+              1
+             ]
+            }
+           ]
           }
          ]
         }
        ]
       },
       {
-       "id": "control.iffoundmid",
+       "id": "control.ifelse",
+       "args": [
+        {
+         "id": "op.eq",
+         "args": [
+          {
+           "id": "sensing.answer"
+          },
+          {
+           "id": "list.item",
+           "args": [
+            "已排序資料",
+            {
+             "id": "data.var",
+             "args": [
+              "位置"
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ],
        "children": [
         {
-         "id": "looks.sayfoundmid"
+         "id": "looks.sayfor",
+         "args": [
+          {
+           "id": "op.join",
+           "args": [
+            "找到了，位於第",
+            {
+             "id": "op.join",
+             "args": [
+              {
+               "id": "data.var",
+               "args": [
+                "位置"
+               ]
+              },
+              "個數字"
+             ]
+            }
+           ]
+          },
+          2
+         ]
         }
        ],
        "children2": [
         {
-         "id": "looks.saynone"
+         "id": "looks.sayfor",
+         "args": [
+          "沒有符合的數字",
+          2
+         ]
         }
        ]
       }

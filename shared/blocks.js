@@ -297,7 +297,29 @@
     /* ★ 「或」也是課本點名的誘餌。兩塊長得幾乎一樣，差一個字，
        但拿錯的話：滑鼠一按就吃掉全場的蟲（沒碰到也算）。
        這一關要學生分的就是這個。 */
-    'op.or':            { cat:'operator', shape:'reporter', label:'%s 或 %s', args:['', ''] }   // OPERATORS_OR
+    'op.or':            { cat:'operator', shape:'reporter', label:'%s 或 %s', args:['', ''] },  // OPERATORS_OR
+
+    /* ★ 2026-12-16 老師「一併調整」：第 6 關不再用合成積木，改成和 Scratch 一樣**一層一層嵌**。
+       下面是真正的 Scratch 積木（文字照 scratch-l10n zh-tw）。
+       ⚠️ 清單名稱那一格是下拉選單（listArgs），不是名字欄位 —— 判分照字面比。
+       ⚠️ 判分（judge）本來就支援巢狀的橢圓積木（canon／eqOne 會一路比進去），
+          後端 sim_judge 也是同一套，所以只要重匯出 blocks.judge.json，不必改 Colab。 */
+    'op.gt':            { cat:'operator', shape:'reporter', label:'%s > %s', args:['', '50'] },    // OPERATORS_GT
+    'op.lt':            { cat:'operator', shape:'reporter', label:'%s < %s', args:['', '50'] },    // OPERATORS_LT
+    'op.eq':            { cat:'operator', shape:'reporter', label:'%s = %s', args:['', '50'] },    // OPERATORS_EQUALS
+    'op.add':           { cat:'operator', shape:'reporter', label:'%n + %n', args:['', ''] },      // OPERATORS_ADD
+    'op.sub':           { cat:'operator', shape:'reporter', label:'%n - %n', args:['', ''] },      // OPERATORS_SUBTRACT
+    'op.mathop':        { cat:'operator', shape:'reporter', label:'%s 數值 %n', args:['絕對值', ''] },  // OPERATORS_MATHOP
+    'op.join':          { cat:'operator', shape:'reporter', label:'字串組合 %s %s', args:['蘋果', '香蕉'] }, // OPERATORS_JOIN
+    'sensing.answer':   { cat:'sensing',  shape:'reporter', label:'詢問的答案' },                   // SENSING_ANSWER
+    'control.repeatuntil':{ cat:'control', shape:'c',     label:'重複直到 %s', args:[''] },          // CONTROL_REPEATUNTIL
+    'list.item':        { cat:'list',     shape:'reporter', label:'%s 的第 %n 項', args:['原始資料', 1], listArgs:[0] },      // DATA_ITEMOFLIST
+    'list.length':      { cat:'list',     shape:'reporter', label:'清單 %s 的長度', args:['原始資料'], listArgs:[0] },        // DATA_LENGTHOFLIST
+    'list.contents':    { cat:'list',     shape:'reporter', label:'%s', args:['已排序資料'], listArgs:[0] },                  // data_listcontents
+    'list.delete':      { cat:'list',     shape:'stack', label:'刪除 %s 的第 %n 項', args:['原始資料', 1], listArgs:[0] },     // DATA_DELETEOFLIST
+    'list.insert':      { cat:'list',     shape:'stack', label:'插入 %s 到 %s 的第 %n 項', args:['thing', '已排序資料', 1], listArgs:[1] }, // DATA_INSERTATLIST
+    'list.add':         { cat:'list',     shape:'stack', label:'添加 %s 到 %s', args:['thing', '已排序資料'], listArgs:[1] },  // DATA_ADDTOLIST
+    'list.deleteall':   { cat:'list',     shape:'stack', label:'刪除 %s 的所有項目', args:['已排序資料'], listArgs:[0] }       // DATA_DELETEALLOFLIST
   };
 
   /* ===== 小工具 ===== */
@@ -348,11 +370,12 @@
     'sensing.keydown':    { 0: ['空白', '上', '下', '左', '右'] },
     'sensing.touching':   { 0: ['蟲', '小鳥', '滑鼠', '邊緣'] },
     'sound.play':         { 0: ['喵'] },
-    'looks.costume':      { 0: ['造型1', '造型2'] }
+    'looks.costume':      { 0: ['造型1', '造型2'] },
+    'op.mathop':          { 0: ['絕對值', '無條件捨去', '無條件進位', '平方根'] }
   };
   var BOOL = { 'sensing.touchcolor': 1, 'sensing.mousedown': 1, 'sensing.touching': 1,
-               'sensing.keydown': 1, 'op.and': 1, 'op.or': 1 };
-  var BOOL_ARGS = { 'control.if': [0], 'control.ifelse': [0], 'op.and': [0, 1], 'op.or': [0, 1] };
+               'sensing.keydown': 1, 'op.and': 1, 'op.or': 1, 'op.gt': 1, 'op.lt': 1, 'op.eq': 1 };
+  var BOOL_ARGS = { 'control.if': [0], 'control.ifelse': [0], 'control.repeatuntil': [0], 'op.and': [0, 1], 'op.or': [0, 1] };
 
   function el(tag, cls, txt) {
     var n = document.createElement(tag);
@@ -384,7 +407,13 @@
     var big = /(^| )s( |$)/.test(input.className);
     var n = String(input.value == null ? '' : input.value).length;
     /* 橢圓（回報值）裡的空格用小一號 —— 它本來就該比一般積木秀氣。 */
-    var min = inRep ? (big ? 64 : 38) : (big ? 82 : 42);
+    /* ★ 2026-12-16 空格縮小一點（Scratch 空的格子大約 40px）：第 6 關一層層嵌之後積木很長，格子太寬會擠到看不完 */
+    var min = inRep ? (big ? 40 : 34) : (big ? 60 : 42);
+    if (/bk-callname/.test(input.className)) {          // 名字（呼叫積木、變數橢圓）就是字：照字的寬度
+      var w = 0; String(input.value || '').split('').forEach(function (c) { w += c.charCodeAt(0) > 255 ? 12.5 : 7.5; });
+      input.style.width = Math.max(20, Math.ceil(w) + 8) + 'px';
+      return;
+    }
     var max = inRep ? (big ? 150 : 84) : (big ? 190 : 96);
     /* 12px 的字大約 8px 寬（數字比中文窄），再加左右內距。 */
     input.style.width = Math.max(min, Math.min(max, n * 8 + 24)) + 'px';
@@ -864,7 +893,8 @@
     return String(d.label || node.id).replace(/%[a-z]+/g, function (tok) {
       if (tok === '%flag') return '綠旗';
       var v = args[i++];
-      if (v && typeof v === 'object') return '(' + labelOf(v, hide) + ')';
+      /* 判斷（六角形）用 〈 〉、其他橢圓用 ( ) —— 和 Scratch 社群寫積木的習慣一樣，一眼分得出是哪一種 */
+      if (v && typeof v === 'object') return BOOL[v.id] ? '〈' + labelOf(v, hide) + '〉' : '(' + labelOf(v, hide) + ')';
       v = String(v == null ? '' : v);
       if (hide && hide.length && v !== '' && hide.indexOf(Number(v)) >= 0) return '？';
       return v === '' ? '（　）' : v;
@@ -948,9 +978,10 @@
     function drawPalette() {
       palWrap.innerHTML = '';
       var groups = {};
-      (opts.palette || []).forEach(function (id) {
+      (opts.palette || []).forEach(function (p) {
+        var id = typeof p === 'string' ? p : (p && p.id);
         if (!DEFS[id]) return;
-        (groups[DEFS[id].cat] = groups[DEFS[id].cat] || []).push(id);
+        (groups[DEFS[id].cat] = groups[DEFS[id].cat] || []).push(p);
       });
       Object.keys(CATS).forEach(function (cat) {
         if (!groups[cat]) return;
@@ -961,7 +992,8 @@
         head.appendChild(el('span', '', CATS[cat].name));
         palWrap.appendChild(head);
         var list = el('div', 'bk-pal');
-        groups[cat].forEach(function (id) {
+        groups[cat].forEach(function (p) {
+          var id = typeof p === 'string' ? p : p.id;
           if (id === 'arg.param') {
             var names = declaredParams();
             if (!names.length) {
@@ -978,7 +1010,9 @@
             });
             return;
           }
-          list.appendChild(renderBlock(makeNode(id), true));
+          var tn = makeNode(id);
+          if (p && p.args) tn.args = revive([{ id: id, args: p.args }])[0].args;   // ★ 積木盒可以先填好（變數名、說出的字）
+          list.appendChild(renderBlock(tn, true));
         });
         palWrap.appendChild(list);
       });
@@ -990,7 +1024,7 @@
          不會跟主程式接在一起。把它們疊成一長條反而不像。
          沒有自訂積木的關卡就不顯示，免得空著讓人困惑。 */
     var hasDefine = (opts.palette || []).some(function (id) {
-      return isDefine(id);
+      return isDefine(typeof id === 'string' ? id : (id && id.id));
     });
 
     /* ── 角色 ─────────────────────────────────────────
@@ -1270,6 +1304,7 @@
         var i = el('input', 'bk-in' + (kind === '%s' ? ' s' : ''));
         i.value = v == null ? '' : v;
         if (CALL_IDS[node.id] != null && idx === 0) i.classList.add('bk-callname');   // 呼叫積木的名字在 Scratch 就是字
+        if (node.id === 'data.var' && idx === 0) { i.classList.add('bk-callname'); i.readOnly = true; }   // 變數橢圓：名字是固定的（從積木盒拿）
         if (kind === '%n') i.type = 'number';
         /* ⚠️ 橢圓（回報值）裡的空格要用小一號的尺寸。
            這裡不能靠 closest('.bk-rep') 判斷 —— 這個時候
@@ -1304,6 +1339,8 @@
       if (m && m[idx]) return m[idx];
       /* ★ 變數名稱那一格：Scratch 是下拉選單（從已經建立的變數裡挑），不是打字 */
       var d = DEFS[id] || {}, k = (d.idArgs || []).indexOf(idx);
+      if ((d.listArgs || []).indexOf(idx) >= 0) { var LL = Object.keys((opts.stage || {}).lists || {}); return LL.length ? LL : ['原始資料', '已排序資料']; }
+      if (id === 'data.var') return null;             // 變數橢圓本身是固定的名字（見 renderHole），不是選單
       if (k >= 0 && (d.idNs || [])[k] === 'var' && levelVars().length) return levelVars();
       return null;
     }
@@ -1323,6 +1360,7 @@
         });
       }
       walk(opts.goal);
+      (opts.palette || []).forEach(function (p) { if (p && typeof p === 'object') walk([p]); });
       (opts.sprites || []).forEach(function (sp) { walk(sp.goal); (sp.alts || []).forEach(function (a) { walk(a.goal); }); });
       (opts.alts || []).forEach(function (a) { walk(a.goal); });
       Object.keys((opts.stage || {}).pointers || {}).forEach(function (k) { (opts.stage.pointers[k] || []).forEach(add); });
@@ -1575,7 +1613,7 @@
       remember();
 
       // 從調色盤拖 = 複製一塊新的；從程式區拖 = 搬移（先摘下來）
-      var moving = isTemplate ? makeNode(node.id) : node;
+      var moving = isTemplate ? revive(plain([node]))[0] : node;      // 從積木盒拿：照積木盒上填好的值複製一塊
       /* ★ 2026-12-14：從程式區拖一塊，**接在它下面的積木一起走**（Scratch 就是這樣）。
          原本只拖走那一塊，下面的留在原地 —— 學生回 Scratch 會很不順手，
          而且想把一整段搬到別處時得一塊一塊搬。 */
@@ -1993,6 +2031,7 @@
         case 'sensing.keydown':   return !!world.keys[String(a[0]).trim()];
         case 'sensing.touching':  return touching(T.actor, String(a[0]).trim());
         case 'sensing.touchcolor':return touchColor(T.actor, String(a[0]).trim());
+        case 'op.gt': case 'op.lt': case 'op.eq': return evalArg(v, world.vars, T.params) === true;
       }
       return !!(parseFloat(evalArg(v, world.vars, T.params)) || 0);
     }
@@ -2110,6 +2149,18 @@
             r = yield* runC(n, n.children, T); if (r === DONE) return DONE;
             if (T.sh.game) yield TICK;
           }
+        /* 真正的「重複直到 ⟨ ⟩」：每一圈開頭先看條件（和 Scratch 一樣，條件一開始就成立就一次都不跑） */
+        case 'control.repeatuntil':
+          for (var iu = 1; ; iu++) {
+            T.sh.loops[n.uid] = String(iu);
+            var stop = evalBool(n.args[0], T);
+            yield step(n, T, { mark: true, yes: stop });
+            if (stop) return;
+            if (loopGuard(T)) return DONE;
+            if (!T.sh.game && iu > MAX_UNTIL) { T.sh.halt = 'loop'; return DONE; }
+            r = yield* runC(n, n.children, T); if (r === DONE) return DONE;
+            if (T.sh.game) yield TICK;
+          }
         /* ── 判斷 ── */
         case 'control.if': case 'control.ifless': case 'control.ifsmaller': {
           var ok1 = cond(n, T);
@@ -2124,7 +2175,20 @@
           return yield* runC(n, ok2 ? n.children : n.children2, T);
         }
         /* ── 變數（沒有畫面效果，但要亮給學生看） ── */
-        case 'data.setvar':    setV(n.args[0], parseFloat(vals[1]) || 0); break;
+        case 'data.setvar': {
+          /* Scratch 的變數可以放文字（例如「詢問的答案」）；看起來是數字的就存成數字 */
+          var sv = vals[1], sn = Number(sv);
+          setV(n.args[0], (sv === '' || sv == null) ? 0 : (typeof sv === 'boolean' ? String(sv) : (isNaN(sn) ? sv : sn)));
+          break;
+        }
+        case 'list.delete': {
+          var LD = listOf(String(n.args[0]).trim()), di = Math.round(Number(vals[1]));
+          if (di >= 1 && di <= LD.length) LD.splice(di - 1, 1);
+          break;
+        }
+        case 'list.insert':    insertAt(String(n.args[1]).trim(), vals[2], vals[0]); break;
+        case 'list.add':       listOf(String(n.args[1]).trim()).push(vals[0]); break;
+        case 'list.deleteall': listOf(String(n.args[0]).trim()).length = 0; break;
         case 'data.changevar': setV(n.args[0], (parseFloat(V(String(n.args[0]).trim())) || 0) + (parseFloat(vals[1]) || 0)); break;
         case 'list.setidx':    setV(n.args[0], parseFloat(vals[1]) || 0); break;
         case 'list.changeidx': setV(n.args[0], (parseFloat(V(String(n.args[0]).trim())) || 0) + (parseFloat(vals[1]) || 0)); break;
@@ -3100,11 +3164,29 @@
       // 參數用「名字」找 —— 一個自訂積木可以有兩個參數（例如 N 和 邊長），
       // 靠名字才分得出橢圓積木指的是哪一個
       if (v.id === 'arg.param') return params[String(v.args[0]).trim()] || 0;
-      if (v.id === 'data.var')  return vars[String(v.args[0]).trim()] || 0;
-      if (v.id === 'op.div') {
-        var a = parseFloat(evalArg(v.args[0], vars, params)) || 0;
-        var b = parseFloat(evalArg(v.args[1], vars, params)) || 0;
-        return b === 0 ? 0 : a / b;                    // 除以 0 就當 0，不要讓畫面炸掉
+      if (v.id === 'data.var')  { var vv = vars[String(v.args[0]).trim()]; return vv == null ? 0 : vv; }
+      var A0 = function () { return evalArg(v.args[0], vars, params); };
+      var A1 = function () { return evalArg(v.args[1], vars, params); };
+      var N = function (x) { return parseFloat(x) || 0; };
+      switch (v.id) {
+        case 'op.div': { var a = N(A0()), b = N(A1()); return b === 0 ? 0 : a / b; }   // 除以 0 就當 0，不要讓畫面炸掉
+        case 'op.add': return N(A0()) + N(A1());
+        case 'op.sub': return N(A0()) - N(A1());
+        case 'op.mathop': {
+          var x = N(A1()), f = String(v.args[0]).trim();
+          return f === '無條件捨去' ? Math.floor(x) : f === '無條件進位' ? Math.ceil(x)
+               : f === '平方根' ? Math.sqrt(x) : Math.abs(x);
+        }
+        case 'op.join': return String(A0() == null ? '' : A0()) + String(A1() == null ? '' : A1());
+        case 'op.gt': return cmp(A0(), A1()) > 0;            // Scratch 的比較：兩邊都是數字才比大小
+        case 'op.lt': return cmp(A0(), A1()) < 0;
+        case 'op.eq': return cmp(A0(), A1()) === 0;
+        case 'op.and': return evalArg(v.args[0], vars, params) === true && evalArg(v.args[1], vars, params) === true;
+        case 'op.or':  return evalArg(v.args[0], vars, params) === true || evalArg(v.args[1], vars, params) === true;
+        case 'sensing.answer': return world.answer == null ? '' : world.answer;
+        case 'list.item': return item(String(v.args[0]).trim(), A1());
+        case 'list.length': return listOf(String(v.args[0]).trim()).length;
+        case 'list.contents': return listOf(String(v.args[0]).trim()).join(' ');
       }
       return 0;
     }
@@ -3313,6 +3395,14 @@
               ? at + '還沒取名字。'
               : at + '的名字，和你在別的地方寫的對不起來 —— '
                 + '「定義」和「呼叫」要用同一個名字（叫什麼都可以）。';
+          }
+          /* ★ 2026-12-16 第 6 關改成一層層嵌之後，「格子裡放的積木」也要講得出來 */
+          for (var ak = 0; ak < want[i].args.length; ak++) {
+            var wa = want[i].args[ak], ga = got[i].args[ak];
+            if (wa && typeof wa === 'object') {
+              if (!ga || typeof ga !== 'object') return at + '的第 ' + (ak + 1) + ' 個格子還空著（或填了字）—— 要放一塊積木進去。';
+              if (JSON.stringify(ga) !== JSON.stringify(wa)) return at + '的第 ' + (ak + 1) + ' 個格子裡，放的積木（或它裡面的東西）不太對。';
+            } else if (ga && typeof ga === 'object') return at + '的第 ' + (ak + 1) + ' 個格子不必放積木，直接填字或數字。';
           }
           return at + '的數字或文字要再改一下。';
         }

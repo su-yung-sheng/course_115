@@ -1826,28 +1826,32 @@ window.BLOCK_LEVELS = {
       '「變數 位置 設為 1」要放在迴圈**外面**、最上面。它是起點，只做一次。',
       '⚠️ 迴圈要用**兩個**停止條件：「位置 > 原始資料的長度」**或**「詢問的答案 = 原始資料的第 位置 項」。',
       '為什麼要兩個？因為目標**可能根本不在清單裡**。只寫「找到就停」的話，位置會一直加下去，加到超過長度還在往下讀 —— 那就是無窮迴圈。',
-      '⚠️ 誘餌裡有一個只有一個條件的「重複直到 找到目標」。拿它的話，找不到的時候程式永遠停不下來。',
+      '⚠️ 只放一個條件（只寫「詢問的答案 = …」）的話，找不到的時候程式永遠停不下來。兩個條件要用綠色的「或」接起來，再放進「重複直到」的六角形格子。',
       '迴圈**裡面**只做兩件事：說出正在比的數字、位置往下移一格。**不要**在裡面寫「找到了」——',
       '⚠️ 報告結果要在迴圈**外面**：用「如果 位置 > 原始資料的長度」分辨是哪一種結束 —— 位置超過了就是整列比完沒找到，否則就是被「找到」停下來的。',
       '★ 為什麼不能把「說出找到了」寫在迴圈裡：那樣**找不到的時候什麼都不會說**，程式跑完畫面一片安靜。老師的範例檔（單元八）就是把報告放在迴圈外面的。',
       '對照課本第 215 頁的流程圖：第一個判斷是「位置大於原始資料數量？」，最後的分岔就是這裡的「如果…否則」。'
     ],
+    /* ★★ 2026-12-16 老師「一併調整」：拆掉合成積木，改成和 Scratch（範例檔）一樣**一層一層嵌**。
+       條件是六角形（＞、＝、或）、清單項目是「(清單) 的第 ( ) 項」、說出用「字串組合」——
+       學生在這裡拼的，就是回 Scratch 要拼的那一支。
+       ★ 積木盒先把要說的字（「目前比對的數字是」…）打好：要學的是結構，不是打字。 */
     palette: [
       'events.whenclicked',
       /* 誘餌：綠旗那一塊在範例檔裡是「建立資料」用的，不是這一支 */
       'events.whenflag',
-      'sensing.ask', 'list.setidx', 'list.changeidx',
-      'control.untilfound', 'looks.saycompare',
-      'control.ifover', 'looks.saynone', 'looks.sayfound',
+      { id: 'sensing.ask', args: ['請輸入要搜尋的數字（1-100）：'] }, 'sensing.answer',
+      { id: 'data.setvar', args: ['位置', 1] }, { id: 'data.changevar', args: ['位置', 1] }, { id: 'data.var', args: ['位置'] },
+      'control.repeatuntil', 'control.ifelse',
+      { id: 'op.or', args: ['', ''] }, 'op.gt', 'op.eq',
+      { id: 'op.join', args: ['目前比對的數字是', ''] }, { id: 'op.join', args: ['找到了，位於第', ''] }, { id: 'op.join', args: ['', '個數字'] },
+      { id: 'list.item', args: ['原始資料', 1] }, { id: 'list.length', args: ['原始資料'] },
+      { id: 'looks.sayfor', args: ['沒有符合的數字', 2] }, { id: 'looks.sayfor', args: ['Hello!', 0.5] },
       /* 誘餌 ——
-         until      只有一個停止條件的版本（找不到時停不下來）
-         iffound    把「找到了」判斷寫在迴圈**裡面** —— 那是舊版的寫法，
-                    找不到的時候什麼都不會說（見下面的說明）
-         settarget  範例檔沒有這一塊：它直接用「詢問的答案」比
-         if         單向選擇：位置永遠不會往下移
-         repeatlen  次數固定，不是這一關要的 */
-      'control.until', 'control.iffound', 'list.settarget',
-      'control.if', 'control.repeatlen'
+         and     「且」：兩個條件都成立才停 —— 找到了也停不下來
+         if      單向選擇：找不到的時候什麼都不會說
+         repeat  固定次數，不是這一關要的 */
+      'op.and', 'control.if', 'control.repeat'
     ],
     /* ⚠️⚠️ 2026-08-17 依老師的範例檔（11502_單元八）重寫。
        原本把「說出找到了」放在迴圈**裡面**，用「如果…否則」——
@@ -1857,21 +1861,23 @@ window.BLOCK_LEVELS = {
          迴圈只負責「說出正在比的數字、往下走一格」，
          走完之後在**迴圈外**用「如果 位置 > 長度」報告沒有／找到。 */
     goal: [
-      /* ★ 照範例檔：主程式是「當角色被點擊」——
-         綠旗那一塊在範例裡是負責「建立資料」的，不是這一支。 */
+      /* ★ 照範例檔（單元八）：主程式是「當角色被點擊」 */
       { id: 'events.whenclicked' },
       { id: 'sensing.ask', args: ['請輸入要搜尋的數字（1-100）：'] },
-      { id: 'list.setidx', args: ['位置', 1] },
-      /* ★ 兩個停止條件 —— 課本 p.215 流程圖的第一個判斷。
-         ⚠️ 順序照範例檔：先問「位置有沒有超過」，再問「是不是找到了」。 */
-      { id: 'control.untilfound', children: [
-        { id: 'looks.saycompare' },                       // 讓學生看得到它一個一個在比
-        { id: 'list.changeidx', args: ['位置', 1] }       // 往下一格
-      ]},
+      { id: 'data.setvar', args: ['位置', 1] },
+      /* ★ 兩個停止條件用「或」接起來 —— 課本 p.215 流程圖的第一個判斷。
+         ⚠️ 範例檔寫「位置 > 50」（它有 50 筆）；這裡用「清單 原始資料 的長度」，換一組資料也對。 */
+      { id: 'control.repeatuntil', args: [
+          { id: 'op.or', args: [ { id: 'op.gt', args: [{ id: 'data.var', args: ['位置'] }, { id: 'list.length', args: ['原始資料'] }] },
+                                 { id: 'op.eq', args: [{ id: 'sensing.answer' }, { id: 'list.item', args: ['原始資料', { id: 'data.var', args: ['位置'] }] }] } ] } ],
+        children: [
+          { id: 'looks.sayfor', args: [{ id: 'op.join', args: ['目前比對的數字是', { id: 'list.item', args: ['原始資料', { id: 'data.var', args: ['位置'] }] }] }, 0.5] },   // 讓學生看得到它一個一個在比
+          { id: 'data.changevar', args: ['位置', 1] }                                              // 往下一格
+        ]},
       /* ★ 迴圈**外面**才報告結果：靠「位置有沒有超過長度」分辨是哪一種結束 */
-      { id: 'control.ifover',
-        children:  [ { id: 'looks.saynone' } ],           // 位置超過了 → 整列都比完，沒有
-        children2: [ { id: 'looks.sayfound' } ] }         // 否則 → 是「找到了」才停的
+      { id: 'control.ifelse', args: [ { id: 'op.gt', args: [{ id: 'data.var', args: ['位置'] }, { id: 'list.length', args: ['原始資料'] }] } ],
+        children:  [ { id: 'looks.sayfor', args: ['沒有符合的數字', 2] } ],
+        children2: [ { id: 'looks.sayfor', args: [{ id: 'op.join', args: ['找到了，位於第', { id: 'op.join', args: [{ id: 'data.var', args: ['位置'] }, '個數字'] }] }, 2] } ] }
     ]
   }
 
@@ -2005,20 +2011,28 @@ window.BLOCK_LEVELS = {
       '⚠️ 別拿「位置 改變 1」—— 那是上一關循序搜尋的做法，一次只走一格。二元搜尋是一次跳掉一半。',
       '報告結果和第 8 關一樣要在迴圈**外面**：比到了就說「找到了」，範圍空了就說「沒有符合的數字」。'
     ],
+    /* ★★ 2026-12-16 老師「一併調整」：拆掉合成積木，改成和 Scratch（範例檔）一樣**一層一層嵌**。
+       條件是六角形（＞、＝、或）、清單項目是「(清單) 的第 ( ) 項」、說出用「字串組合」——
+       學生在這裡拼的，就是回 Scratch 要拼的那一支。
+       ★ 積木盒先把要說的字（「目前比對的數字是」…）打好：要學的是結構，不是打字。 */
     palette: [
       'events.whenclicked',
       /* 誘餌：綠旗那一塊在範例檔裡是「建立資料」用的，不是這一支 */
-      'events.whenflag', 'sensing.ask',
-      'list.setidx', 'list.setlen', 'list.setmid', 'list.tolo', 'list.tohi',
-      'control.untilhalf', 'control.ifmid', 'looks.saycomparemid',
-      'control.iffoundmid', 'looks.sayfoundmid', 'looks.saynone',
+      'events.whenflag',
+      { id: 'sensing.ask', args: ['請輸入要搜尋的數字（1-100）：'] }, 'sensing.answer',
+      { id: 'data.setvar', args: ['位置', 0] }, { id: 'data.var', args: ['開始位置'] }, { id: 'data.var', args: ['結束位置'] }, { id: 'data.var', args: ['位置'] },
+      'control.repeatuntil', 'control.ifelse',
+      { id: 'op.or', args: ['', ''] }, 'op.gt', 'op.eq', 'op.add', 'op.sub', { id: 'op.div', args: ['', 2] },
+      { id: 'op.mathop', args: ['無條件捨去', ''] },
+      { id: 'op.join', args: ['目前比對的數字是', ''] }, { id: 'op.join', args: ['找到了，位於第', ''] }, { id: 'op.join', args: ['', '個數字'] },
+      { id: 'list.item', args: ['已排序資料', 1] }, { id: 'list.length', args: ['已排序資料'] },
+      { id: 'looks.sayfor', args: ['沒有符合的數字', 2] }, { id: 'looks.sayfor', args: ['Hello!', 0.5] },
       /* 誘餌 ——
-         until      只有一個停止條件的舊版（找不到時停不下來）
-         changeidx  上一關循序搜尋的做法（一次一格），最容易拿錯
+         changevar  上一關循序搜尋的做法（一次一格），最容易拿錯
          if         單向選擇：另一半永遠砍不掉
-         repeat／repeatlen　固定次數，但二元搜尋事先不知道要砍幾次 */
-      'control.until', 'list.changeidx', 'control.if',
-      'control.repeat', 'control.repeatlen'
+         repeat     固定次數，但二元搜尋事先不知道要砍幾次
+         and        兩個停止條件要「或」，不是「且」 */
+      { id: 'data.changevar', args: ['位置', 1] }, 'control.if', 'control.repeat', 'op.and'
     ],
     /* ⚠️⚠️ 2026-08-17 依老師的範例檔（11502_單元九）重寫 —— 但**不是**照抄。
        ★ 照範例的部分：詢問、說出正在比的數字、
@@ -2034,30 +2048,30 @@ window.BLOCK_LEVELS = {
            同一份資料重跑：50 個全部找得到，最多比 6 次（50 筆的上界就是 6）。
        ★ 老師 2026-08-17 知情並選了這個版本。 */
     goal: [
-      /* ★ 照範例檔：主程式是「當角色被點擊」——
-         綠旗那一塊在範例裡是負責「建立資料」的，不是這一支。 */
+      /* ★ 照範例檔（單元九）：主程式是「當角色被點擊」 */
       { id: 'events.whenclicked' },
       { id: 'sensing.ask', args: ['請輸入要搜尋的數字（1-100）：'] },
-      { id: 'list.setidx', args: ['開始位置', 1] },     // 起點
-      { id: 'list.setlen', args: ['結束位置'] },        // 終點＝清單長度，不是寫死的 13
-      /* ★ 先把「位置」歸零：迴圈的停止條件會用到它，
-         而第一次檢查的時候它還沒被算過 —— 不歸零就會拿到上一次執行的殘值。
-         （老師 2026-08-17 的修正版範例檔也加了這一塊。） */
-      { id: 'list.setidx', args: ['位置', 0] },
+      { id: 'data.setvar', args: ['開始位置', 1] },                                            // 起點
+      { id: 'data.setvar', args: ['結束位置', { id: 'list.length', args: ['已排序資料'] }] },           // 終點＝清單長度，不是寫死的 13
+      /* ★ 先把「位置」歸零：停止條件第一次檢查時它還沒被算過（老師 2026-08-17 修正版也有這一塊） */
+      { id: 'data.setvar', args: ['位置', 0] },
       /* ★ 兩個停止條件：範圍空了（找不到），或比到了 */
-      { id: 'control.untilhalf', children: [
-        { id: 'list.setmid' },                          // 範圍變了就要重算中間點
-        { id: 'looks.saycomparemid' },                  // 讓學生看得到它一次砍掉多少
-        /* ★ 一定要雙向：只寫「那麼」的話，中間值比目標大時範圍不動 → 無窮迴圈 */
-        { id: 'control.ifmid',
-          children:  [ { id: 'list.tolo' } ],           // 中間值比較小 → 目標在右半，開始位置右移
-          children2: [ { id: 'list.tohi' } ] }          // 否則 → 目標在左半，結束位置左移
-      ]},
-      /* ★ 迴圈**外面**才報告 —— 和第 8 關同一個道理：
-         找不到的時候也要說話。 */
-      { id: 'control.iffoundmid',
-        children:  [ { id: 'looks.sayfoundmid' } ],
-        children2: [ { id: 'looks.saynone' } ] }
+      { id: 'control.repeatuntil', args: [
+          { id: 'op.or', args: [ { id: 'op.gt', args: [{ id: 'data.var', args: ['開始位置'] }, { id: 'data.var', args: ['結束位置'] }] },
+                                 { id: 'op.eq', args: [{ id: 'sensing.answer' }, { id: 'list.item', args: ['已排序資料', { id: 'data.var', args: ['位置'] }] }] } ] } ],
+        children: [
+          /* 範圍變了就要重算中間點：無條件捨去 ((開始位置 + 結束位置) / 2) */
+          { id: 'data.setvar', args: ['位置', { id: 'op.mathop', args: ['無條件捨去', { id: 'op.div', args: [ { id: 'op.add', args: [{ id: 'data.var', args: ['開始位置'] }, { id: 'data.var', args: ['結束位置'] }] }, 2 ] } ] }] },
+          { id: 'looks.sayfor', args: [{ id: 'op.join', args: ['目前比對的數字是', { id: 'list.item', args: ['已排序資料', { id: 'data.var', args: ['位置'] }] }] }, 0.5] },
+          /* ★ 一定要雙向；收斂一定要 ±1（少了它，範圍剩兩格時最後一項永遠比不到） */
+          { id: 'control.ifelse', args: [ { id: 'op.gt', args: [{ id: 'sensing.answer' }, { id: 'list.item', args: ['已排序資料', { id: 'data.var', args: ['位置'] }] }] } ],
+            children:  [ { id: 'data.setvar', args: ['開始位置', { id: 'op.add', args: [{ id: 'data.var', args: ['位置'] }, 1] }] } ],
+            children2: [ { id: 'data.setvar', args: ['結束位置', { id: 'op.sub', args: [{ id: 'data.var', args: ['位置'] }, 1] }] } ] }
+        ]},
+      /* ★ 迴圈**外面**才報告 —— 找不到的時候也要說話 */
+      { id: 'control.ifelse', args: [ { id: 'op.eq', args: [{ id: 'sensing.answer' }, { id: 'list.item', args: ['已排序資料', { id: 'data.var', args: ['位置'] }] }] } ],
+        children:  [ { id: 'looks.sayfor', args: [{ id: 'op.join', args: ['找到了，位於第', { id: 'op.join', args: [{ id: 'data.var', args: ['位置'] }, '個數字'] }] }, 2] } ],
+        children2: [ { id: 'looks.sayfor', args: ['沒有符合的數字', 2] } ] }
     ]
   }
 
@@ -2433,32 +2447,37 @@ window.BLOCK_LEVELS = {
       '⚠️ 最容易錯的一步：「資料位置 改變 1」要放在**如果的外面**。放進如果裡面的話，只有換人時才往下走 —— 沒換人就永遠卡在同一項。',
       '⚠️ 別把「最小值位置 設為 資料位置」寫反成「資料位置 設為 最小值位置」。那會讓程式往回跳，永遠跑不完。'
     ],
+    /* ★★ 2026-12-16 老師「一併調整」：拆掉合成積木，改成和 Scratch（範例檔）一樣**一層一層嵌**。
+       條件是六角形（＞、＝、或）、清單項目是「(清單) 的第 ( ) 項」、說出用「字串組合」——
+       學生在這裡拼的，就是回 Scratch 要拼的那一支。
+       ★ 積木盒先把要說的字（「目前比對的數字是」…）打好：要學的是結構，不是打字。 */
     palette: [
-      'my.define',
-      'list.setidx', 'list.changeidx', 'list.setmin',
-      'control.repeatlen', 'control.ifsmaller',
+      { id: 'my.define', args: ['找出最小值位置'] },
+      { id: 'data.setvar', args: ['資料位置', 1] }, { id: 'data.changevar', args: ['資料位置', 1] },
+      { id: 'data.var', args: ['資料位置'] }, { id: 'data.var', args: ['最小值位置'] },
+      'control.repeat', 'control.if', 'op.lt',
+      { id: 'list.item', args: ['原始資料', 1] }, { id: 'list.length', args: ['原始資料'] },
       /* 誘餌 ——
-         repeat        固定次數（要用清單長度，不是打死的數字）
-         until         條件式迴圈（這裡是「每一項都看一遍」，次數是知道的）
-         ifless        看起來很像，但它比的是兩個打死的項次，不是變數
-         swap          直接交換（那是氣泡排序的做法，課本的選擇排序是搬到另一排） */
-      'control.repeat', 'control.until', 'control.ifless', 'list.swap'
+         repeatuntil  條件式迴圈（這裡是「每一項都看一遍」，次數是知道的）
+         ifelse       這一關「沒更小就什麼都不做」，不需要否則
+         gt           找最小值要比「更小」，用 ＞ 會找成最大值 */
+      'control.repeatuntil', 'control.ifelse', 'op.gt'
     ],
     goal: [
+      /* 照範例檔（單元六）的副程式 */
       { id: 'my.define', args: ['找出最小值位置'], children: [
-        { id: 'list.setidx', args: ['資料位置', 1] },      // 現在看到第幾項
-        { id: 'list.setidx', args: ['最小值位置', 1] },    // 先假設第 1 項最小
-        { id: 'control.repeatlen', children: [             // 有幾項就看幾次
-          { id: 'control.ifsmaller', children: [
-            { id: 'list.setmin' }                          // 找到更小的 → 換人
-          ]},
-          /* ★ 這一塊在「如果」的外面 —— 不管有沒有換人都要往下走一格。
-             放進去的話，沒換人時就卡在同一項。 */
-          { id: 'list.changeidx', args: ['資料位置', 1] }
+        { id: 'data.setvar', args: ['資料位置', 1] },          // 現在看到第幾項
+        { id: 'data.setvar', args: ['最小值位置', 1] },        // 先假設第 1 項最小
+        { id: 'control.repeat', args: [ { id: 'list.length', args: ['原始資料'] } ], children: [   // 有幾項就看幾次
+          { id: 'control.if', args: [ { id: 'op.lt', args: [{ id: 'list.item', args: ['原始資料', { id: 'data.var', args: ['資料位置'] }] }, { id: 'list.item', args: ['原始資料', { id: 'data.var', args: ['最小值位置'] }] }] } ],
+            children: [ { id: 'data.setvar', args: ['最小值位置', { id: 'data.var', args: ['資料位置'] }] } ] },   // 找到更小的 → 換人
+          /* ★ 這一塊在「如果」的外面 —— 不管有沒有換人都要往下走一格 */
+          { id: 'data.changevar', args: ['資料位置', 1] }
         ]}
       ]}
     ]
   },
+
 
   /* ═══ 第 7 關　插入排序法（課本 6-2-2）═══════════════════════
      ★ 和第 6 關是一組對照。
@@ -2579,29 +2598,37 @@ window.BLOCK_LEVELS = {
       '這一支的結構是「迴圈裡面還有一個迴圈」—— 外圈一張一張拿牌，內圈幫這張牌找位置。',
       '外圈是「重複 5 次」—— 課本的例子就是 5 個數字，一張一張處理。',
       '每一輪都拿「原始資料的**第 1 項**」來比 —— 拿的一定是最前面那一張，不必挑。這就是和選擇排序最大的差別。',
-      '⚠️ 那一張要**插完才刪掉**。誘餌裡有一塊「取出第 1 項當作新牌（並從原始資料刪掉）」，拿了它，內圈就沒有「原始資料的第 1 項」可以比了。',
+      '⚠️ 那一張要**插完才刪掉**。先刪的話，內圈就沒有「原始資料的第 1 項」可以比了。',
+      '一開始先「刪除 已排序資料 的所有項目」，最後在外圈外面說出（字串組合 這5個數字由小排到大的順序是 (已排序資料)）—— 範例檔就是這樣首尾呼應的。',
       '每拿一張新牌，「插入位置」都要**重新從 1 開始**。放在外圈外面的話，第二張牌會從上一張停的地方繼續找 —— 那就找錯了。',
       '⚠️ 內圈的停止條件有兩個：「已排序資料的第(插入位置)項 > 原始資料的第 1 項」**或**「插入位置 > 已排序資料的長度」。',
       '為什麼要第二個？因為新牌可能比左邊每一張都大 —— 這時候一路找到底都沒遇到比它大的，要有東西讓迴圈停下來。（和第 8 關循序搜尋找不到時是同一件事。）',
       '內圈裡面只有一塊：「插入位置 改變 1」，往右找一格。',
-      '找到位置之後才「把原始資料的第 1 項插入已排序資料的第(插入位置)項」—— 這一塊在內圈**外面**，一張牌只插一次。',
+      '找到位置之後才「插入 (原始資料 的第 1 項) 到 已排序資料 的第 (插入位置) 項」—— 這一塊在內圈**外面**，一張牌只插一次。',
       '最後一塊是「刪除 原始資料 的第 1 項」：這一張處理完了，下一輪的「第 1 項」才會換成下一張。'
     ],
+    /* ★★ 2026-12-16 老師「一併調整」：拆掉合成積木，改成和 Scratch（範例檔）一樣**一層一層嵌**。
+       條件是六角形（＞、＝、或）、清單項目是「(清單) 的第 ( ) 項」、說出用「字串組合」——
+       學生在這裡拼的，就是回 Scratch 要拼的那一支。
+       ★ 積木盒先把要說的字（「目前比對的數字是」…）打好：要學的是結構，不是打字。 */
     palette: [
       'events.whenclicked',
       /* 誘餌：綠旗那一塊在範例檔裡是「建立資料」用的，不是這一支 */
       'events.whenflag',
-      'control.repeat', 'looks.saytake',
-      'list.setidx', 'control.untilspot', 'list.changeidx',
-      'list.insertfirst', 'list.delfirst',
+      { id: 'list.deleteall', args: ['已排序資料'] },
+      { id: 'control.repeat', args: [5] }, 'control.repeatuntil',
+      { id: 'data.setvar', args: ['插入位置', 1] }, { id: 'data.changevar', args: ['插入位置', 1] }, { id: 'data.var', args: ['插入位置'] },
+      { id: 'op.or', args: ['', ''] }, 'op.gt',
+      { id: 'op.join', args: ['目前從原始資料取出的數字是', ''] }, { id: 'op.join', args: ['這5個數字由小排到大的順序是', ''] },
+      { id: 'list.item', args: ['原始資料', 1] }, { id: 'list.length', args: ['已排序資料'] },
+      { id: 'list.insert', args: ['', '已排序資料', 1] }, { id: 'list.delete', args: ['原始資料', 1] },
+      { id: 'list.contents', args: ['已排序資料'] },
+      { id: 'looks.sayfor', args: ['Hello!', 2] },
       /* 誘餌 ——
-         untilempty／takenext　舊版的寫法（取出時就把它刪掉）。
-             ⚠️ 拿了 takenext 就沒有「原始資料的第 1 項」可以比了 ——
-                而內圈的停止條件正是拿它在比。
-         repeatlen　次數要跟著清單長度變？這一關的外圈是固定 5 次
-         ifsmaller／setmin／swap　那是第 6 關選擇排序的積木 */
-      'control.untilempty', 'list.takenext', 'control.repeatlen',
-      'control.ifsmaller', 'list.setmin', 'list.swap'
+         add      「添加到最後面」：那是選擇排序的做法（不必找位置）
+         and      兩個停止條件要「或」
+         if       找位置要一直往右找，不是只看一次 */
+      { id: 'list.add', args: ['', '已排序資料'] }, 'op.and', 'control.if'
     ],
     /* ⚠️ 2026-08-17 依老師的範例檔（11502_單元七）重寫。
        原本用一塊「取出第 1 項當作新牌（並從原始資料刪掉）」把兩件事合成一塊。
@@ -2609,19 +2636,21 @@ window.BLOCK_LEVELS = {
        ⇒ 少了「新牌」這個中間變數，學生在真的 Scratch 裡拼得出同一支程式。
        ★ 外圈也照範例用「重複 5 次」（課本的例子就是 5 個數字）。 */
     goal: [
-      /* ★ 照範例檔：主程式是「當角色被點擊」——
-         綠旗那一塊在範例裡是負責「建立資料」的，不是這一支。 */
+      /* ★ 照範例檔（單元七）：主程式是「當角色被點擊」 */
       { id: 'events.whenclicked' },
+      { id: 'list.deleteall', args: ['已排序資料'] },                 // 上一次排好的先清掉
       { id: 'control.repeat', args: [5], children: [
-        { id: 'looks.saytake' },                              // 先讓學生看到這一輪拿的是哪一張
-        { id: 'list.setidx', args: ['插入位置', 1] },          // 每一張牌都要從頭找起
+        { id: 'looks.sayfor', args: [{ id: 'op.join', args: ['目前從原始資料取出的數字是', { id: 'list.item', args: ['原始資料', 1] }] }, 2] },   // 先讓學生看到這一輪拿的是哪一張
+        { id: 'data.setvar', args: ['插入位置', 1] },                                              // 每一張牌都要從頭找起
         /* ★ 內圈的兩個停止條件：遇到比它大的，或已經找到底了 */
-        { id: 'control.untilspot', children: [
-          { id: 'list.changeidx', args: ['插入位置', 1] }
-        ]},
-        { id: 'list.insertfirst' },                           // 插進去
-        { id: 'list.delfirst' }                               // ⚠️ 插完才把它從原始資料刪掉
-      ]}
+        { id: 'control.repeatuntil', args: [
+            { id: 'op.or', args: [ { id: 'op.gt', args: [{ id: 'list.item', args: ['已排序資料', { id: 'data.var', args: ['插入位置'] }] }, { id: 'list.item', args: ['原始資料', 1] }] },
+                                   { id: 'op.gt', args: [{ id: 'data.var', args: ['插入位置'] }, { id: 'list.length', args: ['已排序資料'] }] } ] } ],
+          children: [ { id: 'data.changevar', args: ['插入位置', 1] } ] },
+        { id: 'list.insert', args: [ { id: 'list.item', args: ['原始資料', 1] }, '已排序資料', { id: 'data.var', args: ['插入位置'] } ] },   // 插進去
+        { id: 'list.delete', args: ['原始資料', 1] }                     // ⚠️ 插完才把它從原始資料刪掉
+      ]},
+      { id: 'looks.sayfor', args: [{ id: 'op.join', args: ['這5個數字由小排到大的順序是', { id: 'list.contents', args: ['已排序資料'] }] }, 2] }
     ]
   }
 

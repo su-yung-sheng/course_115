@@ -6,6 +6,9 @@
      找不到會不會走完 —— 這三件事任何一件破了，
      學生照樣「通關」，而他學到的是錯的東西，畫面上看不出來。 */
 'use strict';
+
+/* 2026-12-16：積木盒的一項可以是 'id' 或 { id, args }（先填好的值）—— 比對時只看 id */
+const palIds = p => (p || []).map(x => typeof x === 'string' ? x : x && x.id);
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
@@ -487,11 +490,12 @@ section('★ 第 8 關（6-3-1）的關卡資料');
         ★ 改成**用 id 找**：關卡資料的順序本來就會變，
           測試不該把它當成契約。 */
   const idxOf = (l, id) => l.findIndex(n => n.id === id);
-  const iLoop = idxOf(got, 'control.untilfound');
+  /* ⚠️ 2026-12-16 拆掉合成積木：迴圈是真正的「重複直到 ⟨⟨…⟩ 或 ⟨…⟩⟩」，報告用「如果…否則」 */
+  const iLoop = idxOf(got, 'control.repeatuntil');
   ok(iLoop >= 0, '★ 找得到那個「重複直到」（兩個停止條件的那一塊）');
 
   const noStep = JSON.parse(JSON.stringify(got));
-  noStep[iLoop].children = noStep[iLoop].children.filter(n => n.id !== 'list.changeidx');
+  noStep[iLoop].children = noStep[iLoop].children.filter(n => n.id !== 'data.changevar');
   ok(!B._same(noStep, lv.goal, lv.loose || []),
      '★ 漏掉「位置改變 1」→ 判錯（那是無窮迴圈）');
 
@@ -504,18 +508,25 @@ section('★ 第 8 關（6-3-1）的關卡資料');
 
   /* 起點不是 1 */
   const from0 = JSON.parse(JSON.stringify(got));
-  from0[idxOf(got, 'list.setidx')].args[1] = 0;
+  from0[idxOf(got, 'data.setvar')].args[1] = 0;
   ok(!B._same(from0, lv.goal, lv.loose || []), '   起點不是第 1 項 → 判錯');
 
-  /* ★★ 2026-08-17 依老師的範例檔（單元八）改的那件事：
-     報告結果要在迴圈**外面**。寫在裡面的話，找不到時程式什麼都不會說。 */
-  ok(idxOf(got, 'control.ifover') > iLoop,
-     '★★ 「如果 位置 > 長度」在迴圈**外面** —— 找不到也要說話');
-  const noNone = got.filter(n => n.id !== 'control.ifover');
+  /* ★★ 兩個停止條件要用「或」：用「且」的話找到了也停不下來；只放一個的話找不到時停不下來 */
+  const useAnd = JSON.parse(JSON.stringify(got));
+  useAnd[iLoop].args[0].id = 'op.and';
+  ok(!B._same(useAnd, lv.goal, lv.loose || []), '★★ 「或」換成「且」→ 判錯');
+  const oneCond = JSON.parse(JSON.stringify(got));
+  oneCond[iLoop].args[0] = oneCond[iLoop].args[0].args[1];
+  ok(!B._same(oneCond, lv.goal, lv.loose || []), '★★ 只放「詢問的答案 = …」一個條件 → 判錯（找不到時停不下來）');
+
+  /* ★★ 報告結果要在迴圈**外面**。寫在裡面的話，找不到時程式什麼都不會說。 */
+  ok(idxOf(got, 'control.ifelse') > iLoop,
+     '★★ 「如果 位置 > 長度…否則」在迴圈**外面** —— 找不到也要說話');
+  const noNone = got.filter(n => n.id !== 'control.ifelse');
   ok(!B._same(noNone, lv.goal, lv.loose || []),
      '★★ 少了迴圈外那段報告 → 判錯（找不到的時候一片安靜）');
   const inside = JSON.parse(JSON.stringify(got));
-  inside[iLoop].children.push({ id: 'looks.sayfound', args: [], children: null, children2: null });
+  inside[iLoop].children.push(JSON.parse(JSON.stringify(got[idxOf(got, 'control.ifelse')].children2[0])));
   ok(!B._same(inside, lv.goal, lv.loose || []),
      '★ 把「說出找到了」塞回迴圈裡 → 判錯（那是舊版的寫法）');
 
@@ -524,16 +535,12 @@ section('★ 第 8 關（6-3-1）的關卡資料');
   (function w(l) { (l || []).forEach(n => { used.add(n.id);
     (n.args || []).forEach(a => { if (a && typeof a === 'object') w([a]); });
     w(n.children); w(n.children2); }); })(lv.goal);
-  /* ⚠️ 誘餌名單跟著改版換過：
-       control.until    只有一個停止條件（找不到時停不下來）
-       control.iffound  把「找到了」寫在迴圈裡 —— 那正是這次修掉的舊寫法
-       list.settarget   範例檔沒有這一塊（它直接用「詢問的答案」比） */
-  ['control.until', 'control.iffound', 'list.settarget', 'control.repeatlen'].forEach(id => {
-    ok(lv.palette.indexOf(id) >= 0, '★ 調色盤上有誘餌 ' + id);
+  ['op.and', 'control.if', 'control.repeat', 'events.whenflag'].forEach(id => {
+    ok(palIds(lv.palette).indexOf(id) >= 0, '★ 調色盤上有誘餌 ' + id);
     ok(!used.has(id), '   誘餌 ' + id + ' 沒有混進答案');
   });
-  ok(lv.palette.filter(id => !B.DEFS[id]).length === 0, '調色盤沒有不存在的積木');
-  ok([...used].filter(id => lv.palette.indexOf(id) < 0).length === 0,
+  ok(palIds(lv.palette).filter(id => !B.DEFS[id]).length === 0, '調色盤沒有不存在的積木');
+  ok([...used].filter(id => palIds(lv.palette).indexOf(id) < 0).length === 0,
      '答案要的積木調色盤都給了');
 }
 
@@ -589,9 +596,9 @@ section('★ 第 9 關（6-3-2）的關卡資料');
         那天依老師的範例檔改寫這一關（多了詢問、報告搬到迴圈外），
         索引整個位移，測試直接爆掉。★ 改成用 id 找。 */
   const idxOf = (l, id) => l.findIndex(n => n.id === id);
-  const iLoop = idxOf(got, 'control.untilhalf');
+  const iLoop = idxOf(got, 'control.repeatuntil');
   ok(iLoop >= 0, '★ 找得到那個「重複直到」（兩個停止條件的那一塊）');
-  const iIf = got[iLoop].children.findIndex(n => n.id === 'control.ifmid');
+  const iIf = got[iLoop].children.findIndex(n => n.id === 'control.ifelse');
 
   const noElse = JSON.parse(JSON.stringify(got));
   noElse[iLoop].children[iIf].children2 = [];
@@ -614,37 +621,34 @@ section('★ 第 9 關（6-3-2）的關卡資料');
 
   /* 結束位置寫死成 13 —— 換一組資料就不能用 */
   const hard = JSON.parse(JSON.stringify(got));
-  hard[idxOf(got, 'list.setlen')] =
-    { uid: 'x', id: 'list.setidx', args: ['結束位置', 13], children: null, children2: null };
+  hard[got.findIndex(n => n.id === 'data.setvar' && n.args[0] === '結束位置')].args[1] = 13;
   ok(!B._same(hard, lv.goal, lv.loose || []),
      '   結束位置打死 13（不用清單長度）→ 判錯');
 
-  /* ★★ 2026-08-17 依老師的範例檔（單元九）改的那件事：迴圈外要報告結果。
-     ⚠️ 但收斂**刻意不照範例**：範例用「開始位置 ← 二分位置」（不加減 1），
-        接上它自己那 50 筆資料跑，第 25 項的 50 和第 50 項的 100 都找不到。 */
-  ok(idxOf(got, 'control.iffoundmid') > iLoop,
-     '★★ 找到／沒有在迴圈**外面**報告 —— 找不到也要說話');
-  const noReport = got.filter(n => n.id !== 'control.iffoundmid');
+  /* ★★ 迴圈外要報告結果 */
+  const iRep = got.map(n => n.id).lastIndexOf('control.ifelse');
+  ok(iRep > iLoop, '★★ 找到／沒有在迴圈**外面**報告 —— 找不到也要說話');
+  const noReport = got.filter((n, i) => i !== iRep);
   ok(!B._same(noReport, lv.goal, lv.loose || []),
      '★★ 少了迴圈外那段報告 → 判錯');
   const noPM1 = JSON.parse(JSON.stringify(got));
-  noPM1[iLoop].children[iIf].children  = [{ uid: 'a', id: 'list.setidx', args: ['開始位置', 1], children: null, children2: null }];
-  noPM1[iLoop].children[iIf].children2 = [{ uid: 'b', id: 'list.setidx', args: ['結束位置', 1], children: null, children2: null }];
+  noPM1[iLoop].children[iIf].children  = [{ uid: 'a', id: 'data.setvar', args: ['開始位置', { id: 'data.var', args: ['位置'] }], children: null, children2: null }];
+  noPM1[iLoop].children[iIf].children2 = [{ uid: 'b', id: 'data.setvar', args: ['結束位置', { id: 'data.var', args: ['位置'] }], children: null, children2: null }];
   ok(!B._same(noPM1, lv.goal, lv.loose || []),
      '★★ 收斂不用 ±1 → 判錯（範例檔就是這樣漏掉最後一項的）');
 
-  ['list.changeidx', 'control.if', 'control.repeat', 'control.repeatlen'].forEach(id => {
-    ok(lv.palette.indexOf(id) >= 0, '★ 調色盤上有誘餌 ' + id);
+  ['data.changevar', 'control.if', 'control.repeat', 'op.and'].forEach(id => {
+    ok(palIds(lv.palette).indexOf(id) >= 0, '★ 調色盤上有誘餌 ' + id);
   });
   const used = new Set();
   (function w(l) { (l || []).forEach(n => { used.add(n.id);
     (n.args || []).forEach(a => { if (a && typeof a === 'object') w([a]); });
     w(n.children); w(n.children2); }); })(lv.goal);
-  ok(!used.has('list.changeidx'),
+  ok(!used.has('data.changevar'),
      '★ 「位置改變 1」沒有混進答案 —— 那是上一關循序搜尋的做法，最容易拿錯');
   ok(!used.has('control.if'), '   單向的「如果…那麼」沒有混進答案（這一關要雙向）');
-  ok(lv.palette.filter(id => !B.DEFS[id]).length === 0, '調色盤沒有不存在的積木');
-  ok([...used].filter(id => lv.palette.indexOf(id) < 0).length === 0, '答案要的積木都給了');
+  ok(palIds(lv.palette).filter(id => !B.DEFS[id]).length === 0, '調色盤沒有不存在的積木');
+  ok([...used].filter(id => palIds(lv.palette).indexOf(id) < 0).length === 0, '答案要的積木都給了');
 
   /* 兩關的用詞要一致 —— 學生是連著上的。
      ⚠️⚠️ 2026-08-17 老師：「全部使用上傳程式中的變數名稱。」

@@ -88,7 +88,7 @@ function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.de
 
   section('第 8 關 誘餌：只有一個停止條件 ⇒ 停不下來');
   const bad = clone(L['6-3-1'].goal);
-  bad.forEach(n => { if (n.id === 'control.untilfound') n.id = 'control.until'; });
+  { const lp = bad.find(n => n.id === 'control.repeatuntil'); lp.args[0] = lp.args[0].args[1]; }   // 只留「詢問的答案 = …」一個條件
   load(api, bad); poke(); await answer(0);
   await until(() => /停不下來/.test(msgText()), 5000);
   ok(/停不下來/.test(msgText()), '★★★ 目標不在清單裡 ⇒ 告訴學生「停不下來了」（不是當掉）', msgText());
@@ -107,7 +107,9 @@ function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.de
   ok(bubbles().some(t => t === '沒有符合的數字'), '★ 找不到 ⇒ 「沒有符合的數字」');
   ok(host().querySelectorAll('.bk-cell.out').length > 0, '★ 砍掉的那一半變淡（範圍外）');
   const noPlus = clone(L['6-3-2'].goal);
-  (function walk(l) { l.forEach(n => { if (n.id === 'control.ifmid') { n.children = [{ id: 'list.setmid', args: [] }]; n.children2 = [{ id: 'list.setmid', args: [] }]; } walk(n.children || []); walk(n.children2 || []); }); })(noPlus);
+  { const lp = noPlus.find(n => n.id === 'control.repeatuntil'), ie = lp.children.find(n => n.id === 'control.ifelse');
+    ie.children = [{ id: 'data.setvar', args: ['開始位置', { id: 'data.var', args: ['位置'] }] }];      // 拿掉 ±1
+    ie.children2 = [{ id: 'data.setvar', args: ['結束位置', { id: 'data.var', args: ['位置'] }] }]; }
   load(api, noPlus); poke(); await answer(1000);
   await until(() => /停不下來/.test(msgText()), 6000);
   ok(/停不下來/.test(msgText()), '★★ 範圍不縮小（拿掉 ±1）⇒ 停不下來', msgText());
@@ -123,7 +125,7 @@ function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.de
   ok(after['已排序資料'].join() === data.slice().sort((a, b) => a - b).join(), '★★★ 已排序資料 由小到大排好', after);
   ok(/排好了/.test(host().querySelector('.bk-harness').textContent), '　跑完告訴學生「排好了」', host().querySelector('.bk-harness').textContent);
   const noOr = clone(L['6-2-2'].goal);
-  (function walk(l) { l.forEach(n => { if (n.id === 'control.untilspot') n.id = 'control.until'; walk(n.children || []); }); })(noOr);
+  { const inner = noOr.find(n => n.id === 'control.repeat').children.find(n => n.id === 'control.repeatuntil'); inner.args[0] = inner.args[0].args[0]; }   // 只留「遇到比它大的」
   load(api, noOr); poke(); await sleep(30);
   ok(/原始資料已經空了/.test(host().textContent), '★★ 排完再點小貓 ⇒ 原始資料空了，提示先按綠旗（和 Scratch 一樣清單會留著）');
   flag(); poke();
@@ -145,7 +147,7 @@ function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.de
   ok(/原始資料空了/.test(host().querySelector('.bk-harness').textContent), '　藍色那一行講外圈在做什麼');
   ok(bubbles().some(t => /由小排到大的順序是/.test(t)), '★ 最後小貓說出排好的結果（範例檔 單元六）', bubbles());
   const inside = clone(L['6-2-1'].goal);
-  const rl = inside[0].children.find(n => n.id === 'control.repeatlen');
+  const rl = inside[0].children.find(n => n.id === 'control.repeat');
   const chg = rl.children.pop();            // 「資料位置 改變 1」
   rl.children[0].children.push(chg);       // 放進如果裡面（最常見的錯）
   load(api, inside); flag();
@@ -257,7 +259,7 @@ function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.de
     document.dispatchEvent(new W.PointerEvent('pointerup', { bubbles: true, clientX: x, clientY: y }));
   };
   const findBk = id => [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === id);
-  dragTo(findBk('list.setidx'), 300, 300);
+  dragTo(findBk('data.setvar'), 300, 300);
   host().querySelector('.bk-script').getBoundingClientRect = box600;
   const ids1 = api.program.map(n => n.id);
   let segs = host().querySelectorAll('.bk-script .bk-seg');
@@ -265,9 +267,9 @@ function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.de
   ok(ids1.join() === ids0.join(), '★★ 拖「變數 位置 設為 1」⇒ 下面接著的整串跟著走（還是同樣三塊）', ids1);
   const st1 = api.state[0].p;
   ok(st1[2].brk === 1 && st1[2].x === 270 && st1[2].y === 284, '　那一疊記著位置、標成「沒接帽子」', st1[2]);
-  dragTo(findBk('list.setidx'), 0, 0);
+  dragTo(findBk('data.setvar'), 0, 0);
   host().querySelector('.bk-script').getBoundingClientRect = box600;
-  ok(host().querySelectorAll('.bk-script .bk-seg').length === 1 && api.program.map(n => n.id).join() === 'events.whenclicked,list.setidx,control.untilfound,control.ifover,sensing.ask',
+  ok(host().querySelectorAll('.bk-script .bk-seg').length === 1 && api.program.map(n => n.id).join() === 'events.whenclicked,data.setvar,control.repeatuntil,control.ifelse,sensing.ask',
      '★★★ 拖到接縫附近 ⇒ 吸上去，接在帽子下面', api.program.map(n => n.id));
   const undoB = () => [...host().querySelectorAll('button')].find(b => b.textContent === '↶ 復原').click();
   const redoB = () => [...host().querySelectorAll('button')].find(b => b.textContent === '↷ 重做').click();
@@ -278,30 +280,30 @@ function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.de
   undoB(); undoB();
   ok(api.program.map(n => n.id).join() === ids0.join() && host().querySelectorAll('.bk-script .bk-seg').length === 1, '★★ 復原兩次 ⇒ 回到拖之前', api.program.map(n => n.id));
   host().querySelector('.bk-script').getBoundingClientRect = box600;
-  dragTo(findBk('control.ifover'), 2000, 2000);
+  dragTo(findBk('control.ifelse'), 2000, 2000);
   ok(api.program.map(n => n.id).join() === ids0.join() && /放回原位/.test(host().textContent), '★★ 放在程式區外面 ⇒ 放回原位，不會不見');
   const pal = host().querySelector('.bk-palbox');
   pal.getBoundingClientRect = () => ({ left: -300, top: 0, right: -100, bottom: 600, width: 200, height: 600 });
-  const tpl = [...host().querySelectorAll('.bk-pal .bk')].find(b => b.dataset.id === 'looks.saynone');
+  const tpl = [...host().querySelectorAll('.bk-pal .bk')].find(b => b.dataset.id === 'looks.sayfor');
   dragTo(tpl, 400, 500);
   host().querySelector('.bk-script').getBoundingClientRect = box600;
   ok(host().querySelectorAll('.bk-script .bk-seg').length === 2 && api.program.length === ids0.length + 1, '★★ 從積木盒拖到空白處 ⇒ 新的一疊');
   [...host().querySelectorAll('button')].find(b => b.textContent === '✓ 檢查答案').click();
   ok(/沒有接在帽子積木底下/.test(host().textContent) && !!host().querySelector('.bk-bad'), '★★★ 檢查答案 ⇒ 說「那一疊沒接在帽子底下」，並把它框紅', host().querySelector('.bk-bad') && host().querySelector('.bk-bad').dataset.id);
-  const loose = [...host().querySelectorAll('.bk-script .bk')].filter(b => b.dataset.id === 'looks.saynone').pop();
+  const loose = [...host().querySelectorAll('.bk-script .bk-seg')].pop().querySelector('.bk');
   dragTo(loose, -200, 50);
   host().querySelector('.bk-script').getBoundingClientRect = box600;
   ok(api.program.length === ids0.length && /已刪除/.test(host().textContent), '★★★ 拖回左邊積木盒 ⇒ 刪除', api.program.length);
-  const blk2 = [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === 'control.ifover');
+  const blk2 = [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === 'control.ifelse');
   blk2.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, clientX: 5, clientY: 5 }));
   const menu = document.querySelector('.bk-menu');
   ok(!!menu && /複製/.test(menu.textContent) && /刪除/.test(menu.textContent), '★ 右鍵選單：複製、刪除');
   [...menu.querySelectorAll('button')].find(b => /複製/.test(b.textContent)).click();
-  ok(api.program.filter(n => n.id === 'control.ifover').length === 2, '　複製 ⇒ 多一份');
-  const blk3 = [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === 'control.ifover');
+  ok(api.program.filter(n => n.id === 'control.ifelse').length === 2, '　複製 ⇒ 多一份');
+  const blk3 = [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === 'control.ifelse');
   blk3.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, clientX: 5, clientY: 5 }));
   [...document.querySelector('.bk-menu').querySelectorAll('button')].find(b => /刪除/.test(b.textContent)).click();
-  ok(api.program.filter(n => n.id === 'control.ifover').length === 1, '　刪除 ⇒ 少一份');
+  ok(api.program.filter(n => n.id === 'control.ifelse').length === 1, '　刪除 ⇒ 少一份');
   await sleep(1400);
   ok(Array.isArray(saved) && saved[0].p.length === api.program.length, '★★ 改完 1 秒多自動存草稿（給關卡頁存進資料庫）', saved && saved[0].p.length);
   const api2 = mount('6-3-1', { initial: saved });
@@ -397,22 +399,22 @@ function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.de
   }
   {
     const a2 = mount('6-3-2'); load(a2, L['6-3-2'].goal);
-    const setv = [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === 'list.setidx');
-    const sel = setv && setv.querySelector('select');
+    const setv = [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === 'data.setvar');
+    const sel = setv && setv.querySelector(':scope > .bk-row > .bk-hole > select');
     const opts2 = sel ? [...sel.options].map(o => o.value) : [];
     ok(!!sel && ['開始位置', '結束位置', '位置'].every(v => opts2.includes(v)), '★★★ 「變數 [ ] 設為」的變數名稱是下拉選單（這一關的變數都在裡面）', opts2);
-    ok(host().querySelectorAll('.bk-script .bk-dd-l').length > 0 && host().querySelectorAll('.bk-script .bk-lk-v').length > 0 && host().querySelectorAll('.bk-script .bk-lk-s').length > 0,
-       '★★ 積木上寫死的字標出來：清單名稱（下拉）、變數（橘色橢圓）、詢問的答案（淺藍橢圓）');
-    const mid = [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === 'list.setmid');
-    ok(mid && mid.querySelector('.bk-tok-dd') && mid.querySelector('.bk-tok-dd').textContent === '位置', '　「變數 位置 設為 …」的那個「位置」畫成下拉選單');
-    ok(mid && /變數 ?位置 ?設為/.test(mid.textContent.replace(/\s+/g, ' ')), '　文字本身沒變（判分、虛擬碼不受影響）', mid && mid.textContent);
-    const until = [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === 'control.untilhalf');
-    ok(until && until.querySelectorAll(':scope > .bk-row .bk-lk-hex').length === 3, '★★★ 「重複直到 … 或 …」畫成 Scratch 的六角形：外面一個「或」、裡面兩個比較', until && until.querySelectorAll(':scope > .bk-row .bk-lk-hex').length);
+    const S = q => host().querySelectorAll('.bk-script ' + q).length;
+    ok(S('.bk-rep[data-id="list.item"] select') > 0 && S('.bk-rep[data-id="data.var"]') > 0 && S('.bk-rep[data-id="sensing.answer"]') > 0,
+       '★★ 真正的 Scratch 積木：清單項目（清單名稱是下拉）、變數橢圓、詢問的答案');
+    const mo = host().querySelector('.bk-script .bk-rep[data-id="op.mathop"] select');
+    ok(mo && mo.value === '無條件捨去', '　「無條件捨去 數值 (…)」的運算是下拉選單');
+    const until = [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === 'control.repeatuntil');
+    ok(until && until.querySelectorAll(':scope > .bk-row .bk-bool').length === 3, '★★★ 「重複直到」裡是真的六角形：外面一個「或」、裡面兩個比較（學生自己嵌）', until && until.querySelectorAll(':scope > .bk-row .bk-bool').length);
     const strip = l => String(l).replace(/[⟨⟩⦆⟧⁅⁆]/g, '').replace(/⦅[lvsojt]|⟦[lvo]/g, '');
     const badL = Object.keys(B.DEFS).filter(k => B.DEFS[k].look && strip(B.DEFS[k].look) !== B.DEFS[k].label);
     ok(badL.length === 0, '★★ 每一塊畫法記號拿掉後和積木文字一字不差', badL);
-    const sayc = [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === 'looks.saycomparemid');
-    ok(sayc && sayc.querySelector('.bk-lk-j') && sayc.querySelector('.bk-lk-j .bk-lk-l'), '★ 說出（字串組合 目前比對的數字是（已排序資料 的第 位置 項））');
+    const sayc = [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === 'looks.sayfor');
+    ok(sayc && sayc.querySelector('.bk-rep[data-id="op.join"] .bk-rep[data-id="list.item"]'), '★ 說出（字串組合 目前比對的數字是（已排序資料 的第 位置 項））—— 真的一層包一層');
   }
   api = mount('4-3-1');
   const cos = [...host().querySelectorAll('.bk-pal .bk')].find(b => b.dataset.id === 'looks.costume');
