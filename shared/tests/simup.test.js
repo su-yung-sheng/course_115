@@ -386,11 +386,18 @@ function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.de
     const sel = setv && setv.querySelector('select');
     const opts2 = sel ? [...sel.options].map(o => o.value) : [];
     ok(!!sel && ['開始位置', '結束位置', '位置'].every(v => opts2.includes(v)), '★★★ 「變數 [ ] 設為」的變數名稱是下拉選單（這一關的變數都在裡面）', opts2);
-    ok(host().querySelectorAll('.bk-script .bk-tok-list').length > 0 && host().querySelectorAll('.bk-script .bk-tok-var').length > 0 && host().querySelectorAll('.bk-script .bk-tok-ans').length > 0,
+    ok(host().querySelectorAll('.bk-script .bk-dd-l').length > 0 && host().querySelectorAll('.bk-script .bk-lk-v').length > 0 && host().querySelectorAll('.bk-script .bk-lk-s').length > 0,
        '★★ 積木上寫死的字標出來：清單名稱（下拉）、變數（橘色橢圓）、詢問的答案（淺藍橢圓）');
     const mid = [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === 'list.setmid');
     ok(mid && mid.querySelector('.bk-tok-dd') && mid.querySelector('.bk-tok-dd').textContent === '位置', '　「變數 位置 設為 …」的那個「位置」畫成下拉選單');
     ok(mid && /變數 ?位置 ?設為/.test(mid.textContent.replace(/\s+/g, ' ')), '　文字本身沒變（判分、虛擬碼不受影響）', mid && mid.textContent);
+    const until = [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === 'control.untilhalf');
+    ok(until && until.querySelectorAll(':scope > .bk-row .bk-lk-hex').length === 3, '★★★ 「重複直到 … 或 …」畫成 Scratch 的六角形：外面一個「或」、裡面兩個比較', until && until.querySelectorAll(':scope > .bk-row .bk-lk-hex').length);
+    const strip = l => String(l).replace(/[⟨⟩⦆⟧⁅⁆]/g, '').replace(/⦅[lvsojt]|⟦[lvo]/g, '');
+    const badL = Object.keys(B.DEFS).filter(k => B.DEFS[k].look && strip(B.DEFS[k].look) !== B.DEFS[k].label);
+    ok(badL.length === 0, '★★ 每一塊畫法記號拿掉後和積木文字一字不差', badL);
+    const sayc = [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === 'looks.saycomparemid');
+    ok(sayc && sayc.querySelector('.bk-lk-j') && sayc.querySelector('.bk-lk-j .bk-lk-l'), '★ 說出（字串組合 目前比對的數字是（已排序資料 的第 位置 項））');
   }
   api = mount('4-3-1');
   const cos = [...host().querySelectorAll('.bk-pal .bk')].find(b => b.dataset.id === 'looks.costume');

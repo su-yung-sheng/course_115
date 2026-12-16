@@ -306,6 +306,42 @@
      ★ 會回答「是／不是」的判斷積木在 Scratch 是**六角形**，放判斷的空格也是六角形：
        形狀本身就在說「這一格只能放判斷」。原本用橢圓代替，學生分不出「數字」和「判斷」。
      ⚠️ 只改「怎麼畫、怎麼選」：存起來的值還是同一個字串，判定（judge）完全不受影響。 */
+  /* ★ 2026-12-16 第 6 關「合成積木」的畫法照 Scratch 一層包一層：
+       ⟨…⟩ 綠色六角形（判斷）　⦅l…⦆ 清單積木橢圓　⦅v…⦆ 變數橢圓　⦅s…⦆ 偵測橢圓（詢問的答案）
+       ⦅o…⦆ 運算橢圓　⦅j…⦆ 字串組合　⦅t…⦆ 白色的值　⟦l…⟧／⟦v…⟧／⟦o…⟧ 下拉選單　⁅…⁆ 藏起來的字
+     ⚠️ 拿掉這些記號後必須和 label 一字不差（測試會檢查）—— 畫面上讀到的字、虛擬碼、判分都不受影響。
+     ⚠️ 這裡只管「長什麼樣」；學生拼的仍是一整塊（拼圖的鷹架設計，判分也靠它）。 */
+  var LOOKS = {
+    'control.untilfound': '重複直到 ⟨⟨⦅v位置⦆ > ⦅l清單 ⟦l原始資料⟧ 的長度⦆⟩ 或 ⟨⦅s詢問的答案⦆ = ⦅l⟦l原始資料⟧ 的第 ⦅v位置⦆ 項⦆⟩⟩',
+    'control.ifover':     '如果 ⟨⦅v位置⦆ > ⦅l清單 ⟦l原始資料⟧ 的長度⦆⟩ 那麼',
+    'control.untilhalf':  '重複直到 ⟨⟨⦅v開始位置⦆ > ⦅v結束位置⦆⟩ 或 ⟨⦅s詢問的答案⦆ = ⦅l⟦l已排序資料⟧ 的第 ⦅v位置⦆ 項⦆⟩⟩',
+    'control.ifmid':      '如果 ⟨⦅s詢問的答案⦆ > ⦅l⟦l已排序資料⟧ 的第 ⦅v位置⦆ 項⦆⟩ 那麼',
+    'control.iffoundmid': '如果 ⟨⦅s詢問的答案⦆ = ⦅l⟦l已排序資料⟧ 的第 ⦅v位置⦆ 項⦆⟩ 那麼',
+    'control.iffound':    '如果 ⟨⦅l⟦l原始資料⟧ 的第 ⦅v位置⦆ 項⦆ = ⦅v目標資料⦆⟩ 那麼',
+    'control.ifsmaller':  '如果 ⟨⦅l⟦l原始資料⟧ 的第 ⦅v資料位置⦆ 項⦆ < ⦅l⟦l原始資料⟧ 的第 ⦅v最小值位置⦆ 項⦆⟩ 那麼',
+    'control.ifless':     '如果 ⟨⦅l⟦l原始資料⟧ 的第 %n 項⦆ < ⦅l⟦l原始資料⟧ 的第 %n 項⦆⟩ 那麼',
+    'control.untilspot':  '重複直到 ⟨⟨⦅l⟦l已排序資料⟧ 的第 ⦅v插入位置⦆ 項⦆ > ⦅l⟦l原始資料⟧ 的第 ⦅t1⦆ 項⦆⟩ 或 ⟨⦅v插入位置⦆ > ⦅l清單 ⟦l已排序資料⟧ 的長度⦆⟩⟩',
+    'control.repeatlen':  '重複 ⦅l清單 ⟦l原始資料⟧ 的長度⦆ 次',
+    'list.setlen':        '變數 %s 設為 ⦅l清單 ⟦l已排序資料⟧ 的長度⦆',
+    'list.setmid':        '變數 ⟦v位置⟧ 設為 ⦅o⟦o無條件捨去⟧ 數值⁅（⁆⦅o⁅（⁆⦅o⦅v開始位置⦆ + ⦅v結束位置⦆⦆⁅）⁆/ ⦅t2⦆⦆⁅）⁆⦆',
+    'list.tolo':          '變數 ⟦v開始位置⟧ 設為 ⦅o⦅v位置⦆ ＋ ⦅t1⦆⦆',
+    'list.tohi':          '變數 ⟦v結束位置⟧ 設為 ⦅o⦅v位置⦆ － ⦅t1⦆⦆',
+    'list.settarget':     '變數 ⟦v目標資料⟧ 設為 ⦅s詢問的答案⦆',
+    'list.setmin':        '變數 ⟦v最小值位置⟧ 設為 ⦅v資料位置⦆',
+    'list.insertfirst':   '插入 ⦅l⟦l原始資料⟧ 的第 ⦅t1⦆ 項⦆ 到 ⟦l已排序資料⟧ 的第 ⦅v插入位置⦆ 項',
+    'list.delfirst':      '刪除 ⟦l原始資料⟧ 的第 ⦅t1⦆ 項',
+    'list.say':           '說出 ⦅l⟦l原始資料⟧ 的第 %n 項⦆',
+    'looks.saycompare':   '說出⁅「⁆⦅j⦅t目前比對的數字是⦆⁅（⁆⦅l⟦l原始資料⟧ 的第 ⦅v位置⦆ 項⦆⁅）⁆⦆⁅」⁆持續 ⦅t0.5⦆ 秒',
+    'looks.saycomparemid':'說出⁅「⁆⦅j⦅t目前比對的數字是⦆⁅（⁆⦅l⟦l已排序資料⟧ 的第 ⦅v位置⦆ 項⦆⁅）⁆⦆⁅」⁆持續 ⦅t0.5⦆ 秒',
+    'looks.sayfound':     '說出⁅「⁆⦅j⦅t找到了，位於第⦆⁅（⁆⦅j⦅v位置⦆⁅）⁆⦅t個數字⦆⦆⦆⁅」⁆持續 ⦅t2⦆ 秒',
+    'looks.sayfoundmid':  '說出⁅「⁆⦅j⦅t找到了，位於第⦆⁅（⁆⦅j⦅v位置⦆⁅）⁆⦅t個數字⦆⦆⦆⁅」⁆持續 ⦅t2⦆ 秒',
+    'looks.saynone':      '說出⁅「⁆⦅t沒有符合的數字⦆⁅」⁆持續 ⦅t2⦆ 秒',
+    'looks.saytake':      '說出⁅「⁆⦅j⦅t目前取出的數字是⦆⁅（⁆⦅l⟦l原始資料⟧ 的第 ⦅t1⦆ 項⦆⁅）⁆⦆⁅」⁆持續 ⦅t2⦆ 秒'
+  };
+  Object.keys(LOOKS).forEach(function (k) { if (DEFS[k]) DEFS[k].look = LOOKS[k]; });
+  /** 拿掉畫法記號（測試用：要和 label 一字不差） */
+  function lookText(look) { return String(look).replace(/[⟨⟩⦆⟧⁅⁆]/g, '').replace(/⦅[lvsojt]|⟦[lvo]/g, ''); }
+
   var MENUS = {
     'pen.color':          { 0: ['紅', '藍', '綠', '黃', '紫', '黑'] },
     'sensing.touchcolor': { 0: ['紅', '藍', '綠', '黃', '紫', '黑'] },
@@ -582,6 +618,21 @@
       '.bk-tok-list{background:#e64d00;border-color:rgba(0,0,0,.2)}',
       '.bk-tok-lit .bk-tok-list{font-size:11px}',
       '.bk-q{display:none}',
+      /* LOOKS：一層包一層（Scratch 的六角形判斷、橢圓回報值） */
+      '.bk-lk{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;margin:0 1px;border-radius:999px;color:#fff;',
+      '  white-space:nowrap;font-size:12px;line-height:1.45;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}',
+      '.bk-lk-l{background:#ff661a}',
+      '.bk-lk-v{background:#ff8c1a}',
+      '.bk-lk-s{background:#5cb1d6}',
+      '.bk-lk-o,.bk-lk-j{background:#59c059}',
+      '.bk-lk-j::before{content:"字串組合"}',
+      '.bk-lk-t{background:#fff;color:#575e75;box-shadow:none}',
+      '.bk-lk-hex{background:#59c059;border-radius:0;padding:3px 15px;box-shadow:none;',
+      '  clip-path:polygon(11px 0,calc(100% - 11px) 0,100% 50%,calc(100% - 11px) 100%,11px 100%,0 50%)}',
+      '.bk-lk-hex .bk-lk-hex{background:#4cae4c}',
+      '.bk-lk .bk-tok-dd{font-size:11px;padding:0 5px}',
+      '.bk-dd-l{background:#e64d00}',
+      '.bk-dd-o{background:#389438}',
       /* 舞台：監看、詢問、分身、放大 */
       '.bk-gs{transition:none}',
       '.bk-spot{position:absolute;width:7px;height:7px;border-radius:50%;background:#e5484d;',
@@ -1150,8 +1201,9 @@
       if (picked && node === picked && !isTemplate) b.classList.add('bk-picked');
 
       // label 裡的 %n / %s 換成輸入框
-      var parts = d.label.split(/(%n|%s|%flag)/), ai = 0;
+      var parts = d.look ? [] : d.label.split(/(%n|%s|%flag)/), ai = 0;
       var head = el('div', 'bk-row');
+      if (d.look) head.appendChild(buildLook(d.look, node, isTemplate, { ai: 0 }));
       parts.forEach(function (p) {
         if (p === '%flag') {
           head.appendChild(svgSpan(FLAG_SVG));
@@ -1270,6 +1322,31 @@
          詢問的答案 → 淺藍橢圓；數字、「文字」 → 白色橢圓。
        ⚠️ 只改畫法：文字一個字都沒變（「」只是藏起來），判分、虛擬碼、測試讀到的字都一樣。 */
     var TOK_RE = /「[^」]*」|詢問的答案|原始資料|已排序資料|最小值位置|資料位置|插入位置|開始位置|結束位置|目標資料|新牌|位置|隨機 位置|鼠標 位置|自己|-?\d+(?:\.\d+)?/g;
+    /** 照 LOOKS 的記號畫出一層包一層的積木（六角形、橢圓、下拉） */
+    var OPEN = { '⟨': '⟩', '⦅': '⦆', '⟦': '⟧', '⁅': '⁆' };
+    function buildLook(str, node, isTemplate, ctr) {
+      var frag = document.createDocumentFragment(), i = 0, buf = '';
+      function flush() { if (buf) { frag.appendChild(el('span', '', buf)); buf = ''; } }
+      while (i < str.length) {
+        var two = str.substr(i, 2), ch = str.charAt(i);
+        if (two === '%n' || two === '%s') { flush(); frag.appendChild(renderHole(node, ctr.ai++, two, isTemplate, true)); i += 2; continue; }
+        if (OPEN[ch]) {
+          flush();
+          var close = OPEN[ch], depth = 0, j = i;
+          for (; j < str.length; j++) { var c2 = str.charAt(j); if (c2 === ch) depth++; else if (c2 === close && --depth === 0) break; }
+          var inner = str.slice(i + 1, j), e2;
+          if (ch === '⁅') e2 = el('span', 'bk-q', inner);
+          else if (ch === '⟦') e2 = el('span', 'bk-tok bk-tok-dd bk-dd-' + inner.charAt(0), inner.slice(1));
+          else if (ch === '⟨') { e2 = el('span', 'bk-lk bk-lk-hex'); e2.appendChild(buildLook(inner, node, isTemplate, ctr)); }
+          else { e2 = el('span', 'bk-lk bk-lk-' + inner.charAt(0)); e2.appendChild(buildLook(inner.slice(1), node, isTemplate, ctr)); }
+          frag.appendChild(e2);
+          i = j + 1; continue;
+        }
+        buf += ch; i++;
+      }
+      flush();
+      return frag;
+    }
     var DD_FIXED = { '隨機 位置': 'motion.gotorandom', '鼠標 位置': 'motion.gotomouse', '自己': 'control.clone' };
     function decorate(text, id) {
       var frag = document.createDocumentFragment(), last = 0, m;
@@ -1458,6 +1535,7 @@
         sp.script.classList.add('bk-stack');
       });
       drawPalette();          // 定義上的參數名可能變了，調色盤要跟著換
+      if (typeof fitZoom === 'function') fitZoom();
     }
     /** 所有程式區（判定與拖曳都要一起看） */
     function areas() {
@@ -3203,23 +3281,46 @@
     undoBtn.addEventListener('click', undo);
     redoBtn.addEventListener('click', redo);
     /* 縮放：記在這台電腦（下次打開還是同一個大小） */
-    var zoomLv = 1;
-    try { zoomLv = Number(localStorage.getItem('bk-zoom')) || 1; } catch (e) { zoomLv = 1; }
-    function applyZoom() {
+    /* 縮放：沒自己調過 ⇒「自動」—— 積木比程式區寬就自動縮小到放得下（最小 70%），變窄了再放大回 100%。
+       自己按過 ＋／− ⇒ 照自己的，記在這台電腦；按 ＝ 回到自動。 */
+    var zoomLv = 1, zoomAuto = true;
+    try { var zs = localStorage.getItem('bk-zoom'); if (zs) { zoomLv = Number(zs) || 1; zoomAuto = false; } } catch (e) {}
+    function applyZoom(save) {
       zoomLv = Math.max(0.6, Math.min(1.6, Math.round(zoomLv * 10) / 10));
       areas().forEach(function (a) { a.style.zoom = zoomLv === 1 ? '' : String(zoomLv); });
-      zPct.textContent = Math.round(zoomLv * 100) + '%';
-      try { localStorage.setItem('bk-zoom', String(zoomLv)); } catch (e) {}
+      zPct.textContent = (zoomAuto ? '自動 ' : '') + Math.round(zoomLv * 100) + '%';
+      if (save) { try { localStorage.setItem('bk-zoom', String(zoomLv)); } catch (e) {} }
     }
-    zIn.addEventListener('click', function () { zoomLv += 0.2; applyZoom(); });
-    zOut.addEventListener('click', function () { zoomLv -= 0.2; applyZoom(); });
-    zReset.addEventListener('click', function () { zoomLv = 1; applyZoom(); });
+    function fitZoom() {
+      if (!zoomAuto || drag) return;
+      var need = 1, seen = false;
+      areas().forEach(function (a) {
+        var W = a.getBoundingClientRect().width, C = 0;
+        if (!W) return;
+        seen = true;
+        [].slice.call(a.children).forEach(function (sg) {
+          if (sg.classList.contains('bk-seg')) C = Math.max(C, sg.offsetLeft + sg.scrollWidth);
+        });
+        if (C) need = Math.min(need, W / (C + 18));
+      });
+      if (!seen) return;
+      var z = Math.max(0.7, Math.min(1, Math.floor(need * 10) / 10));
+      if (z !== zoomLv) { zoomLv = z; applyZoom(false); }
+    }
+    zIn.addEventListener('click', function () { zoomAuto = false; zoomLv += 0.2; applyZoom(true); });
+    zOut.addEventListener('click', function () { zoomAuto = false; zoomLv -= 0.2; applyZoom(true); });
+    zReset.addEventListener('click', function () {
+      zoomAuto = true; zoomLv = 1;
+      try { localStorage.removeItem('bk-zoom'); } catch (e) {}
+      applyZoom(false); fitZoom();
+    });
+    zReset.title = '回到自動（積木太寬就自動縮小）';
     tidyBtn.addEventListener('click', function () {
       remember();
       SP.forEach(function (sp) { [sp.defs, sp.program].forEach(function (l) { l.forEach(function (n) { delete n._pos; }); }); });
       redraw(); changed(); say('🧹 積木排整齊了。');
     });
-    applyZoom();
+    applyZoom(false); setTimeout(fitZoom, 0);
     speedSel.addEventListener('change', function () {
       speedMode = speedSel.value;
       if (speedMode !== 'step' && waitingNext) { var f = waitingNext; waitingNext = null; nextBtn.style.display = 'none'; f(); }
