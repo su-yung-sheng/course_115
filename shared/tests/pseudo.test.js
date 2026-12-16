@@ -115,7 +115,8 @@ section('★★ 要學生自己想的數字，虛擬碼裡要挖空');
 
   /* 第 4 關沒有要自己想的數字（它考的是結構），所以不該有問號 */
   const p4 = L['4-3-1'].sprites.map(s => s.pseudo.join('\n')).join('\n');
-  ok(!/？/.test(p4), '★ 第 4 關沒有挖空 —— 那一關的 mustDerive 是空的（它考結構，不考數字）');
+  /* ⚠️ 挖空是「單獨一個 ？」；「碰到顏色 紅？」「滑鼠鍵被按下？」的 ？ 是 Scratch 積木本來的字（2026-12-16 改成全形） */
+  ok(!/(^|[\s(（])？(?=[\s)）]|$)/m.test(p4), '★ 第 4 關沒有挖空 —— 那一關的 mustDerive 是空的（它考結構，不考數字）');
 
   /* 關卡頁要真的把 mustDerive 傳成 hide */
   const lvl = fs.readFileSync(path.join(ROOT, '11502', 'level.html'), 'utf8')

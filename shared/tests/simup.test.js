@@ -381,6 +381,21 @@ function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.de
 
   section('下拉選單、六角形');
   {
+    /* 2026-12-16 對照 Scratch 官方原始碼（@scratch/scratch-blocks、scratch-l10n）補的 */
+    ok(B.DEFS['sensing.mousedown'].label === '滑鼠鍵被按下？' && B.DEFS['sensing.touchcolor'].label === '碰到顏色 %s？', '★ 問號照 Scratch 繁中：全形「？」、前面不空格');
+    const a3 = mount('4-3-1');
+    a3.restore(L['4-3-1'].sprites.map(s => ({ d: [], p: clone(s.goal) })));
+    const md = [...host().querySelectorAll('.bk-script .bk-rep')].find(r => r.dataset.id === 'sensing.mousedown');
+    md.dispatchEvent(new W.PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 0, clientY: 0 }));
+    document.dispatchEvent(new W.PointerEvent('pointerup', { bubbles: true, clientX: 0, clientY: 0 }));
+    const rep = document.querySelector('.bk-report');
+    ok(!!rep && rep.textContent === 'false', '★★ 點六角形積木 ⇒ 旁邊跳出它現在的值（Scratch 的 valueReportBox）', rep && rep.textContent);
+    host().querySelector('.bk-script').dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, clientX: 5, clientY: 5 }));
+    const m2 = document.querySelector('.bk-menu');
+    ok(!!m2 && /復原/.test(m2.textContent) && /重做/.test(m2.textContent) && /整理積木/.test(m2.textContent), '★ 程式區空白處按右鍵：復原、重做、整理積木（和 Scratch 一樣）', m2 && m2.textContent);
+    document.body.dispatchEvent(new W.PointerEvent('pointerdown', { bubbles: true }));
+  }
+  {
     const a2 = mount('6-3-2'); load(a2, L['6-3-2'].goal);
     const setv = [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === 'list.setidx');
     const sel = setv && setv.querySelector('select');

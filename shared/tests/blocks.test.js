@@ -183,8 +183,8 @@ const onStage = s => s.x0 >= 0 && s.x1 <= 480 && s.y0 >= 0 && s.y1 <= 360;
    ['control.clone', '建立 自己 的分身'],
    ['control.whenclone', '當分身產生'],
    ['control.delclone', '分身刪除'],
-   ['sensing.touchcolor', '碰到顏色 [紅] ?'],
-   ['sensing.mousedown', '滑鼠鍵被按下?'],
+   ['sensing.touchcolor', '碰到顏色 [紅]？'],
+   ['sensing.mousedown', '滑鼠鍵被按下？'],
    ['op.and', '[] 且 []'],
    /* ⚠️ Scratch 是一塊「定位到（隨機位置▾）」附下拉選單。
       引擎沒有下拉選單，所以拆成兩塊 —— 用詞照官方，
