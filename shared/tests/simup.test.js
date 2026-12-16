@@ -380,6 +380,18 @@ function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.de
   ok(api._debug.world().lists['原始資料'].length === 10 && api._debug.world().lists['原始資料'][0] !== 77, '★ 清空 ⇒ 刪掉那一格');
 
   section('下拉選單、六角形');
+  {
+    const a2 = mount('6-3-2'); load(a2, L['6-3-2'].goal);
+    const setv = [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === 'list.setidx');
+    const sel = setv && setv.querySelector('select');
+    const opts2 = sel ? [...sel.options].map(o => o.value) : [];
+    ok(!!sel && ['開始位置', '結束位置', '位置'].every(v => opts2.includes(v)), '★★★ 「變數 [ ] 設為」的變數名稱是下拉選單（這一關的變數都在裡面）', opts2);
+    ok(host().querySelectorAll('.bk-script .bk-tok-list').length > 0 && host().querySelectorAll('.bk-script .bk-tok-var').length > 0 && host().querySelectorAll('.bk-script .bk-tok-ans').length > 0,
+       '★★ 積木上寫死的字標出來：清單名稱（下拉）、變數（橘色橢圓）、詢問的答案（淺藍橢圓）');
+    const mid = [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === 'list.setmid');
+    ok(mid && mid.querySelector('.bk-tok-dd') && mid.querySelector('.bk-tok-dd').textContent === '位置', '　「變數 位置 設為 …」的那個「位置」畫成下拉選單');
+    ok(mid && /變數 ?位置 ?設為/.test(mid.textContent.replace(/\s+/g, ' ')), '　文字本身沒變（判分、虛擬碼不受影響）', mid && mid.textContent);
+  }
   api = mount('4-3-1');
   const cos = [...host().querySelectorAll('.bk-pal .bk')].find(b => b.dataset.id === 'looks.costume');
   const sel = cos && cos.querySelector('select');

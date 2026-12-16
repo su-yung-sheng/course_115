@@ -150,8 +150,8 @@
        等引擎補上回報值積木，這幾塊就該拆回真正的 Scratch 組合。 */
     'list.swap':        { cat:'list',    shape:'stack', label:'交換 原始資料 的第 %n 項和第 %n 項', args:[1, 2] }, // ★自訂
     'list.say':         { cat:'list',    shape:'stack', label:'說出 原始資料 的第 %n 項', args:[1] },              // ★自訂
-    'list.setidx':      { cat:'list',    shape:'stack', label:'變數 %s 設為 %n',   args:['位置', 1], idArgs:[0], idNs:['var'] }, // DATA_SETVARIABLETO
-    'list.changeidx':   { cat:'list',    shape:'stack', label:'變數 %s 改變 %n',   args:['位置', 1], idArgs:[0], idNs:['var'] }, // DATA_CHANGEVARIABLEBY
+    'list.setidx':      { cat:'list', tint:'data',    shape:'stack', label:'變數 %s 設為 %n',   args:['位置', 1], idArgs:[0], idNs:['var'] }, // DATA_SETVARIABLETO
+    'list.changeidx':   { cat:'list', tint:'data',    shape:'stack', label:'變數 %s 改變 %n',   args:['位置', 1], idArgs:[0], idNs:['var'] }, // DATA_CHANGEVARIABLEBY
     'control.ifless':   { cat:'control', shape:'c',     label:'如果 原始資料 的第 %n 項 < 原始資料 的第 %n 項 那麼', args:[1, 2] }, // ★自訂
     'control.repeatlen':{ cat:'control', shape:'c',     label:'重複 清單 原始資料 的長度 次' },                     // ★自訂
     /* 二元搜尋（第 9 關）要的四塊。
@@ -161,10 +161,10 @@
        而這一關要學的是「每回合砍掉一半」——不是積木怎麼疊。
        ⚠️ 用詞照課本（開始位置／結束位置／二分位置），
           學生回課本第 208 頁要對得起來。 */
-    'list.setlen':      { cat:'list',    shape:'stack', label:'變數 %s 設為 清單 已排序資料 的長度', args:['結束位置'], idArgs:[0], idNs:['var'] }, // ★自訂
-    'list.setmid':      { cat:'list',    shape:'stack', label:'變數 位置 設為 無條件捨去 數值（（開始位置 + 結束位置）/ 2）' },                     // ★自訂
-    'list.tolo':        { cat:'list',    shape:'stack', label:'變數 開始位置 設為 位置 ＋ 1' },                                            // ★自訂
-    'list.tohi':        { cat:'list',    shape:'stack', label:'變數 結束位置 設為 位置 － 1' },                                            // ★自訂
+    'list.setlen':      { cat:'list', tint:'data',    shape:'stack', label:'變數 %s 設為 清單 已排序資料 的長度', args:['結束位置'], idArgs:[0], idNs:['var'] }, // ★自訂
+    'list.setmid':      { cat:'list', tint:'data',    shape:'stack', label:'變數 位置 設為 無條件捨去 數值（（開始位置 + 結束位置）/ 2）' },                     // ★自訂
+    'list.tolo':        { cat:'list', tint:'data',    shape:'stack', label:'變數 開始位置 設為 位置 ＋ 1' },                                            // ★自訂
+    'list.tohi':        { cat:'list', tint:'data',    shape:'stack', label:'變數 結束位置 設為 位置 － 1' },                                            // ★自訂
     /* ⚠️ 寫法和範例檔對齊：範例是「如果 詢問的答案 > 第二分位置項」。
        「中間值 < 答案」和「答案 > 中間值」是同一件事，但學生回 Scratch
        是照著範例拼的 —— 兩邊長得一樣，他就不必在腦中翻一次。 */
@@ -191,7 +191,7 @@
          課本 p.215 的流程圖第一個判斷就是「位置大於原始資料數量？」。
        ⚠️ 詢問是真的 Scratch 積木（SENSING_ASKANDWAIT），用詞照官方。 */
     'sensing.ask':      { cat:'sensing', shape:'stack', label:'詢問 %s 並等待', args:['要搜尋的數字是？'] },                                   // SENSING_ASKANDWAIT
-    'list.settarget':   { cat:'list',    shape:'stack', label:'變數 目標資料 設為 詢問的答案' },                                               // ★自訂
+    'list.settarget':   { cat:'list', tint:'data',    shape:'stack', label:'變數 目標資料 設為 詢問的答案' },                                               // ★自訂
     /* ⚠️⚠️ 2026-08-17 依老師的範例檔（11502_單元八）改寫。
        原本寫「重複直到 找到目標 或 位置 > 長度」，而且把「說出找到了」
        放在迴圈**裡面** —— 那樣**找不到的時候什麼都不會說**。
@@ -210,7 +210,7 @@
        ★ 課本把「找最小值」單獨包成一個函式積木，理由寫在 p.198：
          那是每一回合都要做的同一件事 —— 正是副程式存在的意義。 */
     'control.ifsmaller':{ cat:'control', shape:'c',     label:'如果 原始資料 的第 資料位置 項 < 原始資料 的第 最小值位置 項 那麼' },                   // ★自訂
-    'list.setmin':      { cat:'list',    shape:'stack', label:'變數 最小值位置 設為 資料位置' },                                               // ★自訂
+    'list.setmin':      { cat:'list', tint:'data',    shape:'stack', label:'變數 最小值位置 設為 資料位置' },                                               // ★自訂
     /* 第 7 關 插入排序（課本 6-2-2）。
        ★ 課本的規則：「遇到大於自己的元素就插入此元素之前；
          否則插入在已排序數列的最後一項」—— 所以停止條件有兩個，
@@ -562,9 +562,26 @@
       'body.bk-dragging.bk-rep-drag .bk-script .bk-hole.bk-hole-b{box-shadow:none}',
       'body.bk-dragging.bk-rep-drag .bk-script .bk-hole.bk-hole-b.on .bk-hb{background:#ffd400}',
       /* 下拉選單 */
-      '.bk-sel{border:0;border-radius:12px;padding:2px 4px;margin:0 3px;font:inherit;font-size:12px;',
-      '  font-weight:500;color:#1f2937;background:#fff;outline:0;cursor:pointer}',
-      '.bk-rep .bk-sel{font-size:11px;padding:1px 3px}',
+      /* ★ 2026-12-16 下拉選單照 Scratch：積木色再深一點的圓角框、白字、右邊一個 ▾ ——
+         一眼看得出「這格是用選的，不是打字的」（老師：變數有兩個就會變成可選擇，標示要清楚）。 */
+      '.bk-sel{border:1px solid rgba(0,0,0,.22);border-radius:6px;padding:2px 16px 2px 6px;margin:0 3px;font:inherit;font-size:12px;',
+      '  font-weight:500;color:#fff;background-color:rgba(0,0,0,.16);outline:0;cursor:pointer;-webkit-appearance:none;appearance:none;',
+      '  background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%278%27 height=%275%27%3E%3Cpath d=%27M0 0h8L4 5z%27 fill=%27white%27/%3E%3C/svg%3E");',
+      '  background-repeat:no-repeat;background-position:right 6px center}',
+      '.bk-sel option{color:#1f2937;background:#fff}',
+      '.bk-rep .bk-sel{font-size:11px;padding:1px 16px 1px 5px}',
+      '.bk-sel.bk-swatch{color:#fff;text-shadow:0 0 2px rgba(0,0,0,.5);border:2px solid #fff;border-radius:4px}',
+      /* 積木上的固定字：變數（橘色橢圓）、清單名稱（下拉）、詢問的答案（淺藍橢圓）、數字與文字（白色橢圓） */
+      '.bk-tok{display:inline-block;border-radius:999px;padding:1px 7px;margin:0 2px;font-size:12px;line-height:1.5;white-space:nowrap}',
+      '.bk-tok-var{background:#ff8c1a;color:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}',
+      '.bk-tok-ans{background:#5cb1d6;color:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}',
+      '.bk-tok-lit{background:#fff;color:#575e75}',
+      '.bk-tok-lit .bk-tok-var,.bk-tok-lit .bk-tok-ans{font-size:11px}',
+      '.bk-tok-dd{border-radius:6px;background:rgba(0,0,0,.16);border:1px solid rgba(0,0,0,.22);color:#fff;padding:1px 6px}',
+      '.bk-tok-dd::after{content:"▾";margin-left:4px;font-size:10px;opacity:.95}',
+      '.bk-tok-list{background:#e64d00;border-color:rgba(0,0,0,.2)}',
+      '.bk-tok-lit .bk-tok-list{font-size:11px}',
+      '.bk-q{display:none}',
       /* 舞台：監看、詢問、分身、放大 */
       '.bk-gs{transition:none}',
       '.bk-spot{position:absolute;width:7px;height:7px;border-radius:50%;background:#e5484d;',
@@ -1111,7 +1128,7 @@
 
     /* ── 畫積木 ── */
     function renderBlock(node, isTemplate) {
-      var d = DEFS[node.id], c = CATS[d.cat];
+      var d = DEFS[node.id], c = CATS[d.tint || d.cat];
       if (d.shape === 'reporter') return renderReporter(node, isTemplate);
       /* ⚠️ 「如果…否則」（c2）也是 C 型：原本少了 bk-c，整塊被裁成一般積木的形狀 ——
          積木照字長變寬之後，嘴巴裡比較長的積木會被裁掉一截。 */
@@ -1142,7 +1159,7 @@
           head.appendChild(renderHole(node, ai, p, isTemplate));
           ai++;
         } else if (p) {
-          head.appendChild(el('span', '', p));
+          head.appendChild(decorate(p, node.id));
         }
       });
       b.appendChild(head);
@@ -1219,10 +1236,75 @@
     /** 這一格有沒有下拉選單（這一關的設定優先，例如第 4 關的造型名稱） */
     function menuOf(id, idx) {
       var m = (opts.menus || {})[id] || MENUS[id];
-      return m ? m[idx] : null;
+      if (m && m[idx]) return m[idx];
+      /* ★ 變數名稱那一格：Scratch 是下拉選單（從已經建立的變數裡挑），不是打字 */
+      var d = DEFS[id] || {}, k = (d.idArgs || []).indexOf(idx);
+      if (k >= 0 && (d.idNs || [])[k] === 'var' && levelVars().length) return levelVars();
+      return null;
+    }
+    /** 這一關有哪些變數：從參考答案、其他解法、積木盒、舞台監看設定收集 */
+    var _lvVars = null;
+    function levelVars() {
+      if (_lvVars) return _lvVars;
+      var out = [];
+      function add(v) { v = String(v == null ? '' : v).trim(); if (v && out.indexOf(v) < 0) out.push(v); }
+      function walk(list) {
+        (list || []).forEach(function (n) {
+          if (!n || typeof n !== 'object') return;
+          var d = DEFS[n.id] || {};
+          (d.idArgs || []).forEach(function (ai, k) { if ((d.idNs || [])[k] === 'var') add((n.args || [])[ai]); });
+          (n.args || []).forEach(function (a) { if (a && typeof a === 'object') walk([a]); });
+          walk(n.children); walk(n.children2);
+        });
+      }
+      walk(opts.goal);
+      (opts.sprites || []).forEach(function (sp) { walk(sp.goal); (sp.alts || []).forEach(function (a) { walk(a.goal); }); });
+      (opts.alts || []).forEach(function (a) { walk(a.goal); });
+      Object.keys((opts.stage || {}).pointers || {}).forEach(function (k) { (opts.stage.pointers[k] || []).forEach(add); });
+      Object.keys((opts.stage || {}).range || {}).forEach(function (k) { (opts.stage.range[k] || []).forEach(add); });
+      _lvVars = out;
+      return out;
+    }
+    /* ★ 2026-12-16 積木上寫死的字，照 Scratch 標出它是什麼：
+         變數 → 橘色橢圓；「變數 X 設為」的 X、清單名稱、隨機位置／鼠標位置／自己 → 下拉選單樣式（▾）；
+         詢問的答案 → 淺藍橢圓；數字、「文字」 → 白色橢圓。
+       ⚠️ 只改畫法：文字一個字都沒變（「」只是藏起來），判分、虛擬碼、測試讀到的字都一樣。 */
+    var TOK_RE = /「[^」]*」|詢問的答案|原始資料|已排序資料|最小值位置|資料位置|插入位置|開始位置|結束位置|目標資料|新牌|位置|隨機 位置|鼠標 位置|自己|-?\d+(?:\.\d+)?/g;
+    var DD_FIXED = { '隨機 位置': 'motion.gotorandom', '鼠標 位置': 'motion.gotomouse', '自己': 'control.clone' };
+    function decorate(text, id) {
+      var frag = document.createDocumentFragment(), last = 0, m;
+      var TOK = new RegExp(TOK_RE.source, 'g');          // 每次新的一份：「」裡面會遞迴呼叫，不能共用 lastIndex
+      function plainText(t) { if (t) frag.appendChild(el('span', '', t)); }
+      while ((m = TOK.exec(text))) {
+        var t = m[0], before = text.slice(0, m.index), after = text.charAt(m.index + t.length);
+        var node2 = null;
+        if (t.charAt(0) === '「') {
+          node2 = el('span', 'bk-tok bk-tok-lit');
+          node2.appendChild(el('span', 'bk-q', '「'));
+          node2.appendChild(decorate(t.slice(1, -1), id));
+          node2.appendChild(el('span', 'bk-q', '」'));
+        } else if (DD_FIXED[t]) {
+          if (DD_FIXED[t] === id) node2 = el('span', 'bk-tok bk-tok-dd', t);
+        } else if (t === '詢問的答案') node2 = el('span', 'bk-tok bk-tok-ans', t);
+        else if (t === '原始資料' || t === '已排序資料') node2 = el('span', 'bk-tok bk-tok-dd bk-tok-list', t);
+        else if (/^-?\d/.test(t)) {
+          var pb = before.slice(-1), ok = (!pb || /[\s（(\/]/.test(pb)) && (!after || /[\s）)項秒個]/.test(after));
+          if (ok) node2 = el('span', 'bk-tok bk-tok-lit', t);
+        } else {
+          node2 = /變數\s*$/.test(before) ? el('span', 'bk-tok bk-tok-dd', t) : el('span', 'bk-tok bk-tok-var', t);
+        }
+        if (!node2) continue;
+        plainText(text.slice(last, m.index));
+        frag.appendChild(node2);
+        last = m.index + t.length;
+      }
+      plainText(text.slice(last));
+      return frag;
     }
     function renderSelect(node, idx, list, isTemplate) {
       var sel = el('select', 'bk-sel');
+      var SW = { '紅': '#e5484d', '藍': '#0090ff', '綠': '#30a46c', '黃': '#ffb224', '紫': '#8e4ec6', '黑': '#333' };
+      function paintSwatch() { if (node.id === 'sensing.touchcolor' || node.id === 'pen.color') { sel.classList.add('bk-swatch'); sel.style.backgroundColor = SW[sel.value] || ''; } }
       var v = node.args[idx] == null ? '' : String(node.args[idx]);
       /* 積木的預設值（例如「造型1」）不在這一關的選單裡 ⇒ 換成選單的第一項 */
       var dflt = (DEFS[node.id].args || [])[idx];
@@ -1231,10 +1313,12 @@
       if (v && all.indexOf(v) < 0) all.unshift(v);
       all.forEach(function (o) { var op = el('option', '', o); op.value = o; sel.appendChild(op); });
       sel.value = v;
+      paintSwatch();
       sel.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
       sel.addEventListener('change', function () {
         if (!isTemplate) remember();
         node.args[idx] = sel.value;
+        paintSwatch();
         if (!isTemplate) changed();
       });
       return sel;
@@ -1242,7 +1326,7 @@
 
     /** 橢圓形的回報值積木。owner/oidx 是「它現在被塞在誰的第幾格」 */
     function renderReporter(node, isTemplate, owner, oidx) {
-      var d = DEFS[node.id], c = CATS[d.cat];
+      var d = DEFS[node.id], c = CATS[d.tint || d.cat];
       var r = el('span', 'bk-rep' + (BOOL[node.id] ? ' bk-bool' : ''));
       r.style.setProperty('--c', c.color);
       r.draggable = false;
@@ -1253,7 +1337,7 @@
       var parts = d.label.split(/(%n|%s)/), ai = 0;
       parts.forEach(function (p) {
         if (p === '%n' || p === '%s') { r.appendChild(renderHole(node, ai, p, isTemplate, true)); ai++; }
-        else if (p) r.appendChild(el('span', '', p));
+        else if (p) r.appendChild(decorate(p, node.id));
       });
       r.addEventListener('pointerdown', function (e) {
         e.stopPropagation();                       // 不要連帶把外層的整塊積木拖走
