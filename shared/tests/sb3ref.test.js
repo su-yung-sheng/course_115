@@ -234,7 +234,7 @@ function flat(list, depth, out) {
   return out;
 }
 /* 顏色參數在 sb3 裡是色碼、在 blocks.js 裡是「紅」—— 不比那一格 */
-const norm = s => s.replace(/\["[^"]*"\]/g, m => (/顏色|紅|#/.test(m) ? '["（顏色）"]' : m));
+const norm = s => s.replace(/\["[^"]*"\]/g, m => (/顏色|紅|橘|#/.test(m) ? '["（顏色）"]' : m));
 
 global.window = {};
 (0, eval)(fs.readFileSync(path.join(ROOT, '11502', 'content', 'blocks.js'), 'utf8'));

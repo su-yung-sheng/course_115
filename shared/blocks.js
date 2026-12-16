@@ -365,8 +365,8 @@
   function lookText(look) { return String(look).replace(/[⟨⟩⦆⟧⁅⁆]/g, '').replace(/⦅[lvsojt]|⟦[lvo]/g, ''); }
 
   var MENUS = {
-    'pen.color':          { 0: ['紅', '藍', '綠', '黃', '紫', '黑'] },
-    'sensing.touchcolor': { 0: ['紅', '藍', '綠', '黃', '紫', '黑'] },
+    'pen.color':          { 0: ['紅', '橘', '藍', '綠', '黃', '紫', '黑'] },
+    'sensing.touchcolor': { 0: ['紅', '橘', '藍', '綠', '黃', '紫', '黑'] },
     'sensing.keydown':    { 0: ['空白', '上', '下', '左', '右'] },
     'sensing.touching':   { 0: ['蟲', '小鳥', '滑鼠', '邊緣'] },
     'sound.play':         { 0: ['喵'] },
@@ -465,18 +465,18 @@
       '    font-family:"Helvetica Neue",Helvetica,"Noto Sans TC","Microsoft JhengHei",sans-serif;',
       '    font-size:13px;line-height:1.25;padding:8px 12px 12px;margin:0;cursor:grab;',
       '    background:var(--c);user-select:none;touch-action:none;white-space:nowrap;',
-      '    clip-path:polygon(0 0, 9px 0, 15px 6px, 30px 6px, 36px 0, 100% 0,',
-      '                      100% calc(100% - 6px), 36px calc(100% - 6px), 30px 100%,',
-      '                      15px 100%, 9px calc(100% - 6px), 0 calc(100% - 6px))}',
+      '    clip-path:polygon(0 3px, 3px 0, 9px 0, 15px 6px, 30px 6px, 36px 0, calc(100% - 3px) 0, 100% 3px,',
+      '                      100% calc(100% - 9px), calc(100% - 3px) calc(100% - 6px), 36px calc(100% - 6px), 30px 100%,',
+      '                      15px 100%, 9px calc(100% - 6px), 3px calc(100% - 6px), 0 calc(100% - 9px))}',
       /* ★ 2026-12-16 對照 Scratch（Blockly zelos 渲染器）：下一塊往上疊 6px，上一塊的凸榫剛好填進下一塊的凹槽 */
       '.bk + .bk-drop + .bk{margin-top:-6px}',
       /* 帽子積木：上緣是圓弧，沒有凹槽 */
       '.bk.hat{padding-top:20px;',
-      '    clip-path:polygon(0 14px, 6px 6px, 16px 1px, 30px 0, 44px 1px, 54px 6px, 60px 14px, 100% 14px,',
-      '                      100% calc(100% - 6px), 36px calc(100% - 6px), 30px 100%,',
-      '                      15px 100%, 9px calc(100% - 6px), 0 calc(100% - 6px))}',
+      '    clip-path:polygon(0 14px, 6px 6px, 16px 1px, 30px 0, 44px 1px, 54px 6px, 60px 14px, calc(100% - 3px) 14px, 100% 17px,',
+      '                      100% calc(100% - 9px), calc(100% - 3px) calc(100% - 6px), 36px calc(100% - 6px), 30px 100%,',
+      '                      15px 100%, 9px calc(100% - 6px), 3px calc(100% - 6px), 0 calc(100% - 9px))}',
       '.bk-row{display:flex;align-items:center;flex-wrap:wrap;gap:2px}',
-      '.bk-ghost{position:fixed;z-index:9999;pointer-events:none;opacity:.92;',
+      '.bk-ghost{position:fixed;z-index:9999;pointer-events:none;opacity:1;',
       '          filter:drop-shadow(0 6px 10px rgba(0,0,0,.3))}',
       /* 參數欄位：Scratch 是白色圓角膠囊 */
       /* ★ 空格的寬度是**照內容算**的（見 fitIn()），這裡只給預設值。
@@ -514,10 +514,10 @@
       '.bk-c.bk-def{background:transparent;padding:0;border-radius:0}',
       '.bk-def>.bk-row{background:var(--c);padding:18px 12px 10px;',
       '  clip-path:polygon(0 14px,4px 6px,12px 2px,26px 0,calc(100% - 26px) 0,calc(100% - 12px) 2px,calc(100% - 4px) 6px,100% 14px,',
-      '                    100% calc(100% - 6px),36px calc(100% - 6px),30px 100%,15px 100%,9px calc(100% - 6px),0 calc(100% - 6px))}',
+      '                    100% calc(100% - 9px),calc(100% - 3px) calc(100% - 6px),36px calc(100% - 6px),30px 100%,15px 100%,9px calc(100% - 6px),3px calc(100% - 6px),0 calc(100% - 9px))}',
       '.bk-def>.bk-slot{margin:0;background:transparent;min-height:6px}',
       '.bk-def>.bk-foot{display:none}',
-      '.bk.bk-cap:not(.bk-c){padding-bottom:8px;clip-path:polygon(0 0,9px 0,15px 6px,30px 6px,36px 0,100% 0,100% 100%,0 100%)}',
+      '.bk.bk-cap:not(.bk-c){padding-bottom:8px;clip-path:polygon(0 3px,3px 0,9px 0,15px 6px,30px 6px,36px 0,calc(100% - 3px) 0,100% 3px,100% calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,0 calc(100% - 3px))}',
       '.bk-cap>.bk-foot{clip-path:none;height:12px;border-radius:0 0 4px 4px}',
       /* C 型積木的寬度只看上面那一條（和 Scratch 一樣），裡面包的積木比較長就往右凸出去 ——
          contain:inline-size 讓「嘴巴」裡的積木不會把整塊 C 型積木撐寬。 */
@@ -528,8 +528,8 @@
       '.bk-else{background:var(--c);color:#fff;font-size:13px;font-weight:500;',
       '        padding:4px 12px;line-height:1.4}',
       '.bk-foot{height:14px;background:var(--c);',
-      '         clip-path:polygon(0 0, 100% 0, 100% calc(100% - 6px), 36px calc(100% - 6px),',
-      '                           30px 100%, 15px 100%, 9px calc(100% - 6px), 0 calc(100% - 6px))}',
+      '         clip-path:polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 3px) calc(100% - 6px), 36px calc(100% - 6px),',
+      '                           30px 100%, 15px 100%, 9px calc(100% - 6px), 3px calc(100% - 6px), 0 calc(100% - 9px))}',
 
       /* ★ 積木之間不留縫 —— 有榫頭又有縫會很怪 */
       '.bk-stack>.bk{margin:0}',
@@ -659,6 +659,33 @@
       '.bk-tok-list{background:#e64d00;border-color:rgba(0,0,0,.2)}',
       '.bk-tok-lit .bk-tok-list{font-size:11px}',
       '.bk-q{display:none}',
+      /* 註解（Scratch 的黃色便條）*/
+      '.bk-note{position:absolute;width:160px;background:#fef49c;border:1px solid #bcA837;border-radius:6px;box-shadow:0 2px 5px rgba(0,0,0,.15);z-index:3}',
+      '.bk-note-h{display:flex;justify-content:space-between;align-items:center;height:18px;padding:0 4px;background:#feeb7a;border-radius:6px 6px 0 0;cursor:move;font-size:10px;color:#6b5d00}',
+      '.bk-note-h button{border:0;background:none;cursor:pointer;color:#6b5d00;font-size:12px;line-height:1}',
+      '.bk-note textarea{display:block;width:100%;box-sizing:border-box;min-height:46px;border:0;background:transparent;resize:vertical;font:inherit;font-size:12px;padding:4px 6px;outline:0;color:#575e75}',
+      '.bk-note.bk-note-b::before{content:"";position:absolute;left:-14px;top:9px;width:14px;border-top:1px dashed #bcA837}',
+      /* 積木盒上方的分類快捷列（Scratch 左邊那一排彩色圓點） */
+      '.bk-cats{display:flex;flex-wrap:wrap;gap:4px 6px;margin:0 0 6px}',
+      '.bk-cats button{display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;cursor:pointer;font-size:10px;color:#575e75;padding:0}',
+      '.bk-cats i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}',
+      /* 舞台顯示勾選（Scratch：變數、清單旁邊的勾勾） */
+      '.bk-show{margin-top:10px;border-top:1px dashed #d1d5db;padding-top:6px;font-size:11px;color:#575e75}',
+      '.bk-show label{display:flex;align-items:center;gap:4px;margin:2px 0;cursor:pointer}',
+      /* 舞台上的清單監看（Scratch 的清單面板） */
+      '.bk-slists{position:absolute;right:4px;top:4px;display:flex;flex-direction:column;gap:4px;z-index:4;max-height:calc(100% - 8px);pointer-events:auto}',
+      '.bk-slist{width:76px;background:#e6f0ff;border:1px solid #c7d2e3;border-radius:5px;font-size:9px;color:#575e75;overflow:hidden;display:flex;flex-direction:column;max-height:100%}',
+      '.bk-slist-h{font-weight:700;text-align:center;padding:1px 2px;border-bottom:1px solid #c7d2e3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.bk-slist-b{overflow:auto;padding:2px;flex:1;min-height:0}',
+      '.bk-slist-r{display:flex;align-items:center;gap:2px;margin:1px 0}',
+      '.bk-slist-r span:first-child{width:12px;text-align:right}',
+      '.bk-slist-r span:last-child{flex:1;background:#fc662c;color:#fff;border-radius:3px;padding:0 3px;min-height:11px}',
+      '.bk-slist-f{text-align:center;border-top:1px solid #c7d2e3;padding:1px}',
+      '.bk-full .bk-slist{width:130px;font-size:12px}',
+      /* 觸控用數字鍵盤（Scratch 平板版） */
+      '.bk-numpad{position:fixed;z-index:10000;background:#547ab2;border:1px solid #435f91;border-radius:8px;padding:4px;display:grid;grid-template-columns:repeat(3,44px);gap:4px}',
+      '.bk-numpad button{height:40px;border:1px solid #435f91;border-radius:4px;background:#547ab2;color:#fff;font-size:16px;font-weight:600;cursor:pointer}',
+      '.bk-script.bk-panning{cursor:grabbing}',
       /* LOOKS：一層包一層（Scratch 的六角形判斷、橢圓回報值） */
       '.bk-lk{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;margin:0 1px;border-radius:999px;color:#fff;',
       '  white-space:nowrap;font-size:12px;line-height:1.45;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}',
@@ -976,6 +1003,7 @@
          等於多考一件與概念無關的事（而且打錯字不會有任何提示）。
        每次程式結構有變動都會重畫，所以改一個字就會立刻反映。 */
     function drawPalette() {
+      var keepTop = palWrap.scrollTop;
       palWrap.innerHTML = '';
       var groups = {};
       (opts.palette || []).forEach(function (p) {
@@ -1016,6 +1044,35 @@
         });
         palWrap.appendChild(list);
       });
+      /* ★ 2026-12-16 分類快捷列（Scratch 左邊那一排彩色圓點）：點了就捲到那一類 */
+      var heads = [].slice.call(palWrap.querySelectorAll('.bk-cat'));
+      if (heads.length > 2) {
+        var bar2 = el('div', 'bk-cats');
+        heads.forEach(function (h) {
+          var nm = h.textContent, dotEl = h.querySelector('.bk-dot'), btn = el('button');
+          var ic = el('i'); ic.style.background = dotEl ? dotEl.style.background : '#ccc';
+          btn.appendChild(ic); btn.appendChild(el('span', '', nm));
+          btn.addEventListener('click', function () { palWrap.scrollTop = h.offsetTop - palWrap.offsetTop - 4; });
+          bar2.appendChild(btn);
+        });
+        palWrap.insertBefore(bar2, palWrap.firstChild);
+      }
+      /* ★ 舞台上顯示哪些變數、清單（Scratch：積木盒裡變數旁邊的勾勾） */
+      var showList = levelVars().concat(Object.keys(LCFG && LCFG.lists || {}));
+      if ((opts.palette || []).some(function (p) { return (typeof p === 'string' ? p : p && p.id) === 'sensing.answer'; })) showList.push('詢問的答案');
+      if (showList.length) {
+        var sh = el('div', 'bk-show');
+        sh.appendChild(el('div', '', '在舞台上顯示 📺'));
+        showList.forEach(function (k) {
+          var lb = el('label'), cb = el('input');
+          cb.type = 'checkbox'; cb.checked = !hiddenMon[k];
+          cb.addEventListener('change', function () { if (cb.checked) delete hiddenMon[k]; else hiddenMon[k] = true; refreshMons(); renderLists(); });
+          lb.appendChild(cb); lb.appendChild(el('span', '', k));
+          sh.appendChild(lb);
+        });
+        palWrap.appendChild(sh);
+      }
+      palWrap.scrollTop = keepTop;
     }
 
     /* ── 中：程式區 ──
@@ -1244,6 +1301,7 @@
       b.addEventListener('dragstart', function (ev) { ev.preventDefault(); });
       b.dataset.uid = node.uid;
       b.dataset.id = node.id;
+      b._node = node;
       if (picked && node === picked && !isTemplate) b.classList.add('bk-picked');
 
       // label 裡的 %n / %s 換成輸入框
@@ -1431,7 +1489,7 @@
     }
     function renderSelect(node, idx, list, isTemplate) {
       var sel = el('select', 'bk-sel');
-      var SW = { '紅': '#e5484d', '藍': '#0090ff', '綠': '#30a46c', '黃': '#ffb224', '紫': '#8e4ec6', '黑': '#333' };
+      var SW = { '紅': '#e5484d', '橘': '#ff6b1e', '藍': '#0090ff', '綠': '#30a46c', '黃': '#ffb224', '紫': '#8e4ec6', '黑': '#333' };
       function paintSwatch() { if (node.id === 'sensing.touchcolor' || node.id === 'pen.color') { sel.classList.add('bk-swatch'); sel.style.backgroundColor = SW[sel.value] || ''; } }
       var v = node.args[idx] == null ? '' : String(node.args[idx]);
       /* 積木的預設值（例如「造型1」）不在這一關的選單裡 ⇒ 換成選單的第一項 */
@@ -1531,6 +1589,49 @@
       list.length = 0;
       Array.prototype.push.apply(list, flat);
     }
+    /* ★ 2026-12-16 註解（Scratch 的黃色便條）：積木的註解貼在那一疊右邊；程式區的註解自己擺在任何地方 */
+    function noteEl(text, onText, onDel) {
+      var nt = el('div', 'bk-note'), h = el('div', 'bk-note-h'), x = el('button', '', '×'), ta = el('textarea');
+      h.appendChild(el('span', '', '註解')); h.appendChild(x);
+      ta.value = text || ''; ta.placeholder = '寫下你的想法…';
+      ta.addEventListener('input', function () { onText(ta.value); changed(); });
+      ta.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
+      x.addEventListener('click', function () { remember(); onDel(); redraw(); changed(); });
+      nt.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
+      nt.appendChild(h); nt.appendChild(ta);
+      nt._ta = ta; nt._h = h;
+      return nt;
+    }
+    function placeNotes(box) {
+      var zl = zoomLv || 1, br = box.getBoundingClientRect();
+      [].slice.call(box.querySelectorAll('.bk[data-uid]')).forEach(function (e) {
+        var n = e._node;
+        if (!n || n._cm == null) return;
+        var seg = e.closest('.bk-seg'), er = e.getBoundingClientRect();
+        var nt = noteEl(n._cm, function (v) { n._cm = v; }, function () { delete n._cm; });
+        nt.classList.add('bk-note-b'); nt.dataset.for = n.uid;
+        nt.style.left = ((seg ? seg.offsetLeft + seg.offsetWidth : 200) + 24) + 'px';
+        nt.style.top = (br.height ? (er.top - br.top) / zl : (seg ? seg.offsetTop : 0)) + 'px';
+        box.appendChild(nt);
+      });
+      (box._sp && box._isDef ? [] : (box._sp && box._sp.wsNotes) || []).forEach(function (w, wi) {
+        var nt = noteEl(w.t, function (v) { w.t = v; }, function () { box._sp.wsNotes.splice(wi, 1); });
+        nt.style.left = w.x + 'px'; nt.style.top = w.y + 'px';
+        /* 程式區的註解可以拖著走（按住黃色那一條） */
+        nt._h.addEventListener('pointerdown', function (ev) {
+          ev.preventDefault();
+          var sx = ev.clientX, sy = ev.clientY, x0 = w.x, y0 = w.y;
+          function mv(e2) { w.x = Math.max(0, x0 + (e2.clientX - sx) / zl); w.y = Math.max(0, y0 + (e2.clientY - sy) / zl); nt.style.left = w.x + 'px'; nt.style.top = w.y + 'px'; }
+          function up() { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); changed(); }
+          document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
+        });
+        box.appendChild(nt);
+      });
+    }
+    function focusNote(uid) {
+      setTimeout(function () { var nt = midBox.querySelector('.bk-note[data-for="' + uid + '"] textarea'); if (nt) try { nt.focus({ preventScroll: true }); } catch (e) {} }, 0);
+    }
+
     /** C 型積木的凹槽：照舊一塊接一塊（凹槽裡沒有自由擺放，Scratch 也是） */
     function fill(box, list) {
       box.innerHTML = '';
@@ -1569,6 +1670,7 @@
           ? '把「定義…」積木拖到這裡'
           : '把左邊的積木拖到這裡'));
       }
+      placeNotes(box);
       /* 下面留一大片空白可以放新的一疊；拖曳中不縮小（不然拿起一大塊積木，空白處就不見了） */
       var hh = Math.max(box._isDef ? 120 : 300, maxB + 160);
       if (drag) hh = Math.max(hh, parseFloat(box.style.height) || 0);
@@ -1602,7 +1704,7 @@
       SP.forEach(function (sp) { out = out.concat(wholeOf(sp)); });
       return out;
     }
-    function clearAll() { SP.forEach(function (sp) { sp.defs.length = 0; sp.program.length = 0; }); }
+    function clearAll() { SP.forEach(function (sp) { sp.defs.length = 0; sp.program.length = 0; sp.wsNotes = []; }); }
 
     /* ── 拖曳（pointer events：滑鼠、觸控、觸控筆都能用）── */
     var drag = null;
@@ -1886,7 +1988,7 @@
 
     /* ── 執行：在小舞台上跑一遍 ── */
     var st, ctx;
-    var PEN_COLORS = { '紅':'#e5484d', '藍':'#0090ff', '綠':'#30a46c',
+    var PEN_COLORS = { '紅':'#e5484d', '橘':'#ff6b1e', '藍':'#0090ff', '綠':'#30a46c',
                        '黃':'#ffb224', '紫':'#8e4ec6', '黑':'#333' };
     function resetStage() {
       sprite = mainA ? mainA.el : sprite; bubble = mainA ? mainA.bubble : bubble;
@@ -2446,6 +2548,8 @@
                               visible: true, costume: start.costume || '', emoji: icon } };
       ((LCFG.spots || {})[nm] || []).forEach(function () {
         var dt = el('div', 'bk-spot'); stage.appendChild(dt); a.dots.push(dt);
+        var sc0 = ((LCFG.spots || {})[nm] || [])[a.dots.length - 1];
+        if (sc0) dt.style.background = { '紅': '#e5484d', '橘': '#ff6b1e', '藍': '#0090ff', '綠': '#30a46c', '黃': '#ffb224', '紫': '#8e4ec6', '黑': '#333' }[sc0.color] || '';
       });
       return a;
     }
@@ -2682,9 +2786,12 @@
        有用到變數的關卡，學生看得到「位置」「最小值位置」每一步怎麼變。 */
     var monBox = el('div', 'bk-mons');
     stage.appendChild(monBox);
+    var sListBox = el('div', 'bk-slists');            // ★ 2026-12-16 舞台上的清單監看（Scratch 的清單面板）
+    stage.appendChild(sListBox);
+    var hiddenMon = {};                               // 積木盒「舞台上顯示」取消勾選的變數／清單
     function refreshMons() {
-      var rows = world.order.map(function (k) { return [k, world.vars[k]]; });
-      if (world.answer != null) rows.push(['詢問的答案', world.answer]);
+      var rows = world.order.filter(function (k) { return !hiddenMon[k]; }).map(function (k) { return [k, world.vars[k]]; });
+      if (world.answer != null && !hiddenMon['詢問的答案']) rows.push(['詢問的答案', world.answer]);
       if (GAME && LCFG.counter) rows.push([LCFG.counter, world.gone]);
       monBox.innerHTML = '';
       rows.forEach(function (r) {
@@ -2765,6 +2872,23 @@
         }
         box.appendChild(row);
         listBox.appendChild(box);
+      });
+      /* 舞台上的清單面板：和 Scratch 一樣直的一排、底下寫長度 */
+      sListBox.innerHTML = '';
+      names.forEach(function (name) {
+        if (hiddenMon[name]) return;
+        var Lx = listOf(name), b = el('div', 'bk-slist');
+        b.appendChild(el('div', 'bk-slist-h', name));
+        var body = el('div', 'bk-slist-b');
+        if (!Lx.length) body.appendChild(el('div', 'bk-slist-r', '（empty）'));
+        Lx.forEach(function (v, i) {
+          var r = el('div', 'bk-slist-r');
+          r.appendChild(el('span', '', String(i + 1))); r.appendChild(el('span', '', String(v)));
+          body.appendChild(r);
+        });
+        b.appendChild(body);
+        b.appendChild(el('div', 'bk-slist-f', '長度 ' + Lx.length));
+        sListBox.appendChild(b);
       });
       if (LCFG.listNote) listBox.appendChild(el('div', 'bk-list-note', LCFG.listNote));
       if (!running && !GAME) listBox.appendChild(el('div', 'bk-list-tip', '✏️ 清單裡的數字可以點一下直接改，自己設計測試資料（清空＝刪掉、＋＝加一格）。'));
@@ -2941,9 +3065,23 @@
         if (n._pos) { pl[i].x = Math.round(n._pos.x); pl[i].y = Math.round(n._pos.y); }
         if (n._brk) pl[i].brk = 1;
       });
+      (function cm(ns, ps) {                          // 註解（每一層都可能有）
+        (ns || []).forEach(function (n, i) {
+          if (!ps[i]) return;
+          if (n._cm != null) ps[i].cm = String(n._cm);
+          if (n.children) cm(n.children, ps[i].children || []);
+          if (n.children2) cm(n.children2, ps[i].children2 || []);
+        });
+      })(list, pl);
       return pl;
     }
-    function stateOf() { return SP.map(function (sp) { return { d: withPos(sp.defs), p: withPos(sp.program) }; }); }
+    function stateOf() {
+      return SP.map(function (sp) {
+        var o = { d: withPos(sp.defs), p: withPos(sp.program) };
+        if (sp.wsNotes && sp.wsNotes.length) o.n = sp.wsNotes.map(function (w) { return { x: Math.round(w.x), y: Math.round(w.y), t: w.t }; });
+        return o;
+      });
+    }
     /** 純資料 → 可以拖的積木（補上 uid）；不認得的積木丟掉 */
     function revive(list) {
       var out = [];
@@ -2963,14 +3101,21 @@
     function restore(state) {
       if (!state || !state.length) return;
       clearAll();
-      function back(o) {                               // 一塊一塊放回去，順便帶回位置
+      function back(o) {                               // 一塊一塊放回去，順便帶回位置與註解
         var n = revive([o])[0];
         if (n && o && o.x != null && o.y != null) n._pos = { x: Number(o.x) || 0, y: Number(o.y) || 0 };
         if (n && o && o.brk) n._brk = true;
+        (function cm(nn, oo) {
+          if (!nn || !oo) return;
+          if (oo.cm != null) nn._cm = String(oo.cm);
+          (nn.children || []).forEach(function (c, k) { cm(c, (oo.children || [])[k]); });
+          (nn.children2 || []).forEach(function (c, k) { cm(c, (oo.children2 || [])[k]); });
+        })(n, o);
         return n;
       }
       state.forEach(function (s, i) {
         var sp = SP[i]; if (!sp || !s) return;
+        sp.wsNotes = (s.n || []).map(function (w) { return { x: Number(w.x) || 0, y: Number(w.y) || 0, t: String(w.t || '') }; });
         (s.d || []).forEach(function (o) { var n = back(o); if (n) (sp.defArea ? sp.defs : sp.program).push(n); });
         (s.p || []).forEach(function (o) { var n = back(o); if (n) sp.program.push(n); });
       });
@@ -3084,6 +3229,8 @@
         } else Array.prototype.splice.apply(list, [i + k, 0].concat(copy));
         redraw(); changed();
       });
+      if (node._cm == null) item2('添加註解', function () { remember(); node._cm = ''; redraw(); changed(); focusNote(node.uid); });
+      else item2('刪除註解', function () { remember(); delete node._cm; redraw(); changed(); });
       item2('刪除積木', function () {
         if (!listHolding(node)) return;
         remember();
@@ -3100,13 +3247,61 @@
       e.preventDefault();
       closeMenu();
       menuEl = el('div', 'bk-menu');
-      [['復原', undo], ['重做', redo], ['整理積木', function () { tidyBtn.click(); }]].forEach(function (it) {
+      var box0 = e.currentTarget, r0 = box0.getBoundingClientRect(), zl0 = zoomLv || 1;
+      var addWs = function () {
+        remember();
+        (box0._sp.wsNotes = box0._sp.wsNotes || []).push({ x: Math.max(0, Math.round((e.clientX - r0.left) / zl0)), y: Math.max(0, Math.round((e.clientY - r0.top) / zl0)), t: '' });
+        redraw(); changed();
+      };
+      [['復原', undo], ['重做', redo], ['整理積木', function () { tidyBtn.click(); }], ['添加註解', addWs]].forEach(function (it) {
         var b = el('button', '', it[0]); b.addEventListener('click', function () { closeMenu(); it[1](); }); menuEl.appendChild(b);
       });
       menuEl.style.left = e.clientX + 'px'; menuEl.style.top = e.clientY + 'px';
       document.body.appendChild(menuEl);
     }
     areas().forEach(function (a) { a.addEventListener('contextmenu', areaMenu); });
+    /* ★ 2026-12-16 按住程式區空白處拖動 ＝ 捲動畫面（Scratch 也是） */
+    areas().forEach(function (a) {
+      a.addEventListener('pointerdown', function (e) {
+        if (e.button != null && e.button !== 0) return;
+        if (e.target.closest && e.target.closest('.bk,.bk-rep,.bk-note,input,select,textarea,button')) return;
+        var sx = e.clientX, sy = e.clientY, l0 = a.scrollLeft, sc = scrollParent(host), t0 = sc ? sc.scrollTop : window.scrollY, moved = false;
+        function mv(e2) {
+          var dx = e2.clientX - sx, dy = e2.clientY - sy;
+          if (!moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+          moved = true; a.classList.add('bk-panning');
+          a.scrollLeft = l0 - dx;
+          try { if (sc) sc.scrollTop = t0 - dy; else window.scrollTo(window.scrollX, t0 - dy); } catch (er) {}
+        }
+        function up() { a.classList.remove('bk-panning'); document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); }
+        document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
+      });
+    });
+    /* ★ 觸控裝置：點數字格跳出大的數字鍵盤（Scratch 平板版） */
+    var numpad = null;
+    function closePad() { if (numpad) { numpad.remove(); numpad = null; } }
+    midBox.addEventListener('focusin', function (e) {
+      var inp = e.target;
+      if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'number') return;
+      var coarse = false; try { coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches; } catch (er) {}
+      if (!coarse) return;
+      closePad();
+      numpad = el('div', 'bk-numpad');
+      ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', '-', '⌫', '✓'].forEach(function (k) {
+        var bt = el('button', '', k);
+        bt.addEventListener('pointerdown', function (ev) { ev.preventDefault(); });
+        bt.addEventListener('click', function () {
+          if (k === '✓') { closePad(); inp.blur(); return; }
+          inp.value = k === '⌫' ? String(inp.value).slice(0, -1) : String(inp.value) + k;
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        numpad.appendChild(bt);
+      });
+      var r = inp.getBoundingClientRect();
+      numpad.style.left = r.left + 'px'; numpad.style.top = (r.bottom + 6) + 'px';
+      document.body.appendChild(numpad);
+    });
+    midBox.addEventListener('focusout', function () { setTimeout(function () { if (numpad && !numpad.contains(document.activeElement)) closePad(); }, 150); });
 
     /* 按下積木：還沒移動就放開 ＝ 點一下（執行那一串）；移動超過幾個像素才算拖曳 */
     var pressed = null;

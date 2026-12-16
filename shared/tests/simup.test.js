@@ -383,6 +383,34 @@ function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.de
 
   section('下拉選單、六角形');
   {
+    /* 2026-12-16 老師「一併調整」：對照清單上剩下的差距 */
+    const a4 = mount('4-2-1'); load(a4, clone(L['4-2-1'].goal));
+    const pc2 = [...host().querySelectorAll('.bk-script .bk')].find(b => b.dataset.id === 'pen.clear');
+    pc2.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, clientX: 5, clientY: 5 }));
+    [...document.querySelector('.bk-menu').querySelectorAll('button')].find(b => b.textContent === '添加註解').click();
+    const ta = host().querySelector('.bk-note textarea');
+    ok(!!ta, '★★ 積木右鍵「添加註解」⇒ 黃色便條');
+    ta.value = '先清掉上次的線'; ta.dispatchEvent(new W.Event('input', { bubbles: true }));
+    const stN = a4.state;
+    ok(JSON.stringify(stN).includes('先清掉上次的線'), '　註解跟著存（草稿、復原）');
+    const a5 = mount('4-2-1', { initial: stN });
+    ok(host().querySelector('.bk-note textarea') && host().querySelector('.bk-note textarea').value === '先清掉上次的線', '　重新打開，註解還在');
+    ok(JSON.stringify(a5.program).indexOf('先清掉') < 0, '　送去判分的程式不含註解');
+    host().querySelector('.bk-script').dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, clientX: 50, clientY: 60 }));
+    [...document.querySelector('.bk-menu').querySelectorAll('button')].find(b => b.textContent === '添加註解').click();
+    ok(host().querySelectorAll('.bk-script .bk-note').length === 2, '★ 程式區空白處右鍵「添加註解」⇒ 自由擺放的便條');
+    ok(host().querySelectorAll('.bk-cats button').length >= 3, '★ 積木盒上方有分類快捷列（彩色圓點）');
+    const a6 = mount('6-3-1');
+    const sl = host().querySelector('.bk-stage .bk-slist');
+    ok(!!sl && sl.querySelectorAll('.bk-slist-r').length === 10 && /長度 10/.test(sl.textContent), '★★ 舞台上有清單面板（和 Scratch 一樣直的一排、底下寫長度）');
+    const cbL = [...host().querySelectorAll('.bk-show label')].find(l => l.textContent === '原始資料');
+    ok(!!cbL, '★ 積木盒有「在舞台上顯示」的勾選（變數、清單）');
+    cbL.querySelector('input').checked = false; cbL.querySelector('input').dispatchEvent(new W.Event('change'));
+    ok(!host().querySelector('.bk-stage .bk-slist'), '　取消勾選 ⇒ 舞台上的清單面板收起來');
+    const g431 = JSON.stringify(L['4-3-1'].sprites[0].goal);
+    ok(/"sensing\.touchcolor","args":\["橘"\]/.test(g431) && L['4-3-1'].stage.spots['小鳥'][0].color === '橘', '★ 4-3-1 鳥嘴改成範例檔的橘色');
+  }
+  {
     /* 2026-12-16 對照 Scratch 官方原始碼（@scratch/scratch-blocks、scratch-l10n）補的 */
     ok(B.DEFS['sensing.mousedown'].label === '滑鼠鍵被按下？' && B.DEFS['sensing.touchcolor'].label === '碰到顏色 %s？', '★ 問號照 Scratch 繁中：全形「？」、前面不空格');
     const a3 = mount('4-3-1');
