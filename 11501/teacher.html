@@ -22,6 +22,8 @@
   <script src="../shared/audit.js"></script>
   <!-- 課表與「這週有沒有上課日」的判定（學生端 hub 同一支）-->
   <script src="../shared/schedule.js"></script>
+  <!-- 學期結算：每週評分平均＋總星數 → 學期成績（老師 2026-12-16）-->
+  <script src="../shared/termscore.js"></script>
   <!-- 關卡清單（教師端的「各科關卡進度」矩陣要用）。
        ⚠️ 只取清單與順序，題目本身用不到 —— 但這兩支就是清單的單一來源，
           在教師端另抄一份的話，課程調整時這裡不會跟著改。 -->
@@ -173,6 +175,10 @@
               <button onclick="openWeeklyModal()" class="px-4 py-2 bg-rose-50 text-rose-700 rounded-full text-sm font-bold hover:bg-rose-100 border border-rose-200 shadow-sm flex items-center gap-1.5 transition-colors">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                 每週評分
+              </button>
+              <!-- 🧮 學期結算（老師 2026-12-16：「沒有一鍵計算全部結算功能?」）—— 全部班級一次算，規則在 shared/termscore.js -->
+              <button onclick="openTermModal()" class="px-4 py-2 bg-amber-50 text-amber-800 rounded-full text-sm font-bold hover:bg-amber-100 border border-amber-200 shadow-sm flex items-center gap-1.5 transition-colors">
+                🧮 學期結算
               </button>
               <!-- 🔧 5016B 專題（老師 2026-11-24：另一個成績、百分制，不跟星星合計）
                    ★ 11-25 老師：「為什麼是浮動視窗? 不像其他功能都是開新分頁?」⇒ 搬成獨立頁 shared/labpass.html，
@@ -2977,6 +2983,40 @@ const __bn = bonusOf(student, sub.key);
   </div>
 
   <!-- ==================================================================
+       🧮 學期結算：全部班級一次算「每週評分平均 ＋ 總星數 → 學期成績」
+       ================================================================== -->
+  <div id="termModal" class="fixed inset-0 z-[200] hidden items-center justify-center bg-black/50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 sticky top-0 bg-white rounded-t-2xl z-10">
+        <h3 class="text-lg font-black text-slate-800">🧮 學期結算（全部班級）</h3>
+        <button onclick="closeTermModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+      </div>
+      <div class="p-6">
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 mb-3 items-end">
+          <label class="text-xs font-bold text-slate-600">學期開始日<input id="tsStart" type="date" class="ts-in mt-1 w-full text-sm border border-slate-300 rounded-lg px-2 py-1.5"></label>
+          <label class="text-xs font-bold text-slate-600">結算日（含）<input id="tsEnd" type="date" class="ts-in mt-1 w-full text-sm border border-slate-300 rounded-lg px-2 py-1.5"></label>
+          <label class="text-xs font-bold text-slate-600">每週基本分<input id="tsBase" type="number" min="0" max="100" class="ts-in mt-1 w-full text-sm border border-slate-300 rounded-lg px-2 py-1.5"></label>
+          <label class="text-xs font-bold text-slate-600">每顆星加分<input id="tsPer" type="number" min="1" max="40" class="ts-in mt-1 w-full text-sm border border-slate-300 rounded-lg px-2 py-1.5"></label>
+          <label class="text-xs font-bold text-slate-600">每週評分比重 %<input id="tsWeekly" type="number" min="0" max="100" class="ts-in mt-1 w-full text-sm border border-slate-300 rounded-lg px-2 py-1.5"></label>
+          <label class="text-xs font-bold text-slate-600">目標星數<input id="tsTarget" type="number" min="1" class="ts-in mt-1 w-full text-sm border border-slate-300 rounded-lg px-2 py-1.5"></label>
+          <label class="text-xs font-bold text-slate-600">星數底分<input id="tsStarBase" type="number" min="0" max="100" class="ts-in mt-1 w-full text-sm border border-slate-300 rounded-lg px-2 py-1.5"></label>
+          <label class="text-xs font-bold text-slate-600">去掉最低幾週<input id="tsDrop" type="number" min="0" max="10" class="ts-in mt-1 w-full text-sm border border-slate-300 rounded-lg px-2 py-1.5"></label>
+        </div>
+        <div class="flex flex-wrap gap-2 mb-3">
+          <button onclick="loadTerm()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg text-sm transition">讀取全部班級並計算</button>
+          <button onclick="exportTermCsv()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-sm transition">匯出學期成績 CSV</button>
+          <button onclick="exportTermWeeklyCsv()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-sm transition">匯出每週明細 CSV</button>
+          <span id="tsStatus" class="text-sm text-slate-500 self-center"></span>
+        </div>
+        <p id="tsFormula" class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-lg p-3 mb-4 leading-relaxed"></p>
+        <div id="tsSummary"></div>
+        <div id="tsPills" class="flex flex-wrap gap-1.5 my-3"></div>
+        <div id="tsTable" class="overflow-x-auto text-sm text-slate-500">設定好之後按「讀取全部班級並計算」。讀一次之後，改比重、目標星數、結算日都會馬上重算，不必再讀。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================================================================
        📦 學生程式作品下載（讀 11501-progress 的 modules.scratch.unitFiles）
        ================================================================== -->
   <div id="worksModal" class="fixed inset-0 z-[200] hidden items-center justify-center bg-black/50 p-4">
@@ -4184,6 +4224,165 @@ const __bn = bonusOf(student, sub.key);
     window.closeWeeklyModal = closeWeeklyModal;
     window.loadWeekly = loadWeekly;
     window.exportWeeklyCsv = exportWeeklyCsv;
+
+    // ===== 🧮 學期結算（老師 2026-12-16）=====
+    /* 全部班級一次讀（名冊 1 次＋每位學生的進度各 1 次＋課表 1 次），讀完存在記憶體；
+       之後改任何參數（含結算日）都只重算，不再讀雲端。
+       ★ 算法全部在 shared/termscore.js；每週分數和「📅 每週評分」呼叫同一支 SCHEDULE.weekScore，
+         星數用同一支 _evStars ⇒ 兩個畫面的數字一定對得起來。 */
+    let _tsRaw = null, _tsRows = [], _tsCls = 'all', _tsN = 0;
+    const TS_KEYS = { tsBase:'wky_base', tsPer:'wky_per', tsWeekly:'ts_weekly', tsTarget:'ts_target', tsStarBase:'ts_starbase', tsDrop:'ts_drop' };
+    function _tsEsc(s){ return String(s == null ? '' : s).replace(/[<>&'"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&#39;','"':'&quot;'}[c])); }
+    function _tsToday(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+    function _tsOpts(){
+      const v = id => document.getElementById(id).value;
+      return TERMSCORE.opts({ base:v('tsBase'), per:v('tsPer'), weekly:v('tsWeekly'), target:v('tsTarget'), starBase:v('tsStarBase'), dropLowest:v('tsDrop') });
+    }
+    function openTermModal(){
+      const m = document.getElementById('termModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      const D = TERMSCORE.DEFAULTS;
+      const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+      document.getElementById('tsStart').value = get('wky_start') || window.CONFIG.TERM_START;
+      document.getElementById('tsEnd').value = get('ts_end') || _tsToday();
+      const dflt = { tsBase:D.base, tsPer:D.per, tsWeekly:D.weekly, tsTarget:D.target, tsStarBase:D.starBase, tsDrop:D.dropLowest };
+      Object.keys(TS_KEYS).forEach(id => { document.getElementById(id).value = get(TS_KEYS[id]) ?? dflt[id]; });
+      if (!m.dataset.wired) {
+        m.dataset.wired = '1';
+        m.querySelectorAll('.ts-in').forEach(el => el.addEventListener('input', () => { _tsSave(); renderTerm(); }));
+      }
+      renderTerm();
+    }
+    function closeTermModal(){
+      const m = document.getElementById('termModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function _tsSave(){
+      try {
+        localStorage.setItem('ts_end', document.getElementById('tsEnd').value);
+        Object.keys(TS_KEYS).forEach(id => localStorage.setItem(TS_KEYS[id], document.getElementById(id).value));
+      } catch (e) {}
+    }
+    async function loadTerm(){
+      const st = document.getElementById('tsStatus');
+      const box = document.getElementById('tsTable');
+      _tsSave();
+      st.textContent = '讀取名冊…';
+      try {
+        const db = _gdDb();
+        const rs = await db.collection(window.CONFIG.COLLECTIONS.ROSTER).get();
+        const all = rs.docs.map(d => d.data()).filter(s => s && s.studentId && s.cls);
+        const students = all.filter(s => !TERMSCORE.isDemo(s.studentId));
+        const demo = all.length - students.length;
+        const sched = await loadSchedule();
+        const docs = {};
+        let done = 0;
+        // 一次最多 20 個請求，免得一口氣丟幾百個
+        for (let i = 0; i < students.length; i += 20) {
+          await Promise.all(students.slice(i, i + 20).map(async s => {
+            try {
+              const p = await db.collection('11501-progress').doc(s.studentId).get();
+              docs[s.studentId] = p.exists ? p.data() : {};
+            } catch (e) { docs[s.studentId] = null; }
+            done++;
+          }));
+          st.textContent = `讀取學生進度… ${done} / ${students.length}`;
+        }
+        _tsRaw = { students, docs, sched, demo, at: Date.now() };
+        const bad = students.filter(s => docs[s.studentId] === null).length;
+        st.textContent = `✅ 已讀取 ${students.length} 位學生（示範帳號 ${demo} 個不列入）` + (bad ? `　⚠️ ${bad} 位讀取失敗，請重按一次` : '');
+        renderTerm();
+      } catch (e) {
+        st.textContent = '';
+        box.textContent = '讀取失敗（需教師帳號登入）：' + e.message;
+      }
+    }
+    function renderTerm(){
+      const o = _tsOpts();
+      const start = document.getElementById('tsStart').value, end = document.getElementById('tsEnd').value;
+      _tsN = TERMSCORE.weekCount(start, end);
+      document.getElementById('tsFormula').innerHTML =
+        `學期成績 ＝ <b>每週評分平均 × ${o.weekly}%</b> ＋ <b>星數分數 × ${100 - o.weekly}%</b>（四捨五入）<br>` +
+        `每週分數 ＝ ${o.base} ＋ 星數×${o.per}（最高 100）；0 星有登入 ${o.base}、0 星沒登入 0；<b>停課週不列入平均</b>` +
+        (o.dropLowest ? `；去掉最低 ${o.dropLowest} 週` : '') + `。<br>` +
+        `星數分數 ＝ ${o.starBase} ＋ ${100 - o.starBase} × 總星數 ÷ ${o.target}（${o.target} 顆以上 100 分）。` +
+        `總星數＝開學到結算日新增的星星。結算日 ${_tsEsc(end)} 之後拿到的星星不算；結算日那一週只算結算日以前的課。共 ${_tsN} 週。`;
+      const box = document.getElementById('tsTable');
+      if (!_tsRaw) return;
+      if (!_tsN) { box.textContent = '結算日要在學期開始日之後。'; return; }
+      _tsRows = _tsRaw.students.map(s => {
+        const data = _tsRaw.docs[s.studentId] || {};
+        const hist = (window.GRADING && GRADING.statHistory) ? GRADING.statHistory(data) : (data.history || []);
+        const res = TERMSCORE.student({ hist, attendance: data.attendance, sched: _tsRaw.sched, cls: String(s.cls),
+          start, end, evStars: _evStars, opts: o });
+        return { cls: String(s.cls), no: s.no, name: s.name || '', id: s.studentId, res, failed: _tsRaw.docs[s.studentId] === null };
+      }).sort((a, b) => a.cls.localeCompare(b.cls) || (Number(a.no) || 0) - (Number(b.no) || 0));
+
+      // ── 各班摘要＋總星數分布（定目標星數用）──
+      const classes = [...new Set(_tsRows.map(r => r.cls))].sort();
+      const sumRow = (label, rows) => `<tr>
+          <td class="border border-slate-200 px-2 py-1 font-bold">${label}</td>
+          <td class="border border-slate-200 px-2 py-1 text-center">${rows.length}</td>
+          <td class="border border-slate-200 px-2 py-1 text-center">${TERMSCORE.avg(rows.map(r => r.res.weeklyAvg)) ?? '—'}</td>
+          <td class="border border-slate-200 px-2 py-1 text-center">${TERMSCORE.avg(rows.map(r => r.res.totalStars)) ?? '—'}</td>
+          <td class="border border-slate-200 px-2 py-1 text-center font-bold">${TERMSCORE.avg(rows.map(r => r.res.final)) ?? '—'}</td>
+          <td class="border border-slate-200 px-2 py-1 text-center">${rows.filter(r => r.res.final != null && r.res.final < 60).length}</td></tr>`;
+      const dist = TERMSCORE.distribution(_tsRows.map(r => r.res), 10);
+      const maxC = Math.max(1, ...dist.map(d => d.count));
+      document.getElementById('tsSummary').innerHTML = `<div class="grid lg:grid-cols-2 gap-4">
+        <div class="overflow-x-auto"><table class="w-full text-xs border-collapse"><thead><tr class="bg-slate-50">
+          <th class="border border-slate-200 px-2 py-1">班級</th><th class="border border-slate-200 px-2 py-1">人數</th>
+          <th class="border border-slate-200 px-2 py-1">每週評分平均</th><th class="border border-slate-200 px-2 py-1">平均總星數</th>
+          <th class="border border-slate-200 px-2 py-1">學期成績平均</th><th class="border border-slate-200 px-2 py-1">未滿 60</th></tr></thead>
+          <tbody>${classes.map(c => sumRow(c + ' 班', _tsRows.filter(r => r.cls === c))).join('')}${sumRow('全部', _tsRows)}</tbody></table></div>
+        <div><div class="text-xs font-bold text-slate-600 mb-1">總星數分布（每 10 顆一格；定「目標星數」參考用，不排名）</div>
+          ${dist.map(d => `<div class="flex items-center gap-2 text-xs"><span class="w-16 text-right text-slate-500">${d.from}～${d.to}</span>
+            <span class="h-3 rounded bg-amber-400" style="width:${Math.max(2, d.count / maxC * 70)}%"></span><span class="text-slate-600">${d.count}</span></div>`).join('')}
+          <div class="text-[11px] text-slate-400 mt-1">目前目標 ${o.target} 顆：達到的有 ${_tsRows.filter(r => r.res.totalStars >= o.target).length} 人</div></div></div>`;
+
+      if (_tsCls !== 'all' && !classes.includes(_tsCls)) _tsCls = 'all';
+      document.getElementById('tsPills').innerHTML = ['all', ...classes].map(c =>
+        `<button onclick="tsPick('${c}')" class="px-3 py-1 rounded-full text-xs font-bold border ${c === _tsCls ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">${c === 'all' ? '全部' : c + ' 班'}</button>`).join('');
+
+      const rows = _tsCls === 'all' ? _tsRows : _tsRows.filter(r => r.cls === _tsCls);
+      const th = t => `<th class="border border-slate-200 px-2 py-1 whitespace-nowrap">${t}</th>`;
+      box.innerHTML = `<table class="w-full text-xs border-collapse"><thead><tr class="bg-slate-50">
+          ${th('班級')}${th('座號')}${th('姓名')}${th('上課週數')}${th('缺席')}${th('每週評分平均')}${th('總星數')}${th('星數分數')}${th('學期成績')}</tr></thead><tbody>
+        ${rows.map(r => {
+          const w = r.res.weeks.map((x, i) => `第${i + 1}週 ${x.held ? x.score + '（' + x.stars + '★' + (x.here || x.stars ? '' : '，沒登入') + '）' : '停課／未上'}`).join('\n')
+            + (r.res.dropped.length ? `\n去掉最低：${r.res.dropped.join('、')}` : '');
+          const f = r.res.final;
+          return `<tr class="${r.failed ? 'bg-red-50' : ''}">
+            <td class="border border-slate-200 px-2 py-1 text-center">${_tsEsc(r.cls)}</td>
+            <td class="border border-slate-200 px-2 py-1 text-center font-mono">${_tsEsc(r.no)}</td>
+            <td class="border border-slate-200 px-2 py-1 whitespace-nowrap">${_tsEsc(r.name)}${r.failed ? ' ⚠️讀取失敗' : ''}</td>
+            <td class="border border-slate-200 px-2 py-1 text-center">${r.res.held}</td>
+            <td class="border border-slate-200 px-2 py-1 text-center ${r.res.absent ? 'text-red-500' : 'text-slate-300'}">${r.res.absent}</td>
+            <td class="border border-slate-200 px-2 py-1 text-center cursor-help" title="${_tsEsc(w)}">${r.res.weeklyAvg ?? '—'}</td>
+            <td class="border border-slate-200 px-2 py-1 text-center text-amber-600 font-bold">${r.res.totalStars}★</td>
+            <td class="border border-slate-200 px-2 py-1 text-center">${r.res.starScore}</td>
+            <td class="border border-slate-200 px-2 py-1 text-center font-black ${f == null ? 'text-slate-300' : (f < 60 ? 'text-red-600' : 'text-slate-800')}">${f ?? '—'}</td></tr>`;
+        }).join('')}</tbody></table>
+        <p class="text-[11px] text-slate-400 mt-2">滑鼠移到「每週評分平均」上看每一週的分數。缺席＝那週有上課、沒登入、也沒拿星（0 分）。示範帳號（學號 00 結尾）不列入。</p>`;
+    }
+    function tsPick(c){ _tsCls = c; renderTerm(); }
+    function _tsDownload(text, name){
+      const blob = new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = name; a.click();
+      URL.revokeObjectURL(a.href);
+    }
+    function exportTermCsv(){
+      if (!_tsRows.length) { showToast('請先按「讀取全部班級並計算」', true); return; }
+      _tsDownload(TERMSCORE.summaryCsv(_tsRows), `學期成績_結算到${document.getElementById('tsEnd').value}.csv`);
+    }
+    function exportTermWeeklyCsv(){
+      if (!_tsRows.length) { showToast('請先按「讀取全部班級並計算」', true); return; }
+      _tsDownload(TERMSCORE.weeklyCsv(_tsRows, _tsN), `每週評分_全部班級_結算到${document.getElementById('tsEnd').value}.csv`);
+    }
+    window.openTermModal = openTermModal; window.closeTermModal = closeTermModal;
+    window.loadTerm = loadTerm; window.tsPick = tsPick;
+    window.exportTermCsv = exportTermCsv; window.exportTermWeeklyCsv = exportTermWeeklyCsv;
 
     // ===== 📦 學生程式作品下載 =====
     async function openWorksModal() {
