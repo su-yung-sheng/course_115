@@ -4309,21 +4309,18 @@ const __bn = bonusOf(student, sub.key);
         `每週分數 ＝ ${o.base} ＋ 星數×${o.per}（最高 100）；0 星有登入 ${o.base}、0 星沒登入 0；<b>停課週不列入平均</b>` +
         (o.dropLowest ? `；去掉最低 ${o.dropLowest} 週` : '') + `。<br>` +
         `星數分數 ＝ ${o.starBase} ＋ ${100 - o.starBase} × 總星數 ÷ ${o.target}（${o.target} 顆以上 100 分）。` +
-        `總星數＝開學到結算日拿到的星星（每一科不超過現在實際有的星數）。結算日 ${_tsEsc(end)} 之後拿到的星星不算；結算日那一週只算結算日以前的課。共 ${_tsN} 週。`;
+        `總星數＝學生現在實際有的星數（和學生卡片同一個數字，讀取當下的；最多 120）。<br>結算日 ${_tsEsc(end)} 只管每週評分：之後拿到的星星不進每週分數；結算日那一週只算結算日以前的課。共 ${_tsN} 週。`;
       const box = document.getElementById('tsTable');
       if (!_tsRaw) return;
       if (!_tsN) { box.textContent = '結算日要在學期開始日之後。'; return; }
       _tsRows = _tsRaw.students.map(s => {
         const data = _tsRaw.docs[s.studentId] || {};
         const hist = (window.GRADING && GRADING.statHistory) ? GRADING.statHistory(data) : (data.history || []);
-        /* ★ 12-17：每一科壓在「現在實際有的星數」以下（和學生卡片、闖關基地同一支 GRADING.moduleStars）。
-             見 shared/termscore.js 開頭「為什麼會超過 120」。 */
-        const current = {};
-        (GRADING.STAR_MODULES || ['ethics', 'thinking', 'flowchart', 'scratch']).forEach(k => {
-          current[k] = GRADING.moduleStars(data.modules || {}, k, data.history || []);
-        });
+        /* ★ 12-17 老師：「最後的總星星數應該能讀取到正確資料」⇒ 總星數＝GRADING.totalStars（和學生卡片、闖關基地同一個數字）。
+             流水帳（history）只用來算每週分數。見 shared/termscore.js 開頭。 */
+        const totalNow = GRADING.totalStars(data);
         const res = TERMSCORE.student({ hist, attendance: data.attendance, sched: _tsRaw.sched, cls: String(s.cls),
-          start, end, evStars: _evStars, opts: o, current });
+          start, end, evStars: _evStars, opts: o, totalNow });
         return { cls: String(s.cls), no: s.no, name: s.name || '', id: s.studentId, res, failed: _tsRaw.docs[s.studentId] === null };
       }).sort((a, b) => a.cls.localeCompare(b.cls) || (Number(a.no) || 0) - (Number(b.no) || 0));
 
@@ -4347,9 +4344,7 @@ const __bn = bonusOf(student, sub.key);
         <div><div class="text-xs font-bold text-slate-600 mb-1">總星數分布（每 10 顆一格；定「目標星數」參考用，不排名）</div>
           ${dist.map(d => `<div class="flex items-center gap-2 text-xs"><span class="w-16 text-right text-slate-500">${d.from}～${d.to}</span>
             <span class="h-3 rounded bg-amber-400" style="width:${Math.max(2, d.count / maxC * 70)}%"></span><span class="text-slate-600">${d.count}</span></div>`).join('')}
-          <div class="text-[11px] text-slate-400 mt-1">目前目標 ${o.target} 顆：達到的有 ${_tsRows.filter(r => r.res.totalStars >= o.target).length} 人</div>
-          ${(() => { const n = _tsRows.filter(r => Object.keys(r.res.over).length).length;
-            return n ? `<div class="text-[11px] text-amber-700 mt-1">⚠️ ${n} 人的歷程紀錄比實際星數多，已以實際星數為準（表格裡標 ⚠️，滑鼠移上去看是哪一科）</div>` : ''; })()}</div></div>`;
+          <div class="text-[11px] text-slate-400 mt-1">目前目標 ${o.target} 顆：達到的有 ${_tsRows.filter(r => r.res.totalStars >= o.target).length} 人</div></div></div>`;
 
       if (_tsCls !== 'all' && !classes.includes(_tsCls)) _tsCls = 'all';
       document.getElementById('tsPills').innerHTML = ['all', ...classes].map(c =>
@@ -4370,12 +4365,12 @@ const __bn = bonusOf(student, sub.key);
             <td class="border border-slate-200 px-2 py-1 text-center">${r.res.held}</td>
             <td class="border border-slate-200 px-2 py-1 text-center ${r.res.absent ? 'text-red-500' : 'text-slate-300'}">${r.res.absent}</td>
             <td class="border border-slate-200 px-2 py-1 text-center cursor-help" title="${_tsEsc(w)}">${r.res.weeklyAvg ?? '—'}</td>
-            <td class="border border-slate-200 px-2 py-1 text-center text-amber-600 font-bold"${Object.keys(r.res.over).length ? ` title="${_tsEsc(TERMSCORE.overNote(r.res.over))}"` : ''}>${r.res.totalStars}★${Object.keys(r.res.over).length ? ' <span class="cursor-help">⚠️</span>' : ''}</td>
+            <td class="border border-slate-200 px-2 py-1 text-center text-amber-600 font-bold">${r.res.totalStars}★</td>
             <td class="border border-slate-200 px-2 py-1 text-center">${r.res.starScore}</td>
             <td class="border border-slate-200 px-2 py-1 text-center font-black ${f == null ? 'text-slate-300' : (f < 60 ? 'text-red-600' : 'text-slate-800')}">${f ?? '—'}</td></tr>`;
         }).join('')}</tbody></table>
         <p class="text-[11px] text-slate-400 mt-2">滑鼠移到「每週評分平均」上看每一週的分數。缺席＝那週有上課、沒登入、也沒拿星（0 分）。示範帳號（學號 00 結尾）不列入。
-          總星數＝開學到結算日拿到的星星，每一科不超過學生現在實際有的星數（最多 120）；⚠️＝歷程紀錄比實際多記，滑鼠移上去看是哪一科。</p>`;
+          總星數＝學生現在實際有的星數（和學生卡片、闖關基地同一個數字，最多 120）。</p>`;
     }
     function tsPick(c){ _tsCls = c; renderTerm(); }
     function _tsDownload(text, name){
