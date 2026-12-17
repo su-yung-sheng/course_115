@@ -382,5 +382,36 @@ section('★ 說明講的東西畫面上要有');
   v.done();
 }
 
+section('★★ 2026-12-17 強化：用拖的（老師：參考 5016B，一定要手動才能完成）');
+{
+  const v = mount({ big: true });
+  const src = read('shared/minlab.js').replace(/\/\*[\s\S]*?\*\//g, '');
+  ok(/拖進 🧠/.test(v.txt()) && /拖到 <b>⚖️ 比一比|拖到 ⚖️ 比一比/.test(v.host.innerHTML + v.txt()), '★ 說明講「拖進 🧠」「拖到 ⚖️ 比一比」');
+  ok(/touch-action:none/.test(src) && /getBoundingClientRect/.test(src) && !/elementFromPoint/.test(src), '★ 手指拖得動；放置目標用幾何量');
+  v.sim._drop(0, 'row');
+  ok(v.s().keep === null && /拖進 🧠/.test(v.txt()), '   還沒記住就拖回隊伍 ⇒ 提醒先拖進 🧠');
+  v.sim._drop(1, 'keep');
+  ok(v.s().keep === 1 && !!v.host.querySelector('#ml-cmpz'), '★ 拖進 🧠 ⇒ 記住；⚖️ 比一比那一格出現了');
+  v.sim._drop(2, 'keep');
+  ok(v.s().pick === null && /先把/.test(v.txt()) && /比一比/.test(v.txt()), '★★ 沒比過就想換 ⇒ 要先拖到 ⚖️ 比一比');
+  v.sim._drop(2, 'cmp');
+  ok(v.s().pick === 2 && /比一比：/.test(v.host.querySelector('#ml-cmpz').textContent), '★ 拖到 ⚖️ ⇒ 開始比');
+  v.sim._drop(3, 'cmp');
+  ok(v.s().pick === 2 && /先決定/.test(v.txt()), '   比到一半拖別人 ⇒ 先決定這一個');
+  const should = v.s().items[2].v < v.s().items[1].v;
+  v.sim._drop(2, should ? 'row' : 'keep');          // 故意做錯
+  ok(v.s().errs === 1 && v.s().pick === 2, '★★ 該換卻拖回隊伍（或反過來）⇒ 算錯、講為什麼，還在比');
+  v.sim._drop(2, should ? 'keep' : 'row');
+  ok(v.s().pick === null && v.s().keep === (should ? 2 : 1) && v.s().cmps === 1, '★★ 做對 ⇒ 換（拖進 🧠）或不換（拖回隊伍）生效');
+  [0, 3, 4].forEach(i => {
+    v.sim._drop(i, 'cmp');
+    const sw = v.s().items[i].v < v.s().items[v.s().keep].v;
+    v.sim._drop(i, sw ? 'keep' : 'row');
+  });
+  ok(v.s().passed && v.s().items[v.s().keep].v === Math.min(...v.s().items.map(p => p.v)), '★★ 全部用拖的也走得完，找到的是最矮的');
+  ok(!!v.btn(/換成他/) === false, '   通關後兩顆按鈕收起來');
+  v.done();
+}
+
 console.log('\n通過 ' + pass + '／失敗 ' + fail);
 process.exit(fail ? 1 : 0);

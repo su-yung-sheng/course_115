@@ -113,7 +113,7 @@ section('★★ 互動模組裡的字串也一樣');
   /* ★ 模組自己寫的訊息也是講給學生看的 —— 同一條規則。
      ⚠️ 這裡只能掃原始碼，所以判得寬一點：
         找「單引號字串裡有 **」，避免把註解裡的說明算進去。 */
-  const MODS = ['searchlab', 'sortlab', 'logiclab', 'minlab', 'editlab', 'birdlab', 'paramlab', 'anglelab', 'bigfind', 'bigcost',
+  const MODS = ['searchlab', 'sortlab', 'logiclab', 'minlab', 'editlab', 'birdlab', 'paramlab', 'anglelab', 'tracelab', 'insertlab', 'bigfind', 'bigcost',
                 'derive', 'quiz', 'blocks', 'combo'];
   const bad = [];
   MODS.forEach(m => {

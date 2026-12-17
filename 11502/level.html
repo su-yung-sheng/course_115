@@ -103,6 +103,8 @@
 <script src="../shared/birdlab.js"></script>   <!-- 第 4 關「小鳥試驗場」（2026-12-17） -->
 <script src="../shared/paramlab.js"></script>  <!-- 第 2 關「參數調音台」（2026-12-17） -->
 <script src="../shared/anglelab.js"></script>  <!-- 第 3 關「小貓繞一圈」（2026-12-17） -->
+<script src="../shared/tracelab.js"></script>  <!-- 第 7 關「當一次電腦」（2026-12-17） -->
+<script src="../shared/insertlab.js"></script> <!-- 第 8 關「拖牌插入」（2026-12-17） -->
 <script src="../shared/bigfind.js"></script>
 <script src="../shared/bigcost.js"></script>
 <!-- 期末檢核（第 10 關最後一步）。
@@ -233,6 +235,8 @@ function labMod(lab) {
   if (lab.kind === 'bird')   return window.BIRDLAB   || null;
   if (lab.kind === 'param')  return window.PARAMLAB  || null;
   if (lab.kind === 'angle')  return window.ANGLELAB  || null;
+  if (lab.kind === 'trace')  return window.TRACELAB  || null;
+  if (lab.kind === 'insert') return window.INSERTLAB || null;
   return null;
 }
 

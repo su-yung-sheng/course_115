@@ -155,9 +155,11 @@ if (!JSDOM) {
   {
     const lv = L['6-2-1'];
     ok(!!lv, '關卡存在');
-    eq(lv.lab, { kind: 'sort', mode: 'selection', order: 'asc', trace: true },
-       '★ 掛的是選擇排序的手動挑戰，而且開著變數追蹤');
-    ok(!!S.INFO[lv.lab.mode], '   lab.mode 在 SORTLAB.INFO 裡查得到');
+    /* 2026-12-17：第 6 關再掛一個「當一次電腦」（tracelab.js）—— 排序實驗室仍然是第一個 */
+    const lab0 = [].concat(lv.lab)[0];
+    eq(lab0, { kind: 'sort', mode: 'selection', order: 'asc', trace: true },
+       '★ （第一個）掛的是選擇排序的手動挑戰，而且開著變數追蹤');
+    ok(!!S.INFO[lab0.mode], '   lab.mode 在 SORTLAB.INFO 裡查得到');
     ok((lv.quiz || []).length >= 6, '概念檢測 ' + lv.quiz.length + ' 題');
     /* ⚠️⚠️ 2026-08-17 老師：「為什麼第十關概念檢測每一個提示都一樣？
        不是應該配合題目調整重點就好嗎？」
@@ -233,8 +235,10 @@ if (!JSDOM) {
   {
     const lv = L['6-2-2'];
     ok(!!lv, '關卡存在');
-    eq(lv.lab, { kind: 'sort', mode: 'insertion', order: 'asc' }, '★ 掛的是插入排序的手動挑戰');
-    ok(!!S.INFO[lv.lab.mode], '   lab.mode 在 SORTLAB.INFO 裡查得到');
+    /* 2026-12-17：第 7 關再掛一個「拖牌插入」（insertlab.js）—— 排序實驗室仍然是第一個 */
+    const lab0 = [].concat(lv.lab)[0];
+    eq(lab0, { kind: 'sort', mode: 'insertion', order: 'asc' }, '★ （第一個）掛的是插入排序的手動挑戰');
+    ok(!!S.INFO[lab0.mode], '   lab.mode 在 SORTLAB.INFO 裡查得到');
     ok((lv.quiz || []).length >= 6, '概念檢測 ' + lv.quiz.length + ' 題');
     /* ⚠️⚠️ 2026-08-17 老師：「為什麼第十關概念檢測每一個提示都一樣？
        不是應該配合題目調整重點就好嗎？」
@@ -607,8 +611,8 @@ if (!JSDOM) {
 
   console.log('\n── ★ 只有第 6 關開追蹤 ──');
   {
-    ok(L['6-2-1'].lab.trace === true, '★ 第 6 關開著（它要拼的正是這段程式）');
-    ok(!L['6-2-2'].lab.trace,
+    ok([].concat(L['6-2-1'].lab)[0].trace === true, '★ 第 6 關開著（它要拼的正是這段程式）');
+    ok(!L['6-2-2'].lab.trace && ![].concat(L['6-2-2'].lab)[0].trace,
        '★ 第 7 關沒開 —— 插入排序不挑最小值，開了會教錯');
   }
 
@@ -1304,9 +1308,10 @@ console.log('\n── ★★ 開場那三行也要畫重點（老師 2026-08-18�
     ok(/排序/.test(box) && /砍掉一半/.test(box),
        '★★ 第 10 關的引用框同時給得出**兩個**實驗室的規則');
     ok(/動手試一次/.test(box), '★★ 而且標題是「你在動手試一次做過的」');
-    /* 單一實驗室那條路不可以被改壞 —— 它給的是規則＋原理 */
+    /* 2026-12-17：第 6 關也改掛兩個（排序實驗室＋當一次電腦）——
+       這裡沒載 tracelab.js，引用框照樣要給得出選擇排序的規則（模組沒載到也不能整段消失） */
     const one = V2.QUIZ._refBox(V2.BLOCK_LEVELS['6-2-1'], 'lab');
-    ok(/最小/.test(one), '★ 只掛一個實驗室的關卡照舊（第 6 關：選擇排序的規則）');
+    ok(/最小/.test(one), '★ 第 6 關的引用框給得出選擇排序的規則');
   }
 }
 

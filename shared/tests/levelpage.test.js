@@ -36,7 +36,7 @@ function level(unitId, stars, tweak, moreCfg) {
   w.CONFIG = Object.assign(
     { TERM: '11502', UNITS: UNITS, AIGUIDE: { GAS_URL: 'x', KEY: '' }, COLLECTIONS: {} },
     moreCfg || {});
-  ['grading.js','readhold.js','blocks.js','derive.js','ai-guide.js','askai.js','combo.js','editlab.js','paramlab.js','anglelab.js','answer.js','quiz.js']
+  ['grading.js','readhold.js','blocks.js','derive.js','ai-guide.js','askai.js','combo.js','editlab.js','paramlab.js','anglelab.js','tracelab.js','insertlab.js','answer.js','quiz.js']
     .forEach(f => new Function('window', fs.readFileSync(path.join(root, 'shared', f), 'utf8'))(w));
   new Function('window', fs.readFileSync(path.join(root, '11502', 'content', 'blocks.js'), 'utf8'))(w);
   const code = html.match(/<script>\n(const \$[\s\S]*?)<\/script>/)[1];
@@ -562,14 +562,15 @@ section('🍔 套餐工廠只掛在第 1 關');
     const textOf = id => {
       const lv = LV[id];
       let t = JSON.stringify(lv);
-      if (lv.lab) {
-        const m = lv.lab.kind === 'sort' ? V.SORTLAB
-                : lv.lab.kind === 'search' ? V.SEARCHLAB : V.LOGICLAB;
-        const info = m && m.INFO && m.INFO[lv.lab.mode];
+      /* 2026-12-17：lv.lab 可以是陣列（第 4、7、10 關掛兩個）—— 每一個都要算進來 */
+      [].concat(lv.lab || []).forEach(l => {
+        const m = l.kind === 'sort' ? V.SORTLAB
+                : l.kind === 'search' ? V.SEARCHLAB : l.kind === 'logic' ? V.LOGICLAB : null;
+        const info = m && m.INFO && m.INFO[l.mode];
         if (info) t += JSON.stringify(info);
-        if (lv.lab.kind === 'logic') t += JSON.stringify(m.FORMS);
-        if (lv.lab.trace && V.SORTLAB.TRACE_CODE) t += JSON.stringify(V.SORTLAB.TRACE_CODE);
-      }
+        if (l.kind === 'logic') t += JSON.stringify(m.FORMS);
+        if (l.trace && V.SORTLAB.TRACE_CODE) t += JSON.stringify(V.SORTLAB.TRACE_CODE);
+      });
       return t;
     };
 
