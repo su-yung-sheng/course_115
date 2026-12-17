@@ -99,6 +99,7 @@
 <script src="../shared/searchlab.js"></script>
 <script src="../shared/logiclab.js"></script>
 <script src="../shared/minlab.js"></script>
+<script src="../shared/editlab.js"></script>   <!-- 第 1 關「改需求大挑戰」（2026-12-17） -->
 <script src="../shared/bigfind.js"></script>
 <script src="../shared/bigcost.js"></script>
 <!-- 期末檢核（第 10 關最後一步）。
@@ -225,6 +226,7 @@ function labMod(lab) {
   if (lab.kind === 'sort')   return window.SORTLAB   || null;
   if (lab.kind === 'logic')  return window.LOGICLAB  || null;
   if (lab.kind === 'min')    return window.MINLAB    || null;
+  if (lab.kind === 'edit')   return window.EDITLAB   || null;
   return null;
 }
 

@@ -36,7 +36,7 @@ function level(unitId, stars, tweak, moreCfg) {
   w.CONFIG = Object.assign(
     { TERM: '11502', UNITS: UNITS, AIGUIDE: { GAS_URL: 'x', KEY: '' }, COLLECTIONS: {} },
     moreCfg || {});
-  ['grading.js','readhold.js','blocks.js','derive.js','ai-guide.js','askai.js','combo.js','answer.js','quiz.js']
+  ['grading.js','readhold.js','blocks.js','derive.js','ai-guide.js','askai.js','combo.js','editlab.js','answer.js','quiz.js']
     .forEach(f => new Function('window', fs.readFileSync(path.join(root, 'shared', f), 'utf8'))(w));
   new Function('window', fs.readFileSync(path.join(root, '11502', 'content', 'blocks.js'), 'utf8'))(w);
   const code = html.match(/<script>\n(const \$[\s\S]*?)<\/script>/)[1];
@@ -89,8 +89,10 @@ section('步驟的順序');
   const s = stepsOf(level('4-2-1'));
   /* ⚠️ 2026-08-10 第 1 關多了「套餐工廠」，同一天「確認理解」併回問題分析
      （圈選題和寫作題本來就是那一段的一部分，搬到另一頁等於把一件事切兩半）。 */
-  const want = ['情境解說','套餐工廠','問題分析','概念檢測','程式拼圖','實作測試'];
-  ok(s.length === want.length, '第 1 關有六步（' + s.join(' ') + '）');
+  /* ⚠️ 2026-12-17 第 1 關多了「動手試一次」（改需求大挑戰，shared/editlab.js）——
+     排在問題分析之後、概念檢測之前（和其他關的實驗室同一個位置）。 */
+  const want = ['情境解說','套餐工廠','問題分析','動手試一次','概念檢測','程式拼圖','實作測試'];
+  ok(s.length === want.length, '第 1 關有七步（' + s.join(' ') + '）');
   want.forEach((n, i) => ok((s[i] || '').indexOf(n) >= 0, '   第 ' + (i + 1) + ' 步是「' + n + '」'));
 }
 {
