@@ -3003,7 +3003,7 @@ const __bn = bonusOf(student, sub.key);
           <label class="text-xs font-bold text-slate-600">去掉最低幾週<input id="tsDrop" type="number" min="0" max="10" class="ts-in mt-1 w-full text-sm border border-slate-300 rounded-lg px-2 py-1.5"></label>
         </div>
         <div class="flex flex-wrap gap-2 mb-3">
-          <button onclick="loadTerm()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg text-sm transition">讀取全部班級並計算</button>
+          <button id="tsLoadBtn" onclick="loadTerm()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg text-sm transition">讀取全部班級並計算</button>
           <button onclick="exportTermCsv()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-sm transition">匯出學期成績 CSV</button>
           <button onclick="exportTermWeeklyCsv()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-sm transition">匯出每週明細 CSV</button>
           <span id="tsStatus" class="text-sm text-slate-500 self-center"></span>
@@ -3011,7 +3011,8 @@ const __bn = bonusOf(student, sub.key);
         <p id="tsFormula" class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-lg p-3 mb-4 leading-relaxed"></p>
         <div id="tsSummary"></div>
         <div id="tsPills" class="flex flex-wrap gap-1.5 my-3"></div>
-        <div id="tsTable" class="overflow-x-auto text-sm text-slate-500">設定好之後按「讀取全部班級並計算」。讀一次之後，改比重、目標星數、結算日都會馬上重算，不必再讀。</div>
+        <div id="tsTable" class="overflow-x-auto text-sm text-slate-500">設定好之後按「讀取全部班級並計算」。讀一次之後，改比重、目標星數、結算日都會馬上重算，不必再讀；
+          學生交了新作業、或老師調整過星星，要按「🔄 重新讀取」才會抓到最新的資料。</div>
       </div>
     </div>
   </div>
@@ -4289,8 +4290,10 @@ const __bn = bonusOf(student, sub.key);
           st.textContent = `讀取學生進度… ${done} / ${students.length}`;
         }
         _tsRaw = { students, docs, sched, demo, at: Date.now() };
+        document.getElementById('tsLoadBtn').textContent = '🔄 重新讀取（星星有更新時按）';
         const bad = students.filter(s => docs[s.studentId] === null).length;
-        st.textContent = `✅ 已讀取 ${students.length} 位學生（示範帳號 ${demo} 個不列入）` + (bad ? `　⚠️ ${bad} 位讀取失敗，請重按一次` : '');
+        const hm = new Date(_tsRaw.at).toTimeString().slice(0, 5);
+        st.textContent = `✅ ${hm} 讀取 ${students.length} 位學生（示範帳號 ${demo} 個不列入）` + (bad ? `　⚠️ ${bad} 位讀取失敗，請重按一次` : '');
         renderTerm();
       } catch (e) {
         st.textContent = '';
@@ -4306,15 +4309,21 @@ const __bn = bonusOf(student, sub.key);
         `每週分數 ＝ ${o.base} ＋ 星數×${o.per}（最高 100）；0 星有登入 ${o.base}、0 星沒登入 0；<b>停課週不列入平均</b>` +
         (o.dropLowest ? `；去掉最低 ${o.dropLowest} 週` : '') + `。<br>` +
         `星數分數 ＝ ${o.starBase} ＋ ${100 - o.starBase} × 總星數 ÷ ${o.target}（${o.target} 顆以上 100 分）。` +
-        `總星數＝開學到結算日新增的星星。結算日 ${_tsEsc(end)} 之後拿到的星星不算；結算日那一週只算結算日以前的課。共 ${_tsN} 週。`;
+        `總星數＝開學到結算日拿到的星星（每一科不超過現在實際有的星數）。結算日 ${_tsEsc(end)} 之後拿到的星星不算；結算日那一週只算結算日以前的課。共 ${_tsN} 週。`;
       const box = document.getElementById('tsTable');
       if (!_tsRaw) return;
       if (!_tsN) { box.textContent = '結算日要在學期開始日之後。'; return; }
       _tsRows = _tsRaw.students.map(s => {
         const data = _tsRaw.docs[s.studentId] || {};
         const hist = (window.GRADING && GRADING.statHistory) ? GRADING.statHistory(data) : (data.history || []);
+        /* ★ 12-17：每一科壓在「現在實際有的星數」以下（和學生卡片、闖關基地同一支 GRADING.moduleStars）。
+             見 shared/termscore.js 開頭「為什麼會超過 120」。 */
+        const current = {};
+        (GRADING.STAR_MODULES || ['ethics', 'thinking', 'flowchart', 'scratch']).forEach(k => {
+          current[k] = GRADING.moduleStars(data.modules || {}, k, data.history || []);
+        });
         const res = TERMSCORE.student({ hist, attendance: data.attendance, sched: _tsRaw.sched, cls: String(s.cls),
-          start, end, evStars: _evStars, opts: o });
+          start, end, evStars: _evStars, opts: o, current });
         return { cls: String(s.cls), no: s.no, name: s.name || '', id: s.studentId, res, failed: _tsRaw.docs[s.studentId] === null };
       }).sort((a, b) => a.cls.localeCompare(b.cls) || (Number(a.no) || 0) - (Number(b.no) || 0));
 
@@ -4338,7 +4347,9 @@ const __bn = bonusOf(student, sub.key);
         <div><div class="text-xs font-bold text-slate-600 mb-1">總星數分布（每 10 顆一格；定「目標星數」參考用，不排名）</div>
           ${dist.map(d => `<div class="flex items-center gap-2 text-xs"><span class="w-16 text-right text-slate-500">${d.from}～${d.to}</span>
             <span class="h-3 rounded bg-amber-400" style="width:${Math.max(2, d.count / maxC * 70)}%"></span><span class="text-slate-600">${d.count}</span></div>`).join('')}
-          <div class="text-[11px] text-slate-400 mt-1">目前目標 ${o.target} 顆：達到的有 ${_tsRows.filter(r => r.res.totalStars >= o.target).length} 人</div></div></div>`;
+          <div class="text-[11px] text-slate-400 mt-1">目前目標 ${o.target} 顆：達到的有 ${_tsRows.filter(r => r.res.totalStars >= o.target).length} 人</div>
+          ${(() => { const n = _tsRows.filter(r => Object.keys(r.res.over).length).length;
+            return n ? `<div class="text-[11px] text-amber-700 mt-1">⚠️ ${n} 人的歷程紀錄比實際星數多，已以實際星數為準（表格裡標 ⚠️，滑鼠移上去看是哪一科）</div>` : ''; })()}</div></div>`;
 
       if (_tsCls !== 'all' && !classes.includes(_tsCls)) _tsCls = 'all';
       document.getElementById('tsPills').innerHTML = ['all', ...classes].map(c =>
@@ -4359,11 +4370,12 @@ const __bn = bonusOf(student, sub.key);
             <td class="border border-slate-200 px-2 py-1 text-center">${r.res.held}</td>
             <td class="border border-slate-200 px-2 py-1 text-center ${r.res.absent ? 'text-red-500' : 'text-slate-300'}">${r.res.absent}</td>
             <td class="border border-slate-200 px-2 py-1 text-center cursor-help" title="${_tsEsc(w)}">${r.res.weeklyAvg ?? '—'}</td>
-            <td class="border border-slate-200 px-2 py-1 text-center text-amber-600 font-bold">${r.res.totalStars}★</td>
+            <td class="border border-slate-200 px-2 py-1 text-center text-amber-600 font-bold"${Object.keys(r.res.over).length ? ` title="${_tsEsc(TERMSCORE.overNote(r.res.over))}"` : ''}>${r.res.totalStars}★${Object.keys(r.res.over).length ? ' <span class="cursor-help">⚠️</span>' : ''}</td>
             <td class="border border-slate-200 px-2 py-1 text-center">${r.res.starScore}</td>
             <td class="border border-slate-200 px-2 py-1 text-center font-black ${f == null ? 'text-slate-300' : (f < 60 ? 'text-red-600' : 'text-slate-800')}">${f ?? '—'}</td></tr>`;
         }).join('')}</tbody></table>
-        <p class="text-[11px] text-slate-400 mt-2">滑鼠移到「每週評分平均」上看每一週的分數。缺席＝那週有上課、沒登入、也沒拿星（0 分）。示範帳號（學號 00 結尾）不列入。</p>`;
+        <p class="text-[11px] text-slate-400 mt-2">滑鼠移到「每週評分平均」上看每一週的分數。缺席＝那週有上課、沒登入、也沒拿星（0 分）。示範帳號（學號 00 結尾）不列入。
+          總星數＝開學到結算日拿到的星星，每一科不超過學生現在實際有的星數（最多 120）；⚠️＝歷程紀錄比實際多記，滑鼠移上去看是哪一科。</p>`;
     }
     function tsPick(c){ _tsCls = c; renderTerm(); }
     function _tsDownload(text, name){
@@ -4378,7 +4390,7 @@ const __bn = bonusOf(student, sub.key);
     }
     function exportTermWeeklyCsv(){
       if (!_tsRows.length) { showToast('請先按「讀取全部班級並計算」', true); return; }
-      _tsDownload(TERMSCORE.weeklyCsv(_tsRows, _tsN), `每週評分_全部班級_結算到${document.getElementById('tsEnd').value}.csv`);
+      _tsDownload(TERMSCORE.weeklyCsv(_tsRows, _tsN, document.getElementById('tsStart').value), `每週評分_全部班級_結算到${document.getElementById('tsEnd').value}.csv`);
     }
     window.openTermModal = openTermModal; window.closeTermModal = closeTermModal;
     window.loadTerm = loadTerm; window.tsPick = tsPick;

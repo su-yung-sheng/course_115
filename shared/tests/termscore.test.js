@@ -126,10 +126,43 @@ section('⑤ 示範帳號與 CSV');
   const r = TS.student({ S, hist: [{ at: at(thu(0)), stars: 2 }], attendance: { [thu(0)]: 1 }, sched, cls: '801', start: START, end: '2026-10-11', evStars: e => e.stars });
   const rows = [{ cls: '801', no: 3, name: '王, 小明', id: '1410103', res: r }];
   const sum = TS.summaryCsv(rows).split('\n');
-  eq(sum[0], '班級,座號,姓名,學號,上課週數,缺席週數,每週評分平均,總星數,星數分數,學期成績', '學期成績 CSV 的欄位');
+  eq(sum[0], '班級,座號,姓名,學號,上課週數,缺席週數,每週評分平均,總星數,星數分數,學期成績,備註', '學期成績 CSV 的欄位');
   ok(sum[1].startsWith('801,3,"王, 小明",1410103,'), '姓名有逗號會包引號');
-  const wk = TS.weeklyCsv(rows, 6).split('\n');
-  eq(wk[1].split(',').slice(-3), ['0', '', '2'], '★ 每週明細：第 5 週缺席 0、第 6 週停課留空（和每週評分的 CSV 一樣），最後一欄總星數');
+  const wk = TS.weeklyCsv(rows, 6, START).split('\n');
+  eq(wk[2].split(',').slice(-3), ['0', '', '2'], '★ 每週明細：第 5 週缺席 0、第 6 週停課留空（和每週評分的 CSV 一樣），最後一欄總星數');
+
+  section('⑤b 每週明細對應上課日期（老師 12-17）');
+  eq(wk[0].split(',').slice(3, 5), ['第1週（8/31–9/6）', '第2週（9/7–9/13）'], '★ 標題：週次＋那一週的日期範圍');
+  eq(wk[1].split(','), ['801', '', '上課日', '9/3', '9/10', '9/17', '9/24', '10/1', '停課', ''], '★ 每一班前面一列「上課日」：實際上課的日期，停課寫「停課」');
+  const r7 = TS.student({ S, hist: [], attendance: {}, sched, cls: '801', start: START, end: '2026-10-18' });
+  eq(TS.weeklyCsv([{ cls: '801', no: 1, name: 'A', res: r7 }], 7, START).split('\n')[1].split(',').slice(-2), ['10/16', ''], '補課那週寫補課的日期');
+  const two = TS.weeklyCsv([{ cls: '801', no: 1, name: 'A', res: r }, { cls: '801', no: 2, name: 'B', res: r }, { cls: '802', no: 1, name: 'C', res: r }], 6, START).split('\n');
+  eq(two.map(l => l.split(',')[2]), ['姓名', '上課日', 'A', 'B', '上課日', 'C'], '　每一班只有一列上課日，放在那一班最前面');
+}
+
+section('④b 總星數不超過學生現在實際有的星數（老師 12-17：為什麼會超過 120？）');
+{
+  const att = Object.fromEntries(Array.from({ length: 13 }, (_, i) => [thu(i), 1]));
+  const hist = [
+    { module: 'thinking', at: at(thu(0)), stars: 2 }, { module: 'thinking', at: at(thu(1)), stars: 2 },   // 同一題記了兩次
+    { module: 'scratch', at: at(thu(2)), stars: 1, kind: 'bonus' },                                      // 加分，但那一關沒有原始星數
+    { module: 'ethics', at: at(thu(3)), stars: 3 },
+    { module: 'ethics', at: at('2026-12-03'), stars: 2 },                                                // 結算日之後
+  ];
+  const base = { S, hist, attendance: att, sched, cls: '801', start: START, end: '2026-11-26', evStars: e => e.stars };
+  const old = TS.student(base);
+  eq(old.totalStars, 8, '不給實際星數 ⇒ 照舊只加流水帳（2＋2＋1＋3）');
+  const r = TS.student({ ...base, current: { ethics: 5, thinking: 2, flowchart: 0, scratch: 0 } });
+  eq(r.totalStars, 5, '★★ 每一科取 min(流水帳到結算日, 現在實際)：運算思維 min(4,2)＋程式 min(1,0)＋倫理 min(3,5) ＝ 5');
+  eq(r.histStars, 8, '　流水帳的合計還留著（對照用）');
+  eq(r.over, { thinking: { hist: 4, now: 2 }, scratch: { hist: 1, now: 0 } }, '★ 記下哪一科流水帳多記');
+  eq(TS.overNote(r.over), '歷程多記，以實際星數為準：運算思維 4→2、程式設計 1→0', '　備註文字');
+  eq(r.weeks.map(w => w.score).slice(0, 4), [68, 68, 64, 72], '★ 每週分數不受影響（還是照每週評分的流水帳）');
+  const big = TS.student({ ...base, hist: Array.from({ length: 80 }, (_, i) => ({ module: 'flowchart', at: at(thu(i % 12)), stars: 2 })),
+    current: { ethics: 30, thinking: 20, flowchart: 30, scratch: 40 } });
+  eq(big.totalStars, 30, '★★ 流水帳 160 顆、流程圖實際 30 ⇒ 只算 30（不會超過 120）');
+  const neg = TS.student({ ...base, hist: [{ module: 'scratch', at: at(thu(0)), stars: 1 }, { module: 'scratch', at: at(thu(1)), stars: -1 }], current: { scratch: 4 } });
+  eq(neg.totalStars, 0, '取消加分（−1）會抵掉');
 }
 
 section('⑥ 教師端接上這一支');
@@ -144,6 +177,10 @@ section('⑥ 教師端接上這一支');
   ok(!/weekScore|\* o\.per|o\.base \+/.test(R.replace(/每週分數 ＝ \$\{o\.base\} ＋ 星數×\$\{o\.per\}/, '')), '★ 教師端不另寫一份分數算法（只畫表）');
   ok(/for \(let i = 0; i < students\.length; i \+= 20\)/.test(T), '一次最多 20 個請求');
   ok(/\.ts-in'\)\.forEach\(el => el\.addEventListener\('input'/.test(T), '改參數馬上重算，不必再讀雲端');
+  ok(/current\[k\] = GRADING\.moduleStars\(data\.modules \|\| \{\}, k, data\.history \|\| \[\]\)/.test(T) && /opts: o, current \}\)/.test(T),
+     '★★ 實際星數用 GRADING.moduleStars（和學生卡片、闖關基地同一支）');
+  ok(/tsLoadBtn'\)\.textContent = '🔄 重新讀取/.test(T), '★ 讀過之後按鈕變成「重新讀取」（星星更新後按它才會抓新資料）');
+  ok(/TERMSCORE\.weeklyCsv\(_tsRows, _tsN, document\.getElementById\('tsStart'\)\.value\)/.test(T), '每週明細 CSV 帶開學日（標題才有日期）');
 }
 
 console.log('\n通過 ' + pass + '／失敗 ' + fail);
