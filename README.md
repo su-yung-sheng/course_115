@@ -722,6 +722,7 @@ course_115/
 │   ├── labkit.js      ★  5016B 五節共用的實驗室引擎
 │   ├── ultralab.js maplab.js potlab.js rgblab.js planlab.js     暖身（第 1～5 節）
 │   ├── doorlab.js lightlab.js fanlab.js mixlab.js projlab.js    檢核（第 1～5 節）
+│   ├── blindlab.js barlab.js camlab.js panellab.js planlab2.js   下學期 5016B（暖身＋檢核各一支）
 │   ├── ai-guide.js askai.js aiguide.gs       AI 助教（金鑰只在 GAS 屬性裡）
 │   ├── backend.ipynb filebackup.gs firestore.rules
 │   ├── check.py  hooks/pre-commit
@@ -1163,6 +1164,21 @@ lab: { unit, warm, checks, warmTitle }    ← 暖身關卡 ＋ 動手檢核
 | 3 | 可變電阻怎麼接、馬達轉速 | `potlab.js` | `fanlab.js` |
 | 4 | 三原色混色 | `rgblab.js` | `mixlab.js` |
 | 5 | 專題設計單 ＋ 成果發表 | `planlab.js` | `projlab.js` |
+
+**下學期（11502，老師 2026-12-17）同一個規格、換一組元件**：輸入 光照度感測器、搖桿 × 輸出 伺服馬達、LED 矩陣（MAX7219 8×8），
+兩兩配成四節；配分、依序開放、老師通關都和上學期一樣（名冊欄位 `arduino_11502_json`）。
+每一支 `*lab.js` 同時放那一節的暖身與檢核：
+
+| 節 | 主題 | 暖身＋檢核 | 這一節的概念 |
+|---|---|---|---|
+| 1 | 自動百葉窗（光照度 × 伺服） | `blindlab.js`（BLINDWARM／BLINDLAB） | 伺服「轉到幾度」、兩條門檻中間不動 |
+| 2 | 光照儀表板（光照度 × 矩陣） | `barlab.js`（BARWARM／BARLAB） | (x, y) 從 0 開始、對應（小數捨去） |
+| 3 | 門口監視器（搖桿 × 伺服） | `camlab.js`（JOYWARM／CAMLAB，另有畫面上的搖桿 JOYPAD） | 推著才轉、放開就停、0～180 擋住 |
+| 4 | 中控面板（搖桿 × 矩陣） | `panellab.js`（PANELWARM／PANELLAB） | 左右管 x、上下管 y，邊界是 < 7 |
+| 5 | 自己的專案（專題文件） | `planlab2.js` ＋ `projlab.js`（兩學期共用） | 同上學期第五節 |
+
+⚠️ 下學期的「邏輯解析」直接拿 `runanim.js` 的 `LESSONS.b1～b4` 那幾行畫（不另寫一份）；
+模擬任務在 `simtask.js` 的 `TASKS.b1～b4`。腳位老師之後補上。測試：`shared/tests/lab11502.test.js`。
 
 第五節是**自己的專案**：從四個元件裡選 **1 個輸入 ＋ 2 個輸出**，
 決定自動模式（超音波）或手動模式（可變電阻），

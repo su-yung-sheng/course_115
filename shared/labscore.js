@@ -22,7 +22,9 @@
        ⚠️ 放在名冊：名冊只有老師寫得動，學生改不了驗收和放行。
    ⚠️ 不寫 stars、不寫 status —— 專題卡的 maxStars 是 0，寫了星星總進度會超過 100%。
 
-   ★ 2026-11-30 老師：「存檔、成績、通關一起規劃」⇒ 下學期（11502 Arduino 智慧專題，PBL）也用這一份。
+   ★ 2026-11-30 老師：「存檔、成績、通關一起規劃」⇒ 下學期（11502）也用這一份。
+     ★★ 2026-12-17：下學期改回和上學期同一個規格（四節實作＋專題，配分一樣），見下面 SPEC_11502。
+        下面這段 11-30 的說明是舊版（PBL），留著當紀錄：
      規則寫成「規格」：LABSCORE ＝ 上學期（和以前一模一樣，所有呼叫端不必改）；
      LABSCORE.forTerm('11502') ＝ 下學期那一份（同樣的函式、不同的配分與名稱）。
        下學期 100 分（老師選「重作品」）：
@@ -67,35 +69,26 @@
     SUSPECT: { warm: 20000, sim: 15000, checks: 45000 }
   };
 
-  /* ── 下學期（11502）Arduino 智慧專題（PBL）：老師 2026-11-30 ── */
+  /* ── 下學期（11502）：老師 2026-12-17 改回和上學期**同一個規格** ──
+     「與上學期相同的規格，四節課，最後是專題文件」⇒ 四節實作（兩個輸入 × 兩個輸出的四種組合）＋第五節專題。
+     元件換新：輸入 光照度、搖桿；輸出 伺服馬達、LED 矩陣（MAX7219 8×8）。
+     ⚠️ 11-30 那一版（PBL：找問題、拆解、選元件、做原型、發表；配分 10／10／10／30／40、modules.arduino.work）
+        整個換掉 —— 那時下學期還沒開始，學生還沒有任何 11502 的紀錄，所以不必搬資料。
+        舊頁面封存在 _archive/2026-12-17-11502-5016B-PBL版/。
+     ★ 配分、計時、完成條件都和上學期一樣；只有名稱與名冊欄位不同（arduino_11502_json）。 */
   var SPEC_11502 = {
-    TERM: '11502', NAME: '5016B Arduino 智慧專題', FIELD: 'arduino_11502_json',
-    POINTS: {
-      u1: { done: 10, verify: 0 },
-      u2: { done: 10, verify: 0 },
-      u3: { done: 10, verify: 0 },
-      u4: { done: 10, verify: 20 },
-      u5: { done: 10, verify: 30 }
-    },
+    TERM: '11502', NAME: '5016B 智慧家居機電專題（下學期）', FIELD: 'arduino_11502_json',
+    POINTS: SPEC_11501.POINTS,
     /* ＝11502/5016b.html 的卡片標題（測試會比對） */
     TITLES: {
-      u1: '找問題：什麼東西該自己動', u2: '拆解：感測 → 判斷 → 驅動', u3: '選元件：感官與手腳',
-      u4: '做原型：門檻要設多少', u5: '發表：做出專屬於你的作品'
+      u1: '自動百葉窗：光照度與伺服馬達', u2: '光照儀表板：光照度與 LED 矩陣', u3: '門口監視器：搖桿與伺服馬達',
+      u4: '中控面板：搖桿與 LED 矩陣', u5: '自己的專案：從想法到成果'
     },
-    LESSON_PART: {                                         // 每一節「學生完成」那一格叫什麼
-      u1: { done: '選好題目', verify: '老師通關' },
-      u2: { done: '拆解三步', verify: '老師通關' },
-      u3: { done: '挑好元件', verify: '老師通關' },
-      u4: { done: '模擬測試', verify: '老師驗收原型' },
-      u5: { done: '作品卡', verify: '老師驗收發表' }
-    },
-    DONE_PARTS: ['done'],
-    ANY_PARTS: ['done'],
-    DONE_TXT: '這一節的任務',
-    WAIT_TXT: '等老師通關',
-    TIME_PARTS: { u1: ['done'], u2: ['done'], u3: ['done'], u4: ['done'], u5: ['done'] },
-    SHORT: { done: '用時' }, SHORT5: { done: '用時' },
-    SUSPECT: {}                                            // PBL 不看「快得不合理」（想題目沒有標準用時）
+    PART_NAME: SPEC_11501.PART_NAME, U5_NAME: SPEC_11501.U5_NAME,
+    DONE_PARTS: SPEC_11501.DONE_PARTS, ANY_PARTS: SPEC_11501.ANY_PARTS,
+    DONE_TXT: SPEC_11501.DONE_TXT, WAIT_TXT: SPEC_11501.WAIT_TXT,
+    TIME_PARTS: SPEC_11501.TIME_PARTS, SHORT: SPEC_11501.SHORT, SHORT5: SPEC_11501.SHORT5,
+    SUSPECT: SPEC_11501.SUSPECT
   };
 
   var NUM_ZH = { u1: '一', u2: '二', u3: '三', u4: '四', u5: '五' };

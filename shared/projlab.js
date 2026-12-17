@@ -84,7 +84,7 @@
   var EXAMPLE = { problem: SHOW_Q[0].ph[0], why: SHOW_Q[1].ph[0],
                   trouble: SHOW_Q[2].ph[0], fix: SHOW_Q[2].ph[1], learn: SHOW_Q[2].ph[2] };
   /* ★ 老師 2026-12-14：錯誤訊息要說**哪一格、差多少、舉個例子** —— 只說「還沒填完」學生不知道從哪改。 */
-  function sayShow(r) {
+  function sayShow(r, ex) {
     if (r.how === 'nosim') {
       if (r.n != null && r.n < NEED_VERSIONS)
         return '⚠️ 先完成上一頁的 **🧪 模擬測試**：設計日誌現在 ' + r.n + ' 版，至少 ' + NEED_VERSIONS + ' 版（還差 ' + (NEED_VERSIONS - r.n) + ' 版）' +
@@ -100,7 +100,7 @@
       return '⚠️ 還有沒填完的（每一格至少 ' + MIN + ' 個字）：' +
              r.miss.map(function (k) {
                return '\n· **' + LABEL[k] + '**：' + (r.len ? '現在 ' + r.len[k] + ' 個字' : '還不夠') +
-                      ' —— ' + EXAMPLE[k];
+                      ' —— ' + ((ex && ex[k]) || EXAMPLE[k]);
              }).join('');
     return '';
   }
@@ -113,8 +113,9 @@
     strip: ['馬達', '風扇', '轉速'], moto: ['燈條', '燈號', 'LED', '亮燈', '變色']
   };
   var MIX_LABEL = { problem: '第一句', why: '門檻的理由', trouble: '我遇到…', fix: '最後用…解決', learn: '我學到…', why0: '設計日誌的理由' };
-  function mixWarn(v, inKey, outKey, names) {
-    var hits = [], words = (OTHER_WORDS[inKey] || []).concat(OTHER_WORDS[outKey] || []);
+  function mixWarn(v, inKey, outKey, names, other) {
+    var W = other || OTHER_WORDS;                         // ★ 2026-12-17：下學期的元件名稱由 kit（planlab2）給
+    var hits = [], words = (W[inKey] || []).concat(W[outKey] || []);
     Object.keys(MIX_LABEL).forEach(function (k) {
       var t = String((v && v[k]) || '');
       words.forEach(function (w) { if (t.indexOf(w) >= 0 && !hits.some(function (h) { return h.w === w; })) hits.push({ k: k, w: w }); });
@@ -439,6 +440,8 @@
     ensureCss();
     /* ★ 2026-12-14：訊息裡的換行要真的換行 —— 原本 \n 在畫面上被吃成空白，錯在哪、怎麼改、範例全擠成一行 */
     var esc = LK().esc, md = function (t) { return LK().md(t).replace(/\n/g, '<br>'); }, K = opts.kit || null;
+    /* 成果發表的範例：下學期（planlab2）換成這學期的元件；上學期照舊 */
+    function ph(k, def) { return (K && K.SHOW_PH && K.SHOW_PH[k]) || def; }
     var plan = opts.plan || null;
     var scene = (plan && plan.scene) || '我的專題';
     var tab = 'sim';
@@ -517,6 +520,7 @@
     function needWhy() { return !lastLog() || changes().length > 0; }
     /* 理由的範例照輸入換 —— 選旋鈕的人看到「30 公分」只會更混亂 */
     function whyEx(first) {
+      if (K && K.whyEx) return K.whyEx((inSpec() || {}).key, first);      // ★ 下學期（planlab2）自己給範例
       var pot = (inSpec() || {}).key === 'pot';
       if (first) return pot ? '例：旋鈕轉過一半才算想要它動，所以門檻設 50' : '例：人走到門口大約 30 公分，所以門檻設 15 應該夠';
       return pot ? '例：上一版轉到 80 % 還不會轉，太晚了' : '例：上一版人走到 30 公分還不會亮，太晚了';
@@ -559,6 +563,10 @@
     }
     function stageHtml(raw, look, caption, condTxt) {
       var i = inSpec(), o = outSpec(), out;
+      /* ★ 2026-12-17：下學期的元件（伺服、矩陣、光照、搖桿）由 kit 畫 */
+      if (K && K.lookHtml && K.inHtml)
+        return '<div class="pj-phase">' + (caption || '') + '</div>' + K.inHtml(raw, i.key) +
+          '<div class="pj-read">' + esc(condTxt || '') + '</div>' + K.lookHtml(look, o.key);
       if (o.key === 'moto') out = LK().fanHtml(look.fan, K.SPD) + '<div class="pj-read">轉速 ' + String(look.fan).replace(/^-/, '−') + '</div>';
       else out = '<div class="pj-strip">' + look.leds.map(function (c) {
         return '<div class="pj-led" style="' + (c ? 'background:' + c + ';box-shadow:0 0 10px ' + c : '') + '"></div>';
@@ -575,6 +583,9 @@
       var i = inSpec(), o = outSpec(), d = f.design;
       var opt = function (list, v) { return list.map(function (a) { return '<option' + (v === a ? ' selected' : '') + '>' + esc(a) + '</option>'; }).join(''); };
       var idle = K.idleState();
+      /* 測試點的範例與提示（下學期由 kit 給；上學期照舊） */
+      var tx = K.testEx ? K.testEx(i.key) : { yes: i.key === 'us' ? 30 : 80, no: i.key === 'us' ? 150 : 10 };
+      var th = K.testHint ? K.testHint(i.key) : { yes: i.key === 'us' ? '站在門口' : '想要它動的時候', no: i.key === 'us' ? '還在走廊另一頭' : '不想要它動的時候' };
       view(
         '<div class="pj-ask">🧪 <b>模擬測試</b>　—— 不用寫程式：系統照你的設計寫好了，你只要判斷它做得對不對，不對就改設計。</div>' +
         '<div class="pj-ed">' +
@@ -588,11 +599,11 @@
         '</div>' +
         '<div class="pj-ask" style="margin-top:12px">🎯 兩個測試點（你來決定：什麼時候該做、什麼時候不該做）</div>' +
         '<div class="pj-fill"><span class="pj-pre">' + esc(i.yesAt) + '</span>' +
-          '<input class="pj-n" id="pj-yes" value="' + esc(f.yes) + '" placeholder="例：' + (i.key === 'us' ? '30' : '80') + '">' +
-          '<span class="pj-post">' + esc(i.unit) + '的時候，<b>要</b>做「那麼」（例：' + (i.key === 'us' ? '站在門口' : '想要它動的時候') + '）</span></div>' +
+          '<input class="pj-n" id="pj-yes" value="' + esc(f.yes) + '" placeholder="例：' + tx.yes + '">' +
+          '<span class="pj-post">' + esc(i.unit) + '的時候，<b>要</b>做「那麼」（例：' + esc(th.yes) + '）</span></div>' +
         '<div class="pj-fill"><span class="pj-pre">' + esc(i.noAt) + '</span>' +
-          '<input class="pj-n" id="pj-no" value="' + esc(f.no) + '" placeholder="例：' + (i.key === 'us' ? '150' : '10') + '">' +
-          '<span class="pj-post">' + esc(i.unit) + '的時候，<b>不應該</b>做（例：' + (i.key === 'us' ? '還在走廊另一頭' : '不想要它動的時候') + '）</span></div>' +
+          '<input class="pj-n" id="pj-no" value="' + esc(f.no) + '" placeholder="例：' + tx.no + '">' +
+          '<span class="pj-post">' + esc(i.unit) + '的時候，<b>不應該</b>做（例：' + esc(th.no) + '）</span></div>' +
         '<div class="pj-why" id="pj-whybox" data-k="' + esc(changes().join('｜')) + '">' + whyBox() + '</div>' +
         '<div class="dl-row"><button class="dl-go" id="pj-run">▶ 生成程式並執行</button>' +
           '<button class="dl-go" id="pj-skip" style="background:#94a3b8;display:none">⏩ 直接看結果</button></div>' +
@@ -629,7 +640,7 @@
     function doRun() {
       grabSim();
       var i = inSpec(), n = Number(f.design.value), rg = '**' + i.lo + '～' + i.hi + ' ' + i.unit + '**';
-      var tEx = '例如 ' + (i.key === 'pot' ? '50' : '40');
+      var tEx = '例如 ' + (K && K.TERM === '11502' ? '700' : (i.key === 'pot' ? '50' : '40'));
       if (f.design.value === '') return simMsg('⚠️ 「如果」那一行的門檻還沒填 —— 填 ' + rg + ' 之間的數字，' + tEx + '。');
       if (!isFinite(n)) return simMsg('⚠️ 門檻填的「' + f.design.value + '」不是數字 —— 只填數字就好（單位不用打），' + tEx + '。');
       if (n < i.lo || n > i.hi)
@@ -644,7 +655,7 @@
       if (fresh && lastLog() && norm(f.why0) === norm(lastLog().why))
         return simMsg('⚠️ 這一版的理由和上一版一模一樣 —— 寫寫看**這一次**為什麼這樣改。');
       var r = K.checkRun(f.design, f.yes, f.no);
-      var mix = fresh ? mixWarn({ why0: f.why0 }, i.key, (outSpec() || {}).key, [i.t, (outSpec() || {}).t]) : '';
+      var mix = fresh ? mixWarn({ why0: f.why0 }, i.key, (outSpec() || {}).key, [i.t, (outSpec() || {}).t], K && K.OTHER_WORDS) : '';
       if (fresh) {
         var l = lastLog();
         f.log.push({ v: f.log.length + 1, at: Date.now(), input: f.design.input, output: f.design.output, unit: i.unit,
@@ -750,17 +761,17 @@
         '<div class="pj-who" id="pj-who">' + whoLine() + '</div>' +
         '<div class="pj-note">🖼️ 下載的檔名會是 <b>' + esc(fname()) + '</b></div>' +
         '<div class="pj-h">1. 我要解決的問題</div>' +
-        fill('pj-problem', 'problem', SHOW_Q[0].pre[0], SHOW_Q[0].post[0], SHOW_Q[0].ph[0]) +
+        fill('pj-problem', 'problem', SHOW_Q[0].pre[0], SHOW_Q[0].post[0], ph('problem', SHOW_Q[0].ph[0])) +
         '<div class="pj-h">2. 我的設計（系統自動帶入，不用寫）</div>' +
         '<div class="pj-cond-box">' + esc(curLine()) + '</div>' +
         fill('pj-why', 'why', '我把門檻設在 <b>' + esc(String(l.value != null ? l.value : '')) + ' ' + esc(i.unit) + '</b>，' + SHOW_Q[1].pre[0],
-             SHOW_Q[1].post[0], SHOW_Q[1].ph[0]) +
+             SHOW_Q[1].post[0], ph('why', SHOW_Q[1].ph[0])) +
         '<div class="pj-h">3. 我遇到＿＿，最後用＿＿解決，我學到＿＿</div>' +
         '<div class="pj-hint">💡 看看你的設計日誌：' + esc(f.log.map(function (e) { return 'v' + e.v + (e.ok ? ' ✅' : ' ❌' + (e.failT ? '（' + e.failT + '）' : '')); }).join(' → ')) +
           ' —— 第一版哪裡不對、怎麼改，就是第三句。</div>' +
-        fill('pj-trouble', 'trouble', SHOW_Q[2].pre[0], SHOW_Q[2].post[0], SHOW_Q[2].ph[0]) +
-        fill('pj-fix', 'fix', SHOW_Q[2].pre[1], SHOW_Q[2].post[1], SHOW_Q[2].ph[1]) +
-        fill('pj-learn', 'learn', SHOW_Q[2].pre[2], SHOW_Q[2].post[2], SHOW_Q[2].ph[2]) +
+        fill('pj-trouble', 'trouble', SHOW_Q[2].pre[0], SHOW_Q[2].post[0], ph('trouble', SHOW_Q[2].ph[0])) +
+        fill('pj-fix', 'fix', SHOW_Q[2].pre[1], SHOW_Q[2].post[1], ph('fix', SHOW_Q[2].ph[1])) +
+        fill('pj-learn', 'learn', SHOW_Q[2].pre[2], SHOW_Q[2].post[2], ph('learn', SHOW_Q[2].ph[2])) +
         '<div id="pj-mix">' + mixHtml() + '</div>' +
         '<div class="dl-row"><button class="dl-go" id="pj-make"' + (aiBusy ? ' disabled' : '') + '>' +
           makeLabel() + '</button>' +
@@ -779,7 +790,7 @@
     function mixHtml() {
       var i = inSpec(), o = outSpec();
       if (!i || !o) return '';
-      var w = mixWarn(f, i.key, o.key, [i.t, o.t]);
+      var w = mixWarn(f, i.key, o.key, [i.t, o.t], K && K.OTHER_WORDS);
       return w ? '<div class="pj-warn">' + md(w) + '</div>' : '';
     }
     function aiNotePaint() {
@@ -795,7 +806,7 @@
     function doShow() {
       grabShow();
       var r = judgeShow(f);
-      if (!r.ok) return viewShow(sayShow(r), 'bad');
+      if (!r.ok) return viewShow(sayShow(r, K && K.SHOW_PH), 'bad');
       var v = Object.assign({ line: curLine() }, f);
       if (aiOn() && !aiSeen() && !aiBusy) {
         aiBusy = true;

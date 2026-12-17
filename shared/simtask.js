@@ -121,6 +121,80 @@
           return '<b>按 2</b>，讓三盞小燈裡的「<b>' + p.name + '</b>」開到<b>最亮（255）</b> —— 看下面的紅綠藍數字找。';
         },
         ok: function (s, p) { return s.mode === 2 && s.rgb && s.rgb[p.k] === 255; } }
+    ],
+
+    /* ═══ 下學期（11502）5016B（老師 2026-12-17：光照度、搖桿 × 伺服馬達、LED 矩陣）═══
+       ⚠️ 鍵名用 b1～b4（不是 u1～u4）：存檔照樣寫 modules.arduino.u1…（頁面的 labCfg.unit），
+          這裡只是「哪一組任務」—— 兩學期的任務放在同一支，不可以撞名。
+       各節回報的狀態：
+         b1 { lux, angle, moving }        光照 0～1023、伺服馬達現在要去的角度、葉片還在轉沒
+         b2 { lux, bars, icon }           光照、亮幾條直線（格數）、有沒有在顯示「燈泡」
+         b3 { x, sw, cam }                搖桿 X、按鍵按著沒、鏡頭角度（變數「鏡頭」）
+         b4 { x, y, cx, cy }              搖桿 X／Y、游標 (x, y)
+       ⚠️ 光照拉桿 0～1023 很難剛好停在某一個數字 ⇒ 光照的任務「差 5 以內都算」（模擬器另有 ±1 微調鈕）。 */
+    /* 第一節：自動百葉窗（超過 700 轉到 90 度、低於 400 轉回 0 度、中間不動）
+       ★ 三個任務連起來就是「兩條線中間不動作」—— 和上學期第一節的三個任務同一個形狀。 */
+    b1: [
+      { key: 'shut', make: function (rng) { return { x: ri(rng, 720, 1000) }; },
+        text: function (p) { return '太陽出來了：把光照調到 ' + B(p.x) + '（差 5 以內都算），讓百葉窗遮起來（等葉片轉完）。'; },
+        ok: function (s, p) { return Math.abs(s.lux - p.x) <= 5 && s.angle === 90 && !s.moving; } },
+      { key: 'middle', hold: 1500, make: function (rng) { return { x: ri(rng, 430, 670) }; },
+        text: function (p) { return '遮著的時候，把光照降到 ' + B(p.x) + ' 停住 —— 看看葉片會不會打開？'; },
+        ok: function (s, p) { return Math.abs(s.lux - p.x) <= 5 && s.angle === 90 && !s.moving; } },
+      { key: 'open', make: function (rng) { return { x: ri(rng, 60, 380) }; },
+        text: function (p) { return '天色暗了：把光照降到 ' + B(p.x) + '，讓葉片打開（等它轉完）。'; },
+        ok: function (s, p) { return Math.abs(s.lux - p.x) <= 5 && s.angle === 0 && !s.moving; } }
+    ],
+    /* 第二節：光照儀表板（格數＝對應(光照, 0→1023, 0→8)；光照 < 150 改顯示「燈泡」） */
+    b2: [
+      { key: 'bars', make: function (rng) { return { n: ri(rng, 2, 7) }; },
+        text: function (p) { return '讓儀表板剛好亮 ' + B(p.n + ' 條') + '直線。'; },
+        ok: function (s, p) { return !s.icon && s.bars === p.n; } },
+      { key: 'full', make: function () { return {}; },
+        text: function () { return '讓 ' + B('8 條直線全部亮起來') + '。<span class="text-xs text-slate-500">（調到 1022 試試看 —— 亮幾條？）</span>'; },
+        ok: function (s) { return !s.icon && s.bars === 8; } },
+      { key: 'icon', make: function (rng) { return { x: ri(rng, 20, 140) }; },
+        text: function (p) { return '天快黑了：把光照調到 ' + B(p.x) + '（差 5 以內都算），讓矩陣改成顯示「燈泡」提醒開燈。'; },
+        ok: function (s, p) { return Math.abs(s.lux - p.x) <= 5 && s.icon; } }
+    ],
+    /* 第三節：門口監視器（推左 −5、推右 ＋5，0～180 度為止；按搖桿按鍵回到 90 度） */
+    b3: [
+      { key: 'angle', make: function (rng) { var a = 90; while (a === 90) a = ri(rng, 3, 33) * 5; return { a: a }; },
+        text: function (p) { return '用搖桿把鏡頭轉到剛好 ' + B(p.a + ' 度') + '，然後放開搖桿。'; },
+        ok: function (s, p) { return s.cam === p.a; } },
+      { key: 'edge', hold: 1500, make: function (rng) { return rng() < 0.5 ? { side: '右', a: 180 } : { side: '左', a: 0 }; },
+        text: function (p) { return '把搖桿往' + p.side + '推到底，讓鏡頭轉到 ' + B(p.a + ' 度') + '，然後<b>繼續推住不放</b> —— 看看它會不會再轉過頭？'; },
+        ok: function (s, p) { return s.cam === p.a && (p.a === 180 ? s.x > 700 : s.x < 300); } },
+      { key: 'home', make: function () { return {}; },
+        text: function (p, mem) {
+          return '先讓鏡頭<b>離開 90 度</b>' + (mem.min ? ' <span class="text-emerald-600">✓</span>' : '') +
+                 '，再按一下' + B('搖桿按鍵') + '，讓它回到正中間（90 度）。';
+        },
+        ok: function (s, p, mem) { if (s.cam !== 90) mem.min = true; if (mem.min && s.sw) mem.sw = true; return !!mem.sw && s.cam === 90; } }
+    ],
+    /* 第四節：中控面板（游標 x、y 都是 0～7；推左／上 −1、推右／下 ＋1） */
+    b4: [
+      { key: 'goto', make: function (rng) { var a = 3, b = 3; while (a === 3 && b === 3) { a = ri(rng, 0, 7); b = ri(rng, 0, 7); } return { a: a, b: b }; },
+        text: function (p) { return '把游標移到 ' + B('(' + p.a + ', ' + p.b + ')') + '。<span class="text-xs text-slate-500">（x 往右數、y 往下數，都從 0 開始）</span>'; },
+        ok: function (s, p) { return s.cx === p.a && s.cy === p.b; } },
+      { key: 'corner', hold: 1500, make: function (rng) {
+          var c = [{ n: '右下角', a: 7, b: 7 }, { n: '左上角', a: 0, b: 0 }, { n: '右上角', a: 7, b: 0 }, { n: '左下角', a: 0, b: 7 }][ri(rng, 0, 3)];
+          return c; },
+        text: function (p) { return '把游標移到' + p.n + ' ' + B('(' + p.a + ', ' + p.b + ')') + '，然後<b>繼續往' + p.n.slice(0, 2) + '推住不放</b> —— 看它會不會跑出矩陣？'; },
+        ok: function (s, p) {
+          return s.cx === p.a && s.cy === p.b && (p.a === 7 ? s.x > 700 : s.x < 300) && (p.b === 7 ? s.y > 700 : s.y < 300);
+        } },
+      { key: 'diag', make: function (rng) { return { n: ri(rng, 3, 6) }; },
+        text: function (p, mem) {
+          return '先回到左上角 (0, 0)' + (mem.start ? ' <span class="text-emerald-600">✓</span>' : '') +
+                 '，再<b>斜著推</b>（往右下），一路走到 ' + B('(' + p.n + ', ' + p.n + ')') +
+                 '<span class="text-xs text-slate-500">（途中 x 和 y 要一直一樣；歪掉了就回 (0, 0) 重來）</span>';
+        },
+        ok: function (s, p, mem) {
+          if (s.cx === 0 && s.cy === 0) mem.start = true;
+          else if (s.cx !== s.cy) mem.start = false;
+          return !!mem.start && s.cx === p.n && s.cy === p.n;
+        } }
     ]
   };
   var HOLD = 800;      // 停住多久才算（毫秒）

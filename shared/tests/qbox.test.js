@@ -60,21 +60,13 @@ if (JSDOM) {
   ok(w.document.body.innerHTML === before, '   跑第二次不會重複包（重畫後的連鎖觸發會停下來）');
 }
 
-/* ── 下學期（11502）：老師 11-30「將這個修改也套用到下學期的 5016B 專題設計」 ── */
+/* ── 下學期（11502）：老師 11-30「將這個修改也套用到下學期的 5016B 專題設計」
+     ★ 2026-12-17 下學期改回和上學期同一個規格：頁面從 11501 複製，題目框樣式一字不差，
+       這學期的四支模組（blindlab／barlab／camlab／panellab）題目都用 .dl-ask ⇒ 自動套上題目框。 ── */
 const H2 = read('11502/5016b.html');
 const m2 = H2.match(/<style>\n\/\* ★ 老師 2026-11-30[\s\S]*?<\/style>/);
-ok(!!m2, '11502/5016b.html 也有題目框的樣式');
-const css2 = m2 ? m2[0] : '';
-ok(/\.q-box\{/.test(css2) && /content:'❓ 題目'/.test(css2) && /border-left-width:8px/.test(css2), '   同一套外觀：❓ 題目、左邊粗條、字放大');
-ok(/\.q-box b\{[\s\S]*animation:q-hl/.test(css2) && /rgba\(250,204,21/.test(css2) && /prefers-reduced-motion/.test(css2), '   螢光筆＋減少動態');
-[['第一節', '<p class="q-box">點一張卡片'],
- ['第二節 ①', '<label class="q-box" for="f-sense">'],
- ['第二節 ②', '<label class="q-box" for="f-cond">'],
- ['第二節 ③', '<label class="q-box" for="f-act">'],
- ['第三節', "if (work.sense) $('#p3-from').className = 'q-box';"],
- ['第四節', '<div class="q-box">\' +\n                        \'    ⚠️ <b>會動不算成功。</b>'],
- ['第五節', '<label class="q-box" for="note">']].forEach(x => ok(H2.indexOf(x[1]) >= 0, '★ ' + x[0] + '的題目套上題目框'));
-ok((H2.replace(css2, '').match(/class="q-box"/g) || []).length === 6, '   HTML 裡一共 6 個（第三節由程式加上），沒有多套到說明文字');
+ok(!!m2 && m2[0] === css, '11502/5016b.html 的題目框樣式和 11501 一字不差');
+['blindlab', 'barlab', 'camlab', 'panellab'].forEach(f => ok(read('shared/' + f + '.js').indexOf('class="dl-ask') >= 0, '   ' + f + '.js 的題目用 .dl-ask（套得到題目框）'));
 
 console.log('\n通過 ' + pass + '／失敗 ' + fail);
 process.exit(fail ? 1 : 0);
