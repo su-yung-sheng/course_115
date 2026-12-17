@@ -100,6 +100,9 @@
 <script src="../shared/logiclab.js"></script>
 <script src="../shared/minlab.js"></script>
 <script src="../shared/editlab.js"></script>   <!-- 第 1 關「改需求大挑戰」（2026-12-17） -->
+<script src="../shared/birdlab.js"></script>   <!-- 第 4 關「小鳥試驗場」（2026-12-17） -->
+<script src="../shared/paramlab.js"></script>  <!-- 第 2 關「參數調音台」（2026-12-17） -->
+<script src="../shared/anglelab.js"></script>  <!-- 第 3 關「小貓繞一圈」（2026-12-17） -->
 <script src="../shared/bigfind.js"></script>
 <script src="../shared/bigcost.js"></script>
 <!-- 期末檢核（第 10 關最後一步）。
@@ -227,6 +230,9 @@ function labMod(lab) {
   if (lab.kind === 'logic')  return window.LOGICLAB  || null;
   if (lab.kind === 'min')    return window.MINLAB    || null;
   if (lab.kind === 'edit')   return window.EDITLAB   || null;
+  if (lab.kind === 'bird')   return window.BIRDLAB   || null;
+  if (lab.kind === 'param')  return window.PARAMLAB  || null;
+  if (lab.kind === 'angle')  return window.ANGLELAB  || null;
   return null;
 }
 
@@ -704,12 +710,15 @@ function draw(s) {
     const labTitle = l => {
       const m = labMod(l);
       const info = (m && m.INFO && m.INFO[l.mode]) || {};
-      return (info.icon || '🕹️') + ' ' + (info.name || '動手試一次');
+      /* ★ 2026-12-17：沒有 INFO 的實驗室（條件判斷實驗室）可以在關卡資料寫 title */
+      return l.title || ((info.icon || '🕹️') + ' ' + (info.name || '動手試一次'));
     };
     body.innerHTML =
       '<h2 class="text-xl font-black mb-1">🕹️ 動手試一次</h2>' +
       '<p class="text-sm text-slate-600 leading-relaxed mb-4">' +
-      (multiLab
+      /* ★ 2026-12-17：第 4 關也掛兩個了（條件判斷實驗室＋小鳥試驗場）——
+         下面那段說明是第 10 關專用的（排序、搜尋、動畫），別關要在關卡資料寫 labIntro。 */
+      (lv.labIntro ? lv.labIntro : multiLab
         ? '這一關要比<b>兩組</b>：前面第 6、7 關的<b>排序</b>，' +
           '和第 8、9 關的<b>搜尋</b>。兩組都比過才算走完。' +
           /* ★ 2026-08-18 老師：「怎麼找不到可以看動畫的位置？只有一個動畫嗎？」

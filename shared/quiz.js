@@ -199,7 +199,15 @@
       var labs = Array.isArray(lv.lab) ? lv.lab : [lv.lab];
       var modOf = function (l) {
         return (l.kind === 'search') ? global.SEARCHLAB
-             : (l.kind === 'logic') ? global.LOGICLAB : global.SORTLAB;
+             : (l.kind === 'logic') ? global.LOGICLAB
+             : (l.kind === 'edit') ? global.EDITLAB
+             : (l.kind === 'bird') ? global.BIRDLAB : global.SORTLAB;
+      };
+      /* ★ 2026-12-17：第 4 關掛兩個（條件判斷實驗室＋小鳥試驗場）。
+         條件判斷實驗室沒有 INFO（說明長在 FORMS 裡）—— 兩個的時候也要引得到「且／或」。 */
+      var andOr = function (m) {
+        return (m && m.FORMS) ? m.FORMS.filter(function (f) { return f.type === 'and' || f.type === 'or'; })
+                                       .map(function (f) { return f.rule; }).join('<br>') : '';
       };
       var mod = modOf(labs[0]);
       label = '🕹️ 你在「動手試一次」做過的';
@@ -209,7 +217,7 @@
       if (labs.length > 1) {
         body = labs.map(function (l) {
           var m = modOf(l), inf = m && m.INFO && m.INFO[l.mode];
-          return inf ? inf.rule : '';
+          return (inf && inf.rule) || andOr(m);
         }).filter(Boolean).join('<br>');
       } else {
         var info = mod && mod.INFO && mod.INFO[labs[0].mode];

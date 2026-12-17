@@ -188,7 +188,9 @@ section('★ 慢動作答錯不扣體力');
 section('★ 第 4 關（4-3-1）接得上');
 {
   const lv = LV['4-3-1'];
-  is(lv.lab, { kind: 'logic', need: 5 }, '★ 第 4 關掛的是條件判斷實驗室');
+  /* 2026-12-17：第 4 關再掛一個小鳥試驗場（birdlab.js）—— 條件判斷實驗室仍然是第一個 */
+  const first = [].concat(lv.lab)[0];
+  is({ kind: first.kind, need: first.need }, { kind: 'logic', need: 5 }, '★ 第 4 關（第一個）掛的是條件判斷實驗室');
   ok(!lv.material, '★ 不再掛 logic.html（原檔已刪，內容改寫進 logiclab.js）');
   ok(!fs.existsSync(path.join(ROOT, '11502', 'logic.html')), '★ 11502/logic.html 已刪');
 

@@ -716,7 +716,7 @@ section('★★ 元件前後一致：提醒但不擋（老師 2026-12-14 選的�
   simToDone(m.b);
   tap(m.b, 'pj-go-show');
   put(m.b, 'pj-why', '旋鈕轉到一半就會亮');
-  ok(/旋鈕/.test(m.b.querySelector('#pj-mix').textContent) && !!m.b.querySelector('#pj-mix .pj-warn'), '★★ 打字的當下就跳提醒');
+  ok(/旋鈕/.test(m.b.querySelector('#pj-mix').textContent) && !!m.b.querySelector('#pj-mix').querySelector('.pj-warn'), '★★ 打字的當下就跳提醒');
   put(m.b, 'pj-problem', '晚上回家玄關太暗，開燈要摸半天');
   put(m.b, 'pj-trouble', '第一版門檻十五，人到門口還不會亮'); put(m.b, 'pj-fix', '把門檻改成五十');
   put(m.b, 'pj-learn', '門檻要看人真的會站在哪裡');

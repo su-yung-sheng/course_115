@@ -57,7 +57,8 @@ const s1 = steps(W.BLOCK_LEVELS['4-2-1']);
 const s3 = steps(W.BLOCK_LEVELS['4-2-3']);
 /* 2026-12-17：第 1 關多了實驗室（改需求大挑戰），見下面「哪幾關有互動實驗室」 */
 ok(s1.join() === 'analysis,lab,blocks', '第 1 關三步：拆解 → 動手試一次 → 拼圖（沒有推導）');
-ok(s3.join() === 'derive,blocks', '第 3 關兩步：推導 → 拼圖（沒有拆解）');
+/* 2026-12-17：第 3 關多了實驗室（小貓繞一圈），排在推導之後 */
+ok(s3.join() === 'derive,lab,blocks', '第 3 關三步：推導 → 動手試一次 → 拼圖（沒有拆解）');
 
 /* ★ 第 5 關有拆解也有追蹤，但沒有積木拼圖（課本用圖解不是程式）。
    preSteps 若無條件加上 'blocks'，這一關會停在一個空的積木區，
@@ -88,11 +89,11 @@ ok(steps(l5).indexOf('blocks') < 0, '★ 所以它的步驟裡沒有拼圖（' +
       「一定要手動才能完成的操作」。
       ⇒ 前三關**可以**有，但只能是「親手操作才過得了」的那一種（拖、轉），
          不可以是點一點就過的過場 —— 原本那條顧慮照樣成立。
-      目前：4-2-1 改需求大挑戰（edit）。4-2-2、4-2-3 之後加。 */
+      目前：4-2-1 改需求大挑戰（edit）、4-2-2 參數調音台（param）、4-2-3 小貓繞一圈（angle）。 */
 const withLab = ids.filter(id => W.BLOCK_LEVELS[id].lab).sort();
-ok(withLab.join() === '4-2-1,4-3-1,6-1-1,6-2-1,6-2-2,6-3-1,6-3-2,6-3-3',
-   '★ 有實驗室的是這八關（實得：' + withLab.join('、') + '）');
-const HANDS_ON = ['edit'];
+ok(withLab.join() === '4-2-1,4-2-2,4-2-3,4-3-1,6-1-1,6-2-1,6-2-2,6-3-1,6-3-2,6-3-3',
+   '★ 十關都有實驗室（實得：' + withLab.join('、') + '）');
+const HANDS_ON = ['edit', 'param', 'angle'];
 ok(['4-2-1', '4-2-2', '4-2-3'].every(id => [].concat(W.BLOCK_LEVELS[id].lab || [])
        .every(l => HANDS_ON.indexOf(l.kind) >= 0)),
    '★ 第 4 章前三關的實驗室只能是親手操作的那一種（' + HANDS_ON.join('／') + '）—— 不是點擊過場');
@@ -100,10 +101,10 @@ ok(['4-2-1', '4-2-2', '4-2-3'].every(id => [].concat(W.BLOCK_LEVELS[id].lab || [
    那是老師 2026-08-17 指出「動手試一次就只有搜尋，沒有排序」之後加的。
    這一條原本直接讀 `.lab.kind`，遇到陣列拿到 undefined 就紅了 ——
    ★ 紅的是測試沒跟上，不是資料有問題。 */
-const KINDS = ['sort', 'search', 'logic', 'min', 'edit'];
+const KINDS = ['sort', 'search', 'logic', 'min', 'edit', 'bird', 'param', 'angle'];
 ok(withLab.every(id => [].concat(W.BLOCK_LEVELS[id].lab)
        .every(l => KINDS.indexOf(l.kind) >= 0)),
-   '   每一個 lab 都指定得出要掛哪一支模組（sort／search／logic／min／edit）');
+   '   每一個 lab 都指定得出要掛哪一支模組（sort／search／logic／min／edit／bird／param／angle）');
 ok([].concat(W.BLOCK_LEVELS['6-3-3'].lab).length === 2,
    '★ 第 10 關掛**兩個**實驗室（先比排序、再比搜尋）');
 /* ★★ 第 5 關：derive 和 lab **兩個都有**，但刻意不做同一件事。
@@ -164,7 +165,7 @@ ok(/let materialOpen = false/.test(lvHtml), '   預設收合，展開才載');
   /* 三支模組都要認得 big，而且放大規格寫在自己的 CSS 裡。
      ⚠️ 寫在 level.html 的話，尺寸和它畫的東西就分家了 ——
         改了一邊另一邊不會跟。 */
-  [['searchlab.js', 'qs'], ['sortlab.js', 'sl'], ['logiclab.js', 'lg'], ['editlab.js', 'ed']].forEach(([f, k]) => {
+  [['searchlab.js', 'qs'], ['sortlab.js', 'sl'], ['logiclab.js', 'lg'], ['editlab.js', 'ed'], ['birdlab.js', 'bd'], ['paramlab.js', 'pm'], ['anglelab.js', 'ag']].forEach(([f, k]) => {
     const src = fs.readFileSync(path.join(ROOT, 'shared', f), 'utf8');
     ok(new RegExp("opts\\.big \\? ' " + k + "-big'").test(src) ||
        new RegExp("' " + k + "-big'").test(src),

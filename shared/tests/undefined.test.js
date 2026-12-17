@@ -50,7 +50,7 @@ W.HTMLCanvasElement.prototype.getContext = function () {
   return new Proxy({}, { get: function (t, k) { return k === 'canvas' ? null : noop; } });
 };
 ['ai-guide', 'answer', 'derive', 'combo', 'labtest',
- 'sortlab', 'searchlab', 'logiclab', 'minlab', 'editlab', 'grading', 'blocks', 'quiz']
+ 'sortlab', 'searchlab', 'logiclab', 'minlab', 'editlab', 'birdlab', 'paramlab', 'anglelab', 'grading', 'blocks', 'quiz']
   .forEach(m => { try { W.eval(read('shared/' + m + '.js')); } catch (e) { /* 有些不需要 */ } });
 W.eval(read('11502/content/blocks.js'));
 const L = W.BLOCK_LEVELS;
@@ -123,7 +123,7 @@ const labsOf = lab => (!lab ? [] : (Array.isArray(lab) ? lab : [lab]));
 
 section('★★ 互動實驗室：每一種模式都畫一次');
 {
-  const MODS = { sort: W.SORTLAB, search: W.SEARCHLAB, logic: W.LOGICLAB, min: W.MINLAB, edit: W.EDITLAB };
+  const MODS = { sort: W.SORTLAB, search: W.SEARCHLAB, logic: W.LOGICLAB, min: W.MINLAB, edit: W.EDITLAB, bird: W.BIRDLAB, param: W.PARAMLAB, angle: W.ANGLELAB };
   ORDER.forEach(id => {
     labsOf(L[id].lab).forEach((lab, n) => {
       const tag = id + (Array.isArray(L[id].lab) ? '（第 ' + (n + 1) + ' 個）' : '');
@@ -149,7 +149,7 @@ section('★★ 每一步的「目標＋過關標準」橫幅');
 {
   /* 橫幅的文字是拼出來的（模組的 goal() ＋ 關卡頁的 STEP_GOAL），
      一樣可能漏值。 */
-  const MODS = { sort: W.SORTLAB, search: W.SEARCHLAB, logic: W.LOGICLAB, min: W.MINLAB, edit: W.EDITLAB };
+  const MODS = { sort: W.SORTLAB, search: W.SEARCHLAB, logic: W.LOGICLAB, min: W.MINLAB, edit: W.EDITLAB, bird: W.BIRDLAB, param: W.PARAMLAB, angle: W.ANGLELAB };
   ORDER.forEach(id => {
     labsOf(L[id].lab).forEach((lab, n) => {
       const tag = id + (Array.isArray(L[id].lab) ? '（第 ' + (n + 1) + ' 個）' : '');

@@ -36,7 +36,7 @@ function level(unitId, stars, tweak, moreCfg) {
   w.CONFIG = Object.assign(
     { TERM: '11502', UNITS: UNITS, AIGUIDE: { GAS_URL: 'x', KEY: '' }, COLLECTIONS: {} },
     moreCfg || {});
-  ['grading.js','readhold.js','blocks.js','derive.js','ai-guide.js','askai.js','combo.js','editlab.js','answer.js','quiz.js']
+  ['grading.js','readhold.js','blocks.js','derive.js','ai-guide.js','askai.js','combo.js','editlab.js','paramlab.js','anglelab.js','answer.js','quiz.js']
     .forEach(f => new Function('window', fs.readFileSync(path.join(root, 'shared', f), 'utf8'))(w));
   new Function('window', fs.readFileSync(path.join(root, '11502', 'content', 'blocks.js'), 'utf8'))(w);
   const code = html.match(/<script>\n(const \$[\s\S]*?)<\/script>/)[1];

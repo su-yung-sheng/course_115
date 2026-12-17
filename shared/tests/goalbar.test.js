@@ -36,7 +36,7 @@ const SRC = read('11502/level.html');
 const dom = new JSDOM('<!DOCTYPE html><body></body>', { pretendToBeVisual: true });
 const W = dom.window;
 global.window = W; global.document = W.document;
-['labtest', 'sortlab', 'searchlab', 'logiclab', 'minlab', 'editlab'].forEach(m =>
+['labtest', 'sortlab', 'searchlab', 'logiclab', 'minlab', 'editlab', 'birdlab', 'paramlab', 'anglelab'].forEach(m =>
   W.eval(read('shared/' + m + '.js')));
 W.eval(read('11502/content/blocks.js'));
 const LV = W.BLOCK_LEVELS;
@@ -46,7 +46,7 @@ section('★★ 每一支實驗室都要自己宣告目標與過關標準');
   /* ⚠️ 少一支的話，那一關的橫幅會**靜靜地不出現** ——
      而那正是最需要它的幾關（實驗室是通過條件最複雜的一步）。 */
   const MODS = { SORTLAB: W.SORTLAB, SEARCHLAB: W.SEARCHLAB,
-                 LOGICLAB: W.LOGICLAB, MINLAB: W.MINLAB, EDITLAB: W.EDITLAB };
+                 LOGICLAB: W.LOGICLAB, MINLAB: W.MINLAB, EDITLAB: W.EDITLAB, BIRDLAB: W.BIRDLAB, PARAMLAB: W.PARAMLAB, ANGLELAB: W.ANGLELAB };
   Object.keys(MODS).forEach(n => {
     ok(typeof MODS[n].goal === 'function', '★★ ' + n + ' 有 goal()');
   });
@@ -63,7 +63,10 @@ section('★★ 每一支實驗室都要自己宣告目標與過關標準');
     ['SORTLAB', { kind: 'sort', mode: 'insertion' }, /排好|排一次/, /三關/],
     ['LOGICLAB', { kind: 'logic', need: 5 }, /或|不成立/, /5 隻|三種/],
     ['MINLAB', { kind: 'min', n: 5 }, /變數|沒有眼睛/, /全部都比過|一關/],
-    ['EDITLAB', { kind: 'edit', to: 40, copies: 6 }, /需求改了|副程式/, /6 處[\s\S]*1 處/]
+    ['EDITLAB', { kind: 'edit', to: 40, copies: 6 }, /需求改了|副程式/, /6 處[\s\S]*1 處/],
+    ['BIRDLAB', { kind: 'bird', mode: 'bird' }, /且/, /4 種[\s\S]*反例/],
+    ['PARAMLAB', { kind: 'param', ask: 120, min: 10, max: 200 }, /參數/, /120[\s\S]*10[\s\S]*200/],
+    ['ANGLELAB', { kind: 'angle', n: 5 }, /360/, /轉旋鈕[\s\S]*5 條邊[\s\S]*合起來/]
   ];
   CASES.forEach(([n, lab, whyRe, passRe]) => {
     const g = MODS[n].goal(lab);
