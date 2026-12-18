@@ -819,7 +819,28 @@
     '.sl-big .sl-code div{padding:3px 14px}',
     '.sl-big .sl-var span{padding:8px 16px;font-size:14.5px}',
     '.sl-big .sl-var span b{font-size:21px}',
-    '.sl-big .sl-note{font-size:14.5px;padding:12px 15px;min-height:48px}'
+    '.sl-big .sl-note{font-size:14.5px;padding:12px 15px;min-height:48px}',
+    /* ── 大比拼：播放之前先拖 🃏 猜插入排序要比幾次（2026-12-18，opts.predict）── */
+    '.sl-pred{background:#fff7ed;border:2px solid #fdba74;border-radius:14px;padding:12px 16px;margin:10px 0}',
+    '.sl-pred .q{font-size:14px;line-height:1.85;color:#7c2d12}',
+    '.sl-pred .q b{color:#c2410c}',
+    '.sl-ruler{position:relative;height:78px;margin:8px 18px 2px;touch-action:none;user-select:none;-webkit-user-select:none}',
+    '.sl-ruler.live{cursor:pointer}',
+    '.sl-ruler .trk{position:absolute;left:0;right:0;top:28px;height:9px;border-radius:9px;',
+    '  background:linear-gradient(90deg,#bbf7d0,#fed7aa 55%,#fecaca)}',
+    '.sl-ruler .tk{position:absolute;top:42px;transform:translateX(-50%);font-size:11.5px;font-weight:800;color:#9a3412;white-space:nowrap}',
+    '.sl-ruler .tk::before{content:"";position:absolute;left:50%;top:-6px;width:2px;height:5px;background:#fb923c}',
+    '.sl-ruler .tk.sel{color:#6d28d9}',
+    '.sl-ruler .tok{position:absolute;top:0;transform:translateX(-50%);font-size:27px;line-height:1;cursor:grab;',
+    '  filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));transition:left .08s}',
+    '.sl-ruler .tok.unset{opacity:.5}',
+    '.sl-ruler .tok.real{top:56px;font-size:19px;cursor:default}',
+    '.sl-pred .row{display:flex;align-items:center;gap:10px;font-size:14px;color:#7c2d12;margin-top:2px}',
+    '.sl-pred .row button{background:#fff;border:2px solid #fdba74;color:#9a3412;border-radius:9px;',
+    '  width:38px;height:34px;font-size:18px;font-weight:900;cursor:pointer;font-family:inherit}',
+    '.sl-pred .row b{font-size:20px;color:#c2410c}',
+    '.sl-go button:disabled{background:#cbd5e1;box-shadow:none;cursor:not-allowed;animation:none}',
+    '.sl-big .sl-pred .q,.sl-big .sl-pred .row{font-size:15px}'
   ].join('');
 
   function ensureStyle() {
@@ -873,6 +894,15 @@
           所以這一輪不是「播到第幾格」，而是「兩台機器各走了幾步」。
        rnSel／rnIns：兩台跑者　ranBig：有沒有用大資料量跑過（過關條件之一） */
     var rnSel = null, rnIns = null, ranBig = false;
+    /* ── 先猜再播（2026-12-18，第 10 關，opts.predict）──────────────
+       ★ 老師：「一定要手動才能完成的操作（拉動、旋轉）」。原本這裡是選資料量、選長相、按播放 ——
+         三個都是按鈕，按之前不必想任何事。
+       ⇒ 播放之前，把 🃏（插入排序）**拖**到你猜的比較次數。尺的右端是選擇排序（公式算得出來，直接給）。
+         ★ 三種長相猜出來會很不一樣：隨機約一半、已經排好幾乎在最左邊、完全相反剛好頂到右端 ——
+           「插入排序看資料長相」這件事，自己猜錯一次比看表格記得牢。
+       ⚠️ 猜錯沒關係，不算通過條件；沒猜不能播。沒宣告 predict 的話整段不出現。 */
+    var usePred = !!opts.predict && mode === 'compare';
+    var cmpPred = null;
     /* 排序過程每一格停多久。
        ⚠️ 2026-08-18 老師：「怎麼找不到可以看動畫的位置？」
           原本是 22 毫秒 —— 10 筆資料約 88 格，整段「不到 2 秒」就結束了，
@@ -1000,6 +1030,7 @@
             : '<div class="sl-bars2 big">' + barsFlat(cmpItems) + '</div>') + '</div>';
       }
 
+      if (usePred && !cmpOn) out += predHtml();
       if (cmpN > PLAN_MAX) return out + cmpBigHtml() + cmpTable2();
 
       var selP = plan(cmpItems, 'selection', 'asc');
@@ -1041,6 +1072,7 @@
               : '選擇 ' + hlb(sel) + ' 次、插入 ' + hlb(ins) + ' 次 —— 插入少了 ' +
                 hl((sel - ins) + ' 次') + '。') +
             '<br>⚠️ 注意看：<b>選擇排序永遠是 ' + sel + ' 次</b>，三種資料長相都一樣。</div>' +
+            predDoneHtml(ins) +
             '<div class="sl-side"><button data-cmp="1">↺ 再放一次動畫</button></div>';
         }
         out += '</div>';
@@ -1094,6 +1126,7 @@
                 : '插入少了 ' + hl(comma(s - i) + ' 次') + '。')) +
           '<br>⚠️ ' + comma(cmpN) + ' 筆資料，選擇排序<b>永遠</b>比 ' + comma(s) +
           ' 次 —— 換成哪一種資料長相都一樣。</div>' +
+          predDoneHtml(i) +
           '<div class="sl-side"><button data-cmp="1">↺ 再放一次動畫</button></div>';
       }
       return out + '</div>';
@@ -1161,8 +1194,94 @@
     function hlb(t) { return '<span class="hl-b">' + t + '</span>'; }
 
     function goBox(label, cap) {
-      return '<div class="sl-go"><button data-cmp="1">' + label + '</button>' +
-             '<div class="cap">' + cap + '</div></div>';
+      var lock = usePred && !cmpOn && cmpPred == null;
+      return '<div class="sl-go"><button data-cmp="1"' + (lock ? ' disabled' : '') + '>' + label + '</button>' +
+             '<div class="cap">' + (lock ? '⬆️ 先把 🃏 拖到你猜的位置，才能播放。<br>' : '') + cap + '</div></div>';
+    }
+
+    /* ── 先猜再播的尺：0 ～ 選擇排序的次數 ──────────────────────
+       ⚠️ 拖的時候只動 🃏 和那一行字，放開才重畫（整段重畫的話拖到一半會斷）。 */
+    function selOf() { return costOf(cmpItems, 'selection', 'asc').compares; }
+    function predRuler(v, real) {
+      var max = selOf() || 1;
+      var pct = function (x) { return (Math.max(0, Math.min(max, x)) / max * 100).toFixed(2); };
+      var live = (real == null);
+      var ticks = [0, 0.25, 0.5, 0.75].map(function (f) {
+        var x = Math.round(max * f);
+        return '<span class="tk" style="left:' + pct(x) + '%">' + comma(x) + '</span>';
+      }).join('') + '<span class="tk sel" style="left:100%">🎯 選擇 ' + comma(max) + '</span>';
+      return '<div class="sl-ruler' + (live ? ' live' : '') + '"' +
+             (live ? ' id="sl-ruler" tabindex="0" role="slider" aria-label="猜插入排序要比幾次" aria-valuemin="0" aria-valuemax="' +
+                     max + '"' + (v != null ? ' aria-valuenow="' + v + '"' : '') : '') + '>' +
+             '<div class="trk"></div>' + ticks +
+             '<span class="tok' + (v == null ? ' unset' : '') + '" id="' + (live ? 'sl-ptok' : '') +
+             '" style="left:' + pct(v == null ? 0 : v) + '%">🃏</span>' +
+             (live ? '' : '<span class="tok real" style="left:' + pct(real) + '%" title="實際">✅</span>') +
+             '</div>';
+    }
+    function predHtml() {
+      var max = selOf();
+      return '<div class="sl-pred"><div class="q">🤔 <b>先猜再播</b>：這一批「' + shapeOf(cmpShape).name + '」的 ' +
+             comma(cmpN) + ' 筆資料，<b>插入排序</b>要比幾次？' +
+             '選擇排序不看資料長相，一定是 <b>' + comma(max) + '</b> 次（尺的最右邊）。' +
+             '把 🃏 <b>拖</b>到你猜的位置。<span style="opacity:.75">（拖不順：按 −／＋）</span></div>' +
+             predRuler(cmpPred) +
+             '<div class="row"><button data-pn="-1" aria-label="少一點">−</button>' +
+             '<span id="sl-pv">' + (cmpPred == null ? '還沒猜' : '你猜 <b>' + comma(cmpPred) + '</b> 次') + '</span>' +
+             '<button data-pn="1" aria-label="多一點">＋</button></div></div>';
+    }
+    function predDoneHtml(ins) {
+      if (!usePred || cmpPred == null) return '';
+      var max = selOf() || 1, d = Math.abs(cmpPred - ins) / max;
+      return '<div class="sl-pred"><div class="q">🃏 你猜插入排序 <b>' + comma(cmpPred) + '</b> 次，' +
+             '✅ 實際 <b>' + comma(ins) + '</b> 次' +
+             (d <= 0.05 ? ' —— 很準！' : d <= 0.2 ? ' —— 有點接近。' : ' —— 差滿多的，想想看為什麼。') +
+             '</div>' + predRuler(cmpPred, ins) + '</div>';
+    }
+    function setPred(v, kb) {
+      if (!usePred || !cmpShape || cmpOn) return;
+      var max = selOf();
+      cmpPred = Math.max(0, Math.min(max, Math.round(v)));
+      body();
+      say(true, '記下來了：你猜插入排序要比 <b>' + comma(cmpPred) + '</b> 次。按「▶ 播放」看看準不準。');
+      if (kb) { var r = host.querySelector('#sl-ruler'); if (r) r.focus(); }
+    }
+    function wirePred(b) {
+      var rl = b.querySelector('#sl-ruler');
+      var step = function () { return Math.max(1, Math.round(selOf() / 20)); };
+      [].forEach.call(b.querySelectorAll('[data-pn]'), function (el) {
+        el.onclick = function () {
+          var cur = cmpPred == null ? Math.round(selOf() / 2) : cmpPred;
+          setPred(cur + Number(el.dataset.pn) * step());
+        };
+      });
+      if (!rl) return;
+      var max = selOf() || 1;
+      var valAt = function (x) {
+        var r = rl.getBoundingClientRect();
+        return Math.max(0, Math.min(max, Math.round((x - r.left) / (r.width || 1) * max)));
+      };
+      var show = function (v) {
+        var t = rl.querySelector('#sl-ptok');
+        if (t) { t.style.left = (v / max * 100) + '%'; t.classList.remove('unset'); }
+        var pv = b.querySelector('#sl-pv');
+        if (pv) pv.innerHTML = '你猜 <b>' + comma(v) + '</b> 次';
+      };
+      var dv = null;
+      rl.addEventListener('pointerdown', function (e) {
+        dv = valAt(e.clientX); show(dv);
+        try { rl.setPointerCapture(e.pointerId); } catch (er) {}
+        e.preventDefault();
+      });
+      rl.addEventListener('pointermove', function (e) { if (dv == null) return; dv = valAt(e.clientX); show(dv); });
+      var up = function () { if (dv == null) return; var v = dv; dv = null; setPred(v); };
+      rl.addEventListener('pointerup', up);
+      rl.addEventListener('pointercancel', up);
+      rl.addEventListener('keydown', function (e) {
+        var cur = cmpPred == null ? Math.round(max / 2) : cmpPred;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { setPred(cur + step(), true); e.preventDefault(); }
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { setPred(cur - step(), true); e.preventDefault(); }
+      });
     }
 
     /** 這一種資料長相跑過的紀錄（跑過就記，不分資料量） */
@@ -1220,6 +1339,7 @@
     }
 
     function wireCmp(b) {
+      if (usePred) wirePred(b);
       [].forEach.call(b.querySelectorAll('[data-shape]'), function (el) {
         el.onclick = function () { startShape(el.dataset.shape); };
       });
@@ -1235,7 +1355,7 @@
     function startSize(n) {
       if (cmpTimer) { clearInterval(cmpTimer); cmpTimer = null; }
       cmpN = n; cmpOn = 0; cmpSel = 0; cmpIns = 0; cmpAt = 0;
-      rnSel = rnIns = null;
+      rnSel = rnIns = null; cmpPred = null;     // 資料換了，猜的要重猜
       if (cmpShape) cmpItems = shapeOf(cmpShape).make(cmpN);
       body();
       say(true, n >= CMP_BIG
@@ -1247,18 +1367,23 @@
     function startShape(k) {
       if (cmpTimer) { clearInterval(cmpTimer); cmpTimer = null; }
       cmpShape = k; cmpOn = 0; cmpSel = 0; cmpIns = 0; cmpAt = 0;
-      rnSel = rnIns = null;
+      rnSel = rnIns = null; cmpPred = null;
       cmpItems = shapeOf(k).make(cmpN);
       body();
       /* ⚠️ say(ok, msg) 的第一個參數是**布林**（sortlab 和 searchlab 不一樣，
          那一支收的是 'good'／'bad' 字串）。傳字串的話 'bad' 是 truthy，
          會顯示成綠色的成功訊息 —— 不會報錯，只是顏色一直是對的。 */
       say(true, '這一批資料是「' + shapeOf(k).name + '」的。' +
-                '兩種排序法各排一次，看誰比得少。');
+                (usePred ? '播放之前<b>先猜</b>：把 🃏 拖到你覺得插入排序要比幾次的位置。'
+                         : '兩種排序法各排一次，看誰比得少。'));
     }
 
     function startCmp() {
       if (!cmpShape || cmpTimer) return;
+      if (usePred && !cmpOn && cmpPred == null) {
+        say(false, '先猜再播：把 🃏 拖到你猜的位置（或按 −／＋），才能播放。');
+        return;
+      }
       if (cmpN > PLAN_MAX) return startBig();
       var selP = plan(cmpItems, 'selection', 'asc');
       var insP = plan(cmpItems, 'insertion', 'asc');
@@ -1840,6 +1965,9 @@
     function stop() { if (timer) { clearInterval(timer); timer = null; } }
 
     return { destroy: function () { stop(); host.innerHTML = ''; },
+             /* 測試用：jsdom 沒有 PointerEvent，拖曳那一段由 Playwright 驗 */
+             _predict: function (v) { setPred(v); },
+             _pred: function () { return cmpPred; },
              _auto: function () { return { algo: algo, at: at, frames: pl && pl.frames.length,
                                            compares: pl && pl.compares, playing: !!timer,
                                            tAt: tAt, tSteps: tr && tr.steps.length }; } };
@@ -1862,7 +1990,8 @@
              '<br>💥 資料量調到 <b>' + CMP_BIG + ' 筆以上</b>，看的就不是「哪兩根在比」，' +
              '而是<b>一整片散亂的資料慢慢排成一道斜坡</b>。',
         pass: '① 三種資料長相（🎲 隨機、✅ 已經排好、🔄 完全相反）' +
-              '<b>都要讓兩種排序法比一場</b>；' +
+              '<b>都要讓兩種排序法比一場</b>' +
+              (lab && lab.predict ? '（每一場播放前<b>先拖 🃏 猜</b>插入排序要比幾次）' : '') + '；' +
               '<br>② 其中<b>至少一次</b>要用 <b>' + CMP_BIG + ' 筆以上</b>的資料量。'
       };
     }

@@ -35,7 +35,9 @@ section('★★ 和這一關的程式一致');
      '★★ 答案真的是：位置設 1、重複直到〈位置 > 長度〉或〈答案 = 第(位置)項〉、位置改變 1');
   ok(Q.CODE.some(t => /重複直到/.test(t) && /位置 > /.test(t) && /答案 = /.test(t)), '   畫面上的程式寫著兩個停止條件');
   const lab = LV['6-3-1'].lab;
-  ok(Array.isArray(lab) && lab[0].kind === 'search' && lab[1].kind === 'seq', '搜尋實驗室在前、當一次電腦在後');
+  /* 2026-12-18 走查：當一次電腦在前（親手走過），搜尋實驗室只留驗收挑戰、在後 */
+  ok(Array.isArray(lab) && lab[0].kind === 'seq' && lab[1].kind === 'search' && lab[1].testOnly === true,
+     '當一次電腦在前、搜尋實驗室（只剩驗收挑戰）在後');
   ok(/兩個/.test(LV['6-3-1'].labIntro), '★ 有自己的說明');
   ok(/停/.test(W.QUIZ._refBox(LV['6-3-1'], 'lab')), '★ 概念檢測引「動手試一次」還引得到');
 }

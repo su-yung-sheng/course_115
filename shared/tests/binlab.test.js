@@ -36,9 +36,12 @@ section('★★ 和這一關的程式一致');
      '★★ 答案真的是：無條件捨去的中間、開始＝位置＋1、結束＝位置−1、開始 > 結束就停');
   ok(B._midOf(1, 13) === 7 && B._midOf(8, 13) === 10, '中間：(1＋13)÷2＝7、(8＋13)÷2＝10.5 ⇒ 10');
   const lab = LV['6-3-2'].lab;
-  ok(Array.isArray(lab) && lab[0].kind === 'search' && lab[1].kind === 'bin', '搜尋實驗室在前、拖邊界在後');
+  /* 2026-12-18 走查：拖邊界在前，搜尋實驗室只留驗收挑戰、在後 */
+  ok(Array.isArray(lab) && lab[0].kind === 'bin' && lab[1].kind === 'search' && lab[1].testOnly === true,
+     '拖邊界在前、搜尋實驗室（只剩驗收挑戰）在後');
   ok(/兩個/.test(LV['6-3-2'].labIntro), '★ 有自己的說明');
-  ok(/一半|砍/.test(W.QUIZ._refBox(LV['6-3-2'], 'lab')), '★ 概念檢測引「動手試一次」還引得到');
+  ok(/中間/.test(W.QUIZ._refBox(LV['6-3-2'], 'lab')) && /位置＋1/.test(W.QUIZ._refBox(LV['6-3-2'], 'lab')),
+     '★ 概念檢測引「動手試一次」還引得到（中間、＋1／−1）');
 }
 
 section('★ 規則（純函式）');

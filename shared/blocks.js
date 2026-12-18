@@ -563,6 +563,19 @@
       '.bk-cell input{width:36px;font-size:13px;font-weight:800;text-align:center;border:1px solid #f97316;border-radius:4px;padding:0}',
       '.bk-cell.bk-add{border-style:dashed;color:#f97316;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;min-height:30px}',
       '.bk-list-tip{font-size:11px;color:#9a3412;opacity:.8}',
+      /* ★ 2026-12-18 三欄（積木盒｜程式區｜舞台）在平板直拿、手機會擠爆：
+         iPad 直拿時程式區只剩約 230px、積木盒的積木被切掉；手機上舞台疊到程式區上面、
+         程式區被擠成一字寬（Playwright 實測）。
+         ⇒ 860px 以下改成兩欄（積木盒｜程式區），舞台整列放到下面（限寬，不要大到一整片）。
+         ⚠️ 寬螢幕的三欄一個像素都不動（電腦教室是主要場景）。 */
+      '.bk-main{display:grid;grid-template-columns:minmax(150px,185px) minmax(0,1fr) 230px;gap:14px;align-items:start}',
+      '@media (max-width:860px){',
+      '  .bk-main{grid-template-columns:minmax(132px,170px) minmax(0,1fr);gap:10px}',
+      '  .bk-main > .bk-right{grid-column:1 / -1}',
+      '  .bk-main > .bk-right > div:nth-child(2){max-width:420px}',
+      '}',
+      /* 手機：積木盒再窄一點，程式區才有地方放（積木盒本來就能自己捲） */
+      '@media (max-width:520px){ .bk-main{grid-template-columns:112px minmax(0,1fr);gap:8px} }',
       '.bk-palbox{background:#f9f9f9;border:1px solid #e5e7eb;border-radius:8px;',
       '           padding:10px;max-height:420px;overflow:auto}',
 
@@ -965,8 +978,7 @@
     var passed = false;
 
     host.innerHTML = '';
-    var wrap = el('div');
-    wrap.style.cssText = 'display:grid;grid-template-columns:minmax(150px,185px) minmax(0,1fr) 230px;gap:14px;align-items:start';
+    var wrap = el('div', 'bk-main');     // 欄寬在 ensureStyle 的 .bk-main（窄螢幕改兩欄）
 
     /* ── 左：積木調色盤 ──
        依分類分組、直向排列，和真的 Scratch 一樣。
@@ -1182,7 +1194,7 @@
     midBox.appendChild(msg);
 
     /* ── 右：舞台 ── */
-    var rightBox = el('div');
+    var rightBox = el('div', 'bk-right');
     rightBox.appendChild(tag('舞台'));
     var sbar = el('div', 'bk-stagebar');
     var flagBtn = el('button', 'bk-flag');

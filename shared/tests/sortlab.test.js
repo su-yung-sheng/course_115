@@ -1315,5 +1315,48 @@ console.log('\n── ★★ 開場那三行也要畫重點（老師 2026-08-18�
   }
 }
 
+
+/* ═══════════════════════════════════════════════════════
+   2026-12-18 十關走查（老師：「其餘部份調整」）
+   ═══════════════════════════════════════════════════════ */
+console.log('\n── ★★ 排序大比拼「先猜再播」（predict：播放前先拖 🃏 猜插入排序比幾次）──');
+{
+  const S2 = W.SORTLAB;
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  let passed = null;
+  const L = S2.mount(host, { mode: 'compare', predict: true, stepMs: 0, onPass: b => { passed = b; } });
+  ok(!host.querySelector('#sl-ruler'), '還沒選資料長相 → 不出現尺');
+  host.querySelector('[data-shape="sorted"]').onclick();
+  ok(!!host.querySelector('#sl-ruler'), '★ 選了長相 → 出現可以拖的尺（🃏）');
+  ok(/選擇 45/.test(host.textContent), '　　尺的右端是選擇排序（10 筆 = 45 次，公式算得出來，直接給）');
+  ok(host.querySelector('[data-cmp]').disabled, '★ 還沒猜 → 播放按不下去');
+  host.querySelector('[data-cmp]').onclick();
+  ok(!host.querySelector('.sl-race') && /先猜/.test(host.textContent), '　　硬按也不會播，而且講要先猜');
+  host.querySelector('[data-pn="-1"]').onclick();
+  ok(L._pred() === 21, '退路：按 − 從一半開始減（45 的一半 23，一格 2 ⇒ 21）');
+  L._predict(999);
+  ok(L._pred() === 45, '　　猜的範圍是 0～選擇排序的次數');
+  L._predict(30);
+  host.querySelector('[data-cmp]').onclick();
+  ok(/你猜插入排序 30 次，✅ 實際 9 次/.test(host.textContent), '★ 播完：對照「你猜幾次、實際幾次」');
+  ok(host.querySelectorAll('.sl-ruler .tok').length === 2, '　　尺上同時畫出 🃏（猜的）和 ✅（實際）');
+  host.querySelector('[data-shape="rev"]').onclick();
+  ok(L._pred() === null && !!host.querySelector('#sl-ruler'), '★ 換長相 → 要重新猜');
+  L._predict(45); host.querySelector('[data-cmp]').onclick();
+  host.querySelector('[data-shape="rand"]').onclick(); L._predict(22); host.querySelector('[data-cmp]').onclick();
+  host.querySelector('[data-size="600"]').onclick();
+  ok(L._pred() === null && /179,700/.test(host.textContent), '★ 換資料量 → 也要重新猜（尺的右端變成 179,700）');
+  L._predict(90000); host.querySelector('[data-cmp]').onclick();
+  ok(passed !== null, '★ 三種長相＋大資料量都跑過 → 放行（猜錯沒關係）');
+  ok(/你猜插入排序 90,000 次/.test(host.textContent), '　　大資料量也有對照');
+  const h2 = document.createElement('div'); document.body.appendChild(h2);
+  S2.mount(h2, { mode: 'compare', stepMs: 0 });
+  h2.querySelector('[data-shape="rand"]').onclick();
+  ok(!h2.querySelector('#sl-ruler') && !h2.querySelector('[data-cmp]').disabled, '沒寫 predict → 沒有尺、照舊直接播');
+  ok(/先拖 🃏 猜/.test(S2.goal({ mode: 'compare', predict: true }).pass) && !/先拖/.test(S2.goal({ mode: 'compare' }).pass),
+     '★ 過關標準橫幅跟著講「先拖 🃏 猜」');
+}
+
 console.log('\n通過 ' + pass + '／失敗 ' + fail);
 process.exit(fail ? 1 : 0);

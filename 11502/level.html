@@ -124,8 +124,12 @@
 
 <body class="text-slate-800 min-h-screen pb-24">
 
+<!-- ★ 2026-12-18：寬螢幕才釘住（xl:fixed），平板、手機只留在頁首。
+     ⚠️ 釘住的話它會蓋住內容的左上角：手機上「改需求大挑戰」的 40 貼紙捲到頂端時
+        剛好躲在這顆按鈕底下，學生點貼紙＝點到「闖關地圖」，整關跳走（Playwright 觸控實測抓到）。
+        寬螢幕（≥1280）內容置中、左邊有空白，釘住不會蓋到東西。 -->
 <a href="scratch.html"
-   class="fixed top-4 left-4 z-50 inline-flex items-center gap-1.5 bg-slate-800 text-white
+   class="absolute xl:fixed top-4 left-4 z-50 inline-flex items-center gap-1.5 bg-slate-800 text-white
           font-bold text-sm px-3.5 py-2 rounded-full shadow-lg hover:bg-slate-700 transition">← 闖關地圖</a>
 
 <!-- ★ 寬度和闖關地圖（scratch.html）一樣，都是 4xl。
@@ -743,10 +747,12 @@ function draw(s) {
       '</p>' +
       labs.map((l, i) =>
         (multiLab
-          ? '<div class="text-sm font-black text-indigo-600 mt-6 mb-2">' +
-            (i + 1) + '／' + labs.length + '　' + labTitle(l) + '</div>'
+          ? '<div id="lab-head' + i + '" class="text-sm font-black text-indigo-600 mt-6 mb-2">' +
+            (i + 1) + '／' + labs.length + '　' + labTitle(l) + '<span class="lab-ok"></span></div>'
           : '') +
-        '<div id="lab-host' + i + '"></div>').join('');
+        '<div id="lab-host' + i + '"></div>' +
+        (multiLab ? '<div id="lab-left' + i + '" class="hidden mt-3 rounded-xl border border-emerald-300 bg-emerald-50 ' +
+                    'text-emerald-800 text-sm font-bold px-4 py-3"></div>' : '')).join('');
     /* ★ big:true —— 這一步是這幾關的主角，畫面上就該長得像主角。
        ⚠️ 放大的是**高度和字級**，不是頁寬。
           頁寬和闖關地圖一樣是 4xl（見上面版面容器那段說明）——
@@ -774,9 +780,33 @@ function draw(s) {
           labDone[i] = true;
           if (window.saveLab) window.saveLab(unit.id, badge);
           if (labs.every((_, k) => labDone[k])) advance();
+          else labLeft(i);
         }
       }));
     });
+    /* ★ 2026-12-18：兩個實驗室的話，做完一個要**講出來還差哪一個**。
+       ⚠️ 原本做完第一個畫面上什麼都不變（advance 要兩個都過才走）——
+          學生看到自己那一個寫「過關」，卻不知道為什麼沒往下走，
+          而第二個常常在下面一整個畫面之外（手機上更遠）。
+          反過來先做第二個的話，也要提醒上面那一個還沒做。 */
+    /* ⚠️ 寫成 function 宣告（會提升），放在 forEach 後面也叫得到；
+          放在前面的話會把上面那句 onPass 擠出 searchlab.test 檢查的範圍。 */
+    function labLeft(i) {
+      const h = $('lab-head' + i);
+      if (h) h.querySelector('.lab-ok').textContent = '　✅ 完成';
+      const rest = labs.map((_, k) => k).filter(k => !labDone[k]);
+      const box = $('lab-left' + i);
+      if (!box || !rest.length) return;
+      const k = rest[0];
+      box.innerHTML = '✅ 這一個做完了！還差 <b>' + (k + 1) + '／' + labs.length + '　' + labTitle(labs[k]) +
+        '</b>（在' + (k > i ? '下面' : '上面') + '）。 <button type="button" class="underline text-indigo-700">帶我去 ' +
+        (k > i ? '↓' : '↑') + '</button>';
+      box.classList.remove('hidden');
+      box.querySelector('button').onclick = () => {
+        const t = $('lab-head' + k);
+        if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    }
     /* ⚠️ 這裡不設倒數也不給跳過 —— 過關條件就是「真的做完」，
        再加時間限制是雙重處罰（和套餐工廠同一個道理）。 */
     return;

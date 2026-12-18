@@ -437,10 +437,11 @@ section('★ 第 8 關（6-3-1）的關卡資料');
 {
   const lv = L['6-3-1'];
   ok(!!lv, '關卡存在');
-  /* 2026-12-18：第 8 關再掛一個「當一次電腦（循序搜尋）」（seqlab.js）—— 搜尋實驗室仍然是第一個 */
-  const lab8 = [].concat(lv.lab)[0];
-  is(lab8, { kind: 'search', mode: 'sequential', course: 'hit' },
-     '★ 宣告了 lab（第一個）—— level.html 靠它決定要不要有「動手試一次」那一步');
+  /* 2026-12-18：第 8 關再掛一個「當一次電腦（循序搜尋）」（seqlab.js）。
+     十關走查後（老師：「其餘部份調整」）：當一次電腦排第一，搜尋實驗室只留驗收挑戰（testOnly）、排第二。 */
+  const lab8 = [].concat(lv.lab).find(l => l.kind === 'search');
+  ok(lab8 && lab8.mode === 'sequential' && lab8.course === 'hit' && lab8.testOnly === true,
+     '★ 宣告了循序搜尋的 lab（只留驗收挑戰 testOnly）—— level.html 靠它決定要不要有「動手試一次」那一步');
   ok(!!S.INFO[lab8.mode], '   lab.mode 在 SEARCHLAB.INFO 裡查得到');
   ok((lv.quiz || []).length >= 6, '概念檢測 ' + lv.quiz.length + ' 題（抽 5，要 6 題以上）');
   /* ⚠️⚠️ 2026-08-17 老師：「為什麼第十關概念檢測每一個提示都一樣？
@@ -550,9 +551,10 @@ section('★ 第 9 關（6-3-2）的關卡資料');
 {
   const lv = L['6-3-2'];
   ok(!!lv, '關卡存在');
-  /* 2026-12-18：第 9 關再掛一個「拖邊界」（binlab.js）—— 搜尋實驗室仍然是第一個 */
-  const lab9 = [].concat(lv.lab)[0];
-  is(lab9, { kind: 'search', mode: 'binary', course: 'hit' }, '★ 宣告了 binary 的 lab（第一個）');
+  /* 2026-12-18：第 9 關再掛一個「拖邊界」（binlab.js）；走查後拖邊界排第一、搜尋實驗室只留驗收挑戰 */
+  const lab9 = [].concat(lv.lab).find(l => l.kind === 'search');
+  ok(lab9 && lab9.mode === 'binary' && lab9.course === 'hit' && lab9.testOnly === true,
+     '★ 宣告了 binary 的 lab（只留驗收挑戰 testOnly）');
   ok(!!S.INFO[lab9.mode], '   lab.mode 在 SEARCHLAB.INFO 裡查得到');
   ok((lv.quiz || []).length >= 6, '概念檢測 ' + lv.quiz.length + ' 題');
   /* ⚠️⚠️ 2026-08-17 老師：「為什麼第十關概念檢測每一個提示都一樣？
@@ -1203,8 +1205,9 @@ section('★ 第 10 關（6-3-3）的關卡資料');
      ★ 順序照課本：先排序再搜尋。 */
   ok(Array.isArray(lv.lab) && lv.lab.length === 2,
      '★★ 第 10 關掛**兩個**實驗室（排序大比拼＋搜尋大比拼）');
-  is(lv.lab[0], { kind: 'sort', mode: 'compare' }, '　　① 排序（第 6、7 關）');
-  is(lv.lab[1], { kind: 'search', mode: 'compare' }, '　　② 搜尋（第 8、9 關）');
+  /* 2026-12-18 走查：兩個都加了 predict（播放／砍之前先拖記號猜次數） */
+  is(lv.lab[0], { kind: 'sort', mode: 'compare', predict: true }, '　　① 排序（第 6、7 關），先猜再播');
+  is(lv.lab[1], { kind: 'search', mode: 'compare', predict: true }, '　　② 搜尋（第 8、9 關），先猜再砍');
   ok(!!S.INFO[lv.lab[1].mode], '   搜尋那一個的 mode 在 SEARCHLAB.INFO 裡查得到');
   ok((lv.quiz || []).length >= 6, '概念檢測 ' + lv.quiz.length + ' 題');
   /* ⚠️⚠️ 2026-08-17 老師：「為什麼第十關概念檢測每一個提示都一樣？
@@ -1440,7 +1443,8 @@ section('★ level.html 接得上');
      測試變紅，但**程式其實沒壞**。
      ★ 這種「加註解害測試變紅」的假警報最傷：
        下一個人會直接把檢查刪掉，而不是把範圍調寬。 */
-  const seg = src.slice(i, i + 3200);
+  /* 2026-12-18 再調寬：兩個實驗室加了「還差哪一個」的標題與提示框，onPass 又往後推了一點。 */
+  const seg = src.slice(i, i + 4200);
   ok(/onPass/.test(seg), '★ 通過條件交給模組決定（不然模組和關卡頁會各有一套規則）');
   ok(/advance\(\)/.test(seg), '通過之後會往下一步走');
   /* ★★ 兩個實驗室的話，要**都**過了才往下走。
@@ -1734,6 +1738,68 @@ section('★★ 第 3 關要有東西可以推（不是想不出來就卡死）'
     host.querySelector('[data-g="3"]').onclick();
     is(badge, 3, '★★ ' + mode + '：填對 → 三關全過，放行');
     host.remove();
+  });
+}
+
+
+/* ═══════════════════════════════════════════════════════
+   2026-12-18 十關走查（老師：「其餘部份調整」）
+   ═══════════════════════════════════════════════════════ */
+section('★★ 大比拼「先猜再砍」（predict：砍之前先拖 ✂️ 猜要砍幾下）');
+{
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  const L = S.mount(host, { mode: 'compare', predict: true, stepMs: 0 });
+  host.querySelector('[data-size="13"]').onclick();
+  ok(!!host.querySelector('#qs-ruler'), '★ 選了資料量 → 出現可以拖的尺（✂️）');
+  ok(host.querySelector('[data-cut]').disabled, '★ 還沒猜 → 「比一次，砍掉一半」按不下去');
+  host.querySelector('[data-cut]').onclick();
+  ok(L._state().cuts === 0 && /先猜/.test(host.textContent), '　　硬按也不會砍，而且講要先猜');
+  host.querySelector('[data-pn="1"]').onclick();
+  ok(L._pred()[13] === 11, '退路：按 ＋ 從 10 開始加（不必拖也做得到）');
+  L._predict(6);
+  ok(L._pred()[13] === 6 && !host.querySelector('[data-cut]').disabled, '猜了 6 下 → 可以砍了');
+  L._predict(99);
+  ok(L._pred()[13] === 30, '　　猜的範圍是 0～30（超過就停在 30）');
+  L._predict(6);
+  host.querySelector('[data-cut]').onclick();
+  ok(!host.querySelector('#qs-ruler') && /你猜 6 下/.test(host.textContent), '砍了第一下 → 尺收起來，只留「你猜 6 下」');
+  L._predict(2);
+  ok(L._pred()[13] === 6, '★ 砍下去之後就不能改猜（不然就是看答案改答案）');
+  let g = 0;
+  while (host.querySelector('[data-cut]') && g++ < 60) host.querySelector('[data-cut]').onclick();
+  ok(/你猜 6 下，✅ 實際 4 下/.test(host.textContent), '★ 砍完：對照「你猜幾下、實際幾下」');
+  ok(host.querySelectorAll('.qs-ruler .tok').length === 2, '　　尺上同時畫出 ✂️（猜的）和 ✅（實際）');
+  const r = host.querySelector('[data-race]'); if (r) r.onclick();
+  host.querySelector('[data-size="1024"]').onclick();
+  ok(!!host.querySelector('#qs-ruler') && L._pred()[1024] === undefined, '★ 換一種資料量 → 要重新猜');
+  L._predict(15);
+  g = 0; while (host.querySelector('[data-cut]') && g++ < 60) host.querySelector('[data-cut]').onclick();
+  ok(/上一個場景的 <b>79<\/b> 倍|上一個場景的 79 倍/.test(host.innerHTML.replace(/<\/?b>/g, '').replace(/\s+/g, ' ')) &&
+     /只多砍了 7 下/.test(host.textContent),
+     '★★ 對照上一個：「資料是上一個的 79 倍，卻只多砍了 7 下」');
+  /* 沒宣告 predict 的話照舊（其他測試、別的關卡） */
+  const h2 = document.createElement('div'); document.body.appendChild(h2);
+  S.mount(h2, { mode: 'compare', stepMs: 0 });
+  h2.querySelector('[data-size="13"]').onclick();
+  ok(!h2.querySelector('#qs-ruler') && !h2.querySelector('[data-cut]').disabled, '沒寫 predict → 沒有尺、照舊直接砍');
+  ok(/先拖 ✂️ 猜/.test(S.goal({ mode: 'compare', predict: true }).pass) && !/先拖/.test(S.goal({ mode: 'compare' }).pass),
+     '★ 過關標準橫幅跟著講「先拖 ✂️ 猜」（沒 predict 的不講）');
+}
+
+section('★★ 第 8、9 關的搜尋實驗室只留驗收挑戰（testOnly）');
+{
+  ['sequential', 'binary'].forEach(m => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const L = S.mount(host, { mode: m, course: 'hit', testOnly: true });
+    ok(/驗收挑戰 1／3/.test(host.textContent), m + '：一進來就是驗收挑戰第 1 關（不必再自由玩一次）');
+    ok(L._state().sawHit && L._state().sawMiss, '　　找得到、找不到算已經走過（前一個實驗室走過了）');
+    ok(!host.querySelector('#qs-dgo'), '　　逐步示範收起來（前一個實驗室已經一步一步做過）');
+    ok(/前面已經親手走過/.test(host.textContent) && !/自由玩的部分過了/.test(host.textContent),
+       '　　訊息講「前面已經親手走過」，不是「自由玩過了」');
+    const g = S.goal({ mode: m, testOnly: true });
+    ok(/三關全過/.test(g.pass) && !/自由玩/.test(g.pass), '　　過關標準只寫驗收挑戰');
   });
 }
 

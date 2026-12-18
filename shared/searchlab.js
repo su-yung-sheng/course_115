@@ -718,7 +718,27 @@
     '.qs-big .qs-aid .row{font-size:14.5px}',
     '.qs-big .qs-aid .row b{font-size:24px}',
     '.qs-big .qs-aid button{padding:9px 18px;font-size:14.5px}',
-    '.qs-big .qs-aid .say{font-size:13.5px}'
+    '.qs-big .qs-aid .say{font-size:13.5px}',
+    /* ── 大比拼：砍之前先拖 ✂️ 猜要砍幾下（2026-12-18，opts.predict）── */
+    '.qs-pred{background:#fff7ed;border:2px solid #fdba74;border-radius:14px;padding:12px 16px;margin:10px 0}',
+    '.qs-pred .q{font-size:14px;line-height:1.85;color:#7c2d12}',
+    '.qs-pred .q b{color:#c2410c}',
+    '.qs-ruler{position:relative;height:74px;margin:8px 16px 2px;touch-action:none;user-select:none;-webkit-user-select:none}',
+    '.qs-ruler.live{cursor:pointer}',
+    '.qs-ruler .trk{position:absolute;left:0;right:0;top:26px;height:9px;border-radius:9px;background:#fed7aa}',
+    '.qs-ruler .tk{position:absolute;top:40px;transform:translateX(-50%);font-size:11.5px;font-weight:800;color:#9a3412}',
+    '.qs-ruler .tk::before{content:"";position:absolute;left:50%;top:-6px;width:2px;height:5px;background:#fb923c}',
+    '.qs-ruler .tok{position:absolute;top:0;transform:translateX(-50%);font-size:27px;line-height:1;cursor:grab;',
+    '  filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));transition:left .08s}',
+    '.qs-ruler .tok.unset{opacity:.5}',
+    '.qs-ruler .tok.real{top:52px;font-size:19px;cursor:default}',
+    '.qs-pred .row{display:flex;align-items:center;gap:10px;font-size:14px;color:#7c2d12;margin-top:2px}',
+    '.qs-pred .row button{background:#fff;border:2px solid #fdba74;color:#9a3412;border-radius:9px;',
+    '  width:38px;height:34px;font-size:18px;font-weight:900;cursor:pointer;font-family:inherit}',
+    '.qs-pred .row b,.qs-pnote b{font-size:20px;color:#c2410c}',
+    '.qs-pnote{font-size:14px;color:#7c2d12;margin-top:8px}',
+    '.qs-side button:disabled{opacity:.45;cursor:not-allowed}',
+    '.qs-big .qs-pred .q,.qs-big .qs-pred .row,.qs-big .qs-pnote{font-size:15px}'
   ].join('');
 
   function ensureStyle() {
@@ -776,6 +796,17 @@
     var boomGuess = null;     // 猜了幾次（null＝還沒猜）
     var boomDone = false;     // 猜過了沒（猜錯也算，重點是猜過）
     var boomN = 0;            // 自己填的資料量（0＝還沒填）
+    /* ── 先猜再砍（2026-12-18，第 10 關，opts.predict）─────────────
+       ★ 老師：「一定要手動才能完成的操作（拉動、旋轉）」。
+         原本這裡只有「一直按砍一半」—— 按鈕的手感是恆定的（2026-08-17 老師就說過），
+         而且按之前不必想任何事。
+       ⇒ 每一種資料量砍之前，先把 ✂️ **拖**到你猜的次數（0～30）。
+         猜錯沒關係，重點是**先給一個數字**：13 筆猜 6、1,024 筆猜 15、一百萬筆猜 25……
+         砍完對照「資料變成幾千倍，只多砍了幾下」，那個落差才會有感覺。
+       ⚠️ 沒宣告 predict 的話整段不出現（測試、其他關卡照舊）。 */
+    var usePred = !!opts.predict && mode === 'compare';
+    var PRED_MAX = 30;
+    var pred = {};            // 每一種資料量猜幾下
     /* 每比一次停幾毫秒。★ 這個數字決定 1024 筆要等多久（1024×6ms ≈ 6 秒）。
        ⚠️ 不要調到太快 —— 那個等待就是這一步要給的東西。
        ⚠️ opts.stepMs = 0 是**測試用**的：0 就同步跑完，不開計時器。
@@ -806,6 +837,10 @@
 
     host.className = 'qs' + (opts.big ? ' qs-big' : '');
     render();
+    /* ★ 2026-12-18 第 8、9 關：前面「當一次電腦／拖邊界」已經親手走過找得到、找不到，
+       這裡的自由玩（點格子走一遍）是同一件事再做一次 —— 直接進驗收挑戰。
+       ⚠️ 只有關卡資料寫 testOnly 才這樣；沒寫的話照舊（先自由玩）。 */
+    if (opts.testOnly && mode !== 'compare') { sawHit = sawMiss = true; openTest(); }
 
     function reset(c) {
       items = c.items; target = c.target;
@@ -1086,7 +1121,7 @@
     function demo() {
       var box = host.querySelector('#qs-demo');
       if (!box) return;
-      if (mode === 'compare') { box.innerHTML = ''; return; }
+      if (mode === 'compare' || opts.testOnly) { box.innerHTML = ''; return; }
       if (dAt < 0) {
         box.className = '';
         box.innerHTML = '<button class="qs-btn" id="qs-dgo" ' +
@@ -1167,10 +1202,16 @@
       if (!size) {
         out += '<div class="qs-left">先選一個資料量 —— 每一種都是一個真實的場景。</div>';
       } else if (left > 0) {
-        out += cutView() +
-               '<div class="qs-side"><button data-cut="1">✂️ 比一次，砍掉一半</button></div>';
+        var needPred = usePred && pred[size] == null;
+        out += (usePred && !cuts ? predHtml() : '') +
+               cutView() +
+               '<div class="qs-side"><button data-cut="1"' + (needPred ? ' disabled' : '') +
+               '>✂️ 比一次，砍掉一半</button></div>' +
+               (usePred && cuts ? '<div class="qs-pnote">✂️ 你猜 <b>' + pred[size] + '</b> 下，' +
+                                  '現在砍了 <b>' + cuts + '</b> 下。</div>' : '');
       } else {
-        out += '<div class="qs-left">範圍空了 —— 二元搜尋最多比 <b>' + cuts + '</b> 次。</div>' +
+        out += (usePred && pred[size] != null ? predDoneHtml() : '') +
+               '<div class="qs-left">範圍空了 —— 二元搜尋最多比 <b>' + cuts + '</b> 次。</div>' +
                '<div class="qs-cnt big">你按 <b>' + cuts + '</b> 下就砍完了 ' +
                comma(size) + ' ' + sceneOf(size).unit + '。' +
                '<br>一個一個找的話，' + cuts + ' 下才看到第 ' + cuts + ' ' + sceneOf(size).unit +
@@ -1211,6 +1252,88 @@
        ★ 這是第二次犯同一個錯（第一次是第 9 關的實驗室，
          那次的修法是加「目標＋過關標準」橫幅）。
          ⇒ 條件有幾項，畫面上就要有幾個勾。 */
+    /* ── 先猜再砍的尺（0～30 下）──────────────────────────
+       ⚠️ 拖的時候只動 ✂️ 和那一行字，放開才重畫（整段重畫的話拖到一半會斷，
+          4-2-2 參數調音台、6-3-3 滑桿都踩過）。 */
+    function predRuler(v, real) {
+      var pct = function (x) { return (Math.max(0, Math.min(PRED_MAX, x)) / PRED_MAX * 100).toFixed(2); };
+      var ticks = '';
+      for (var t = 0; t <= PRED_MAX; t += 5) ticks += '<span class="tk" style="left:' + pct(t) + '%">' + t + '</span>';
+      var live = (real == null);
+      return '<div class="qs-ruler' + (live ? ' live' : '') + '"' +
+             (live ? ' id="qs-ruler" tabindex="0" role="slider" aria-label="猜要砍幾下" aria-valuemin="0" aria-valuemax="' +
+                     PRED_MAX + '"' + (v != null ? ' aria-valuenow="' + v + '"' : '') : '') + '>' +
+             '<div class="trk"></div>' + ticks +
+             '<span class="tok' + (v == null ? ' unset' : '') + '" id="' + (live ? 'qs-ptok' : '') +
+             '" style="left:' + pct(v == null ? 0 : v) + '%">✂️</span>' +
+             (live ? '' : '<span class="tok real" style="left:' + pct(real) + '%" title="實際">✅</span>') +
+             '</div>';
+    }
+    function predHtml() {
+      var v = pred[size];
+      return '<div class="qs-pred"><div class="q">🤔 <b>先猜再砍</b>：' + comma(size) + ' 筆資料，' +
+             '要比幾次（砍幾下）範圍才會空？把 ✂️ <b>拖</b>到你猜的次數。' +
+             '<span style="opacity:.75">（拖不順：按 −／＋）</span></div>' +
+             predRuler(v) +
+             '<div class="row"><button data-pn="-1" aria-label="少一下">−</button>' +
+             '<span id="qs-pv">' + (v == null ? '還沒猜' : '你猜 <b>' + v + '</b> 下') + '</span>' +
+             '<button data-pn="1" aria-label="多一下">＋</button></div></div>';
+    }
+    function predDoneHtml() {
+      var p = pred[size], m = table[size], d = Math.abs(p - m);
+      var pv = prevSize(size);
+      return '<div class="qs-pred"><div class="q">✂️ 你猜 <b>' + p + '</b> 下，✅ 實際 <b>' + m + '</b> 下' +
+             (d === 0 ? ' —— 一模一樣！' : d <= 2 ? ' —— 很接近。' : ' —— 差了 ' + d + ' 下。') +
+             (pv && table[pv]
+               ? '<br>📈 資料是上一個場景的 <b>' + comma(Math.round(size / pv)) + '</b> 倍，' +
+                 '卻只多砍了 <b>' + (m - table[pv]) + '</b> 下。'
+               : '') + '</div>' + predRuler(p, m) + '</div>';
+    }
+    function setPred(v, kb) {
+      if (!usePred || !size || cuts) return;
+      pred[size] = Math.max(0, Math.min(PRED_MAX, Math.round(v)));
+      body();
+      say('good', '記下來了：你猜 <b>' + pred[size] + '</b> 下。' +
+                  '現在按「✂️ 比一次，砍掉一半」一直砍到範圍空掉，看看準不準。' +
+                  '<br>（砍第一下之前都還可以改）');
+      if (kb) { var r = host.querySelector('#qs-ruler'); if (r) r.focus(); }
+    }
+    function wirePred(b) {
+      var rl = b.querySelector('#qs-ruler');
+      [].forEach.call(b.querySelectorAll('[data-pn]'), function (el) {
+        el.onclick = function () {
+          var cur = pred[size] == null ? 10 : pred[size];
+          setPred(cur + Number(el.dataset.pn));
+        };
+      });
+      if (!rl) return;
+      var valAt = function (x) {
+        var r = rl.getBoundingClientRect();
+        return Math.max(0, Math.min(PRED_MAX, Math.round((x - r.left) / (r.width || 1) * PRED_MAX)));
+      };
+      var show = function (v) {
+        var t = rl.querySelector('#qs-ptok');
+        if (t) { t.style.left = (v / PRED_MAX * 100) + '%'; t.classList.remove('unset'); }
+        var pv = b.querySelector('#qs-pv');
+        if (pv) pv.innerHTML = '你猜 <b>' + v + '</b> 下';
+      };
+      var dv = null;
+      rl.addEventListener('pointerdown', function (e) {
+        dv = valAt(e.clientX); show(dv);
+        try { rl.setPointerCapture(e.pointerId); } catch (er) {}
+        e.preventDefault();
+      });
+      rl.addEventListener('pointermove', function (e) { if (dv == null) return; dv = valAt(e.clientX); show(dv); });
+      var up = function () { if (dv == null) return; var v = dv; dv = null; setPred(v); };
+      rl.addEventListener('pointerup', up);
+      rl.addEventListener('pointercancel', up);
+      rl.addEventListener('keydown', function (e) {
+        var cur = pred[size] == null ? 10 : pred[size];
+        if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { setPred(cur + 1, true); e.preventDefault(); }
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { setPred(cur - 1, true); e.preventDefault(); }
+      });
+    }
+
     function todoHtml() {
       var rows = sizes.map(function (n) {
         var sc = sceneOf(n);
@@ -1534,6 +1657,7 @@
     }
 
     function wire(b) {
+      if (usePred) wirePred(b);
       [].forEach.call(b.querySelectorAll('[data-size]'), function (el) {
         el.onclick = function () { startSize(Number(el.dataset.size)); };
       });
@@ -1581,6 +1705,9 @@
                     '<b>「↺ 再放一次動畫」</b>。');
       } else if (table[n]) {
         say('good', '這一種你砍完了，還沒看賽跑 —— 按下面的<b>「🏁 讓兩種搜尋比一場」</b>。');
+      } else if (usePred && pred[n] == null) {
+        say('bad', '假設最倒楣的情況：目標在最後才找到，或根本不在裡面。' +
+                   '<br>砍之前<b>先猜</b>：把 ✂️ 拖到你覺得要砍幾下才砍完 <b>' + comma(n) + '</b> 筆。');
       } else {
         say('bad', '假設最倒楣的情況：目標在最後才找到，或根本不在裡面。' +
                    '<br>一直按下去，看看要按幾下才砍完 <b>' + comma(n) + '</b> 筆。');
@@ -1589,6 +1716,10 @@
 
     function cut() {
       if (!size || left <= 0) return;
+      if (usePred && pred[size] == null) {
+        say('bad', '先猜再砍：把 ✂️ 拖到你猜的次數（或按 −／＋），再開始砍。');
+        return;
+      }
       cuts++;
       left = afterCut(left);         // 比完中間那筆，剩下的不含它
       if (left > 0) {
@@ -1870,7 +2001,9 @@
          因為放行的開關（onPass）只在挑戰第 3 關答對時才會被扳動 ——
          而畫面上從來沒說過「三關全過才放行」。
          學生只會以為系統壞了，然後一直重玩自由玩那一段。 */
-      say('good', '自由玩的部分過了 ✔<br><b>接下來是驗收挑戰</b> —— 三關，一關一顆星。' +
+      say('good', (opts.testOnly
+                    ? '前面已經親手走過「找得到」和「找不到」了 ✔'
+                    : '自由玩的部分過了 ✔') + '<br><b>接下來是驗收挑戰</b> —— 三關，一關一顆星。' +
                   '<br>⚠️ <b>三關全過</b>才能進入下一步（實作測試）。');
     }
     function finishAll() {
@@ -1893,6 +2026,9 @@
         if (raceTimer) { clearInterval(raceTimer); raceTimer = null; }
         host.innerHTML = '';
       },
+      /* 測試用：jsdom 沒有 PointerEvent，拖曳那一段由 Playwright 驗 */
+      _predict: function (v) { setPred(v); },
+      _pred: function () { return Object.assign({}, pred); },
       _state: function () {
         return { items: items, target: target, next: next, tried: tried,
                  lo: lo, hi: hi, phase: phase, mid: mid,
@@ -1938,17 +2074,29 @@
                       '但循序搜尋那幾百萬次是什麼感覺？<b>看它跑一次</b>。' +
                       /* ★ 2026-08-18 老師：「怎麼找不到可以看動畫的位置？」
                          ⇒ 在最上面的橫幅就把入口講出來。 */
-                      '<br>🎬 <b>動畫在哪裡</b>：選一個資料量 → 一直按「✂️ 比一次，砍掉一半」' +
+                      '<br>🎬 <b>動畫在哪裡</b>：選一個資料量 → ' +
+                      (lab && lab.predict ? '先拖 ✂️ 猜要砍幾下 → ' : '') +
+                      '一直按「✂️ 比一次，砍掉一半」' +
                       '直到範圍空掉 → 這時會出現「🏁 讓兩種搜尋比一場」，按下去就會播。',
                  pass: '四種資料量（' +
                        SIZES.map(function (n) {
                          return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
                        }).join('、') + ' 筆）都要：' +
-                       '① 自己砍到範圍空掉　② 看兩種搜尋<b>比一場</b>；' +
+                       (lab && lab.predict ? '① <b>先拖 ✂️ 猜</b>要砍幾下，再自己砍到範圍空掉'
+                                           : '① 自己砍到範圍空掉') +
+                       '　② 看兩種搜尋<b>比一場</b>；' +
                        '<br>③ 最後「💥 資料大爆炸」那一題<b>先猜一個數字</b>' +
                        '（猜錯沒關係，重點是先猜過）。' };
       }
       var name = INFO[m].name;
+      /* ★ 2026-12-18 第 8、9 關：自由玩交給前一個親手操作的實驗室，這裡只剩驗收 */
+      if (lab && lab.testOnly) {
+        return {
+          why: '前面親手走過了，這裡換個方式驗收：' +
+               '<b>動手之前先說得出要比幾次</b>、全程不點錯、算得出最壞情況 —— 才算真的懂' + name + '。',
+          pass: '驗收挑戰 <b>三關全過</b>：預測次數 → 零失誤 → 最壞情況'
+        };
+      }
       return {
         why: '照著' + name + '的規則走一遍。' +
              '等一下概念檢測問的「為什麼不能跳」「找不到怎麼結束」，' +
