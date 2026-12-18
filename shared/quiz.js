@@ -203,7 +203,9 @@
              : (l.kind === 'edit') ? global.EDITLAB
              : (l.kind === 'bird') ? global.BIRDLAB
              : (l.kind === 'trace') ? global.TRACELAB
-             : (l.kind === 'insert') ? global.INSERTLAB : global.SORTLAB;
+             : (l.kind === 'insert') ? global.INSERTLAB
+             : (l.kind === 'seq') ? global.SEQLAB
+             : (l.kind === 'bin') ? global.BINLAB : global.SORTLAB;
       };
       /* ★ 2026-12-17：第 4 關掛兩個（條件判斷實驗室＋小鳥試驗場）。
          條件判斷實驗室沒有 INFO（說明長在 FORMS 裡）—— 兩個的時候也要引得到「且／或」。 */

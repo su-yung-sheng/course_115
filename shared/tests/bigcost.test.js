@@ -648,5 +648,38 @@ section('★★ 第 10 關的關卡設定');
      '★★ 作品星滿分變成 32（8 關 × 4）—— 第 5、10 關都不交作品');
 }
 
+section('★★ 2026-12-18 加強：「查幾次」用滑桿拖（老師：參考 5016B，一定要手動才能完成）');
+{
+  const v = mount();
+  v.size(10); v.size(600); v.size(100);
+  v.act('recapdone'); v.act('next');
+  v.pick('sel');
+  const ks = () => v.host.querySelector('#bc-k');
+  ok(!!ks() && ks().type === 'range', '★★ 結帳那一段有「查幾次」的滑桿');
+  ok(!!v.host.querySelector('[data-add="1"]'), '   ＋1／＋10／＋100 按鈕還在（退路）');
+  const el = ks();
+  const be = B.breakEvenBy(100, 'sel', 'num');
+  const kMax = Math.max(200, Math.ceil(be * 3 / 100) * 100);
+  const toV = k => Math.round(Math.log(k) / Math.log(kMax) * 1000);
+  el.value = String(toV(be + 5)); el.dispatchEvent(new W.Event('input', { bubbles: true }));
+  ok(ks() === el, '★★ 拖的時候不整頁重畫（滑桿還是同一個元素，拖曳不會斷）');
+  ok(/先排序比較省/.test(v.txt()) && v.host.querySelector('.bc-bill.sorted.win'), '★★ 拖過分界點 ⇒ 帳單當場換邊');
+  ok(!v.s().won || !v.s().won.sorted, '★ 但拖過去不算（要停下來、放開）');
+  el.dispatchEvent(new W.Event('change', { bubbles: true }));
+  ok(v.s().won && v.s().won.sorted, '★★ 放開 ⇒ 記下「先排序贏過一次」');
+  ok(/目標達成/.test(v.host.querySelector('.bc-goal').textContent), '   目標橫幅打勾');
+  /* sizeKind 的舊 bug：切到照片時「贏過」原本用數字的價目表在算 */
+  v.host.querySelector('[data-kind="photo"]').onclick();
+  v.pick('insRand');
+  const beP = B.breakEvenBy(100, 'insRand', 'photo'), kMaxP = Math.max(200, Math.ceil(beP * 3 / 100) * 100);
+  const beN = B.breakEvenBy(100, 'insRand', 'num');
+  const k = Math.floor((beN + beP) / 2);               // 數字版已經划算、照片版還不划算
+  const e2 = ks(); e2.value = String(Math.round(Math.log(k) / Math.log(kMaxP) * 1000));
+  e2.dispatchEvent(new W.Event('input', { bubbles: true })); e2.dispatchEvent(new W.Event('change', { bubbles: true }));
+  ok(/不排序比較省/.test(v.txt()) && !(v.s().won || {}).sorted,
+     '★★ 照片＋插入排序：停在 ' + v.s().planK + ' 次 ⇒ 畫面說不排序省，「贏過」也記不排序（原本會記錯邊）');
+  v.done();
+}
+
 console.log('\n通過 ' + pass + '／失敗 ' + fail);
 process.exit(fail ? 1 : 0);

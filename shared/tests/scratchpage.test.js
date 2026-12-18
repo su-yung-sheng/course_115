@@ -101,10 +101,10 @@ ok(['4-2-1', '4-2-2', '4-2-3'].every(id => [].concat(W.BLOCK_LEVELS[id].lab || [
    那是老師 2026-08-17 指出「動手試一次就只有搜尋，沒有排序」之後加的。
    這一條原本直接讀 `.lab.kind`，遇到陣列拿到 undefined 就紅了 ——
    ★ 紅的是測試沒跟上，不是資料有問題。 */
-const KINDS = ['sort', 'search', 'logic', 'min', 'edit', 'bird', 'param', 'angle', 'trace', 'insert'];
+const KINDS = ['sort', 'search', 'logic', 'min', 'edit', 'bird', 'param', 'angle', 'trace', 'insert', 'seq', 'bin'];
 ok(withLab.every(id => [].concat(W.BLOCK_LEVELS[id].lab)
        .every(l => KINDS.indexOf(l.kind) >= 0)),
-   '   每一個 lab 都指定得出要掛哪一支模組（sort／search／logic／min／edit／bird／param／angle／trace／insert）');
+   '   每一個 lab 都指定得出要掛哪一支模組（sort／search／logic／min／edit／bird／param／angle／trace／insert／seq／bin）');
 ok([].concat(W.BLOCK_LEVELS['6-3-3'].lab).length === 2,
    '★ 第 10 關掛**兩個**實驗室（先比排序、再比搜尋）');
 /* ★★ 第 5 關：derive 和 lab **兩個都有**，但刻意不做同一件事。
@@ -165,7 +165,7 @@ ok(/let materialOpen = false/.test(lvHtml), '   預設收合，展開才載');
   /* 三支模組都要認得 big，而且放大規格寫在自己的 CSS 裡。
      ⚠️ 寫在 level.html 的話，尺寸和它畫的東西就分家了 ——
         改了一邊另一邊不會跟。 */
-  [['searchlab.js', 'qs'], ['sortlab.js', 'sl'], ['logiclab.js', 'lg'], ['editlab.js', 'ed'], ['birdlab.js', 'bd'], ['paramlab.js', 'pm'], ['anglelab.js', 'ag'], ['tracelab.js', 'tr'], ['insertlab.js', 'in']].forEach(([f, k]) => {
+  [['searchlab.js', 'qs'], ['sortlab.js', 'sl'], ['logiclab.js', 'lg'], ['editlab.js', 'ed'], ['birdlab.js', 'bd'], ['paramlab.js', 'pm'], ['anglelab.js', 'ag'], ['tracelab.js', 'tr'], ['insertlab.js', 'in'], ['seqlab.js', 'sq'], ['binlab.js', 'bn']].forEach(([f, k]) => {
     const src = fs.readFileSync(path.join(ROOT, 'shared', f), 'utf8');
     ok(new RegExp("opts\\.big \\? ' " + k + "-big'").test(src) ||
        new RegExp("' " + k + "-big'").test(src),

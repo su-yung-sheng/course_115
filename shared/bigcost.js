@@ -428,6 +428,9 @@
     '.bc-sizes button.on .tag{background:#fff;color:#4338ca}',
     /* 「＋ 再查幾次」那一排 */
     '.bc-kbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:11px}',
+    '.bc-kslide{margin:4px 0 8px}',
+    '.bc-kslide input{width:100%;height:30px;accent-color:#6366f1;touch-action:none}',
+    '.bc-kslide .ends{display:flex;justify-content:space-between;font-size:11.5px;color:#94a3b8;font-weight:700}',
     '.bc-kbar .lb{font-size:13px;font-weight:800;color:#334155;margin-right:2px}',
     '.bc-kbar .lb b{color:#4338ca;font-size:16px}',
     '.bc-kbar button{background:#4f46e5;color:#fff;border:0;border-radius:9px;',
@@ -472,6 +475,11 @@
   }
 
   function comma(x) { return String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  /* 「查幾次」滑桿（對數刻度，0～1000 ↔ 1～kMax 次） */
+  function sliderMax(be) { return Math.max(200, Math.ceil((be > 0 ? be : 100) * 3 / 100) * 100); }
+  function fromSlider(v, kMax) { return Math.max(1, Math.round(Math.exp(Number(v) / 1000 * Math.log(kMax)))); }
+  function toSlider(k, kMax) { return Math.round(Math.log(Math.max(1, k)) / Math.log(kMax) * 1000); }
 
   function mount(host, opts) {
     opts = opts || {};
@@ -562,7 +570,7 @@
           '<li class="' + (won.plain ? 'ok' : '') + '">' + (won.plain ? '✅' : '⬜') +
           ' 看到一次<b>不排序比較省</b>（查很少次的時候）</li>',
           '<li class="' + (won.sorted ? 'ok' : '') + '">' + (won.sorted ? '✅' : '⬜') +
-          ' 看到一次<b>先排序比較省</b>（按「＋」把次數加上去）</li>',
+          ' 看到一次<b>先排序比較省</b>（拖滑桿或按「＋」把次數加上去）</li>',
           '<li class="' + (guess !== null ? 'ok' : '') + '">' + (guess !== null ? '✅' : '⬜') +
           ' 最後一題：分界點大概在哪裡' +
           (won.plain && won.sorted ? '' : '<span>（兩邊都看過才會出現）</span>') + '</li>'
@@ -868,8 +876,18 @@
           ? '搬一次 ≈ 比 ' + mulOf(sizeKind) + ' 次'
           : '搬一次 ≈ 比 1 次') + '</span></div>';
 
-      return sizesHTML() + sizeBar + goalBar +
-        '<div class="bc-kbar"><span class="lb">你要查 <b>' + comma(kk) + '</b> 次</span>' +
+      /* ★★ 老師 2026-12-18：「加強 6-3-3」（參考 5016B：拉動、旋轉，一定要手動才能完成）
+         ⇒ 「查幾次」多一條**滑桿**：拖著走，兩張帳單跟著跳，看得到在哪裡換邊。
+         ⚠️ 用對數刻度：分界點從個位數（照片＋已排好）到上千次（600 筆）都有，
+            等距的話，小的那一段擠在滑桿最左邊一兩個像素裡。
+         ⚠️ 拖的時候**不整頁重畫**（滑桿被換掉就斷了，見 paramlab 的教訓）——
+            放開（change）才記「哪一邊贏過」，所以要**停下來看**才算數。
+         ＋1／＋10／＋100 按鈕留著（拖不順的退路，也方便剛好停在某一格）。 */
+      var kMax = sliderMax(be);
+      var slider = '<div class="bc-kslide"><input type="range" id="bc-k" min="0" max="1000" step="1" value="' +
+        toSlider(kk, kMax) + '" aria-label="要查幾次"><span class="ends"><span>1 次</span><span>' + comma(kMax) + ' 次</span></span></div>';
+      return sizesHTML() + sizeBar + goalBar + slider +
+        '<div class="bc-kbar"><span class="lb">你要查 <b id="bc-kk">' + comma(kk) + '</b> 次</span>' +
         STEPS_K.map(function (v) {
           var hint = (!won.sorted && v === suggest);
           return '<button data-add="' + v + '"' + (hint ? ' class="hint"' : '') + '>' +
@@ -894,7 +912,7 @@
         return '查 <b>' + comma(kk) + '</b> 次：' + hl('不排序比較省') +
                '（' + hlb(comma(tp)) + ' 對 ' + hlb(comma(ts)) + '）。' +
                '<br>⚠️ 因為那筆<b>排序費</b>還沒被攤平 —— 查太少次，先付的錢划不來。' +
-               '<br>👉 按上面的「＋」再多查幾次看看。';
+               '<br>👉 把上面的滑桿往右拖（或按「＋」），再多查幾次看看。';
       }
       return '查 <b>' + comma(kk) + '</b> 次：' + hl('先排序比較省') +
              '（' + hlb(comma(ts)) + ' 對 ' + hlb(comma(tp)) + '）。' +
@@ -907,13 +925,15 @@
          先讓他按到自己看見換邊，再問「那分界點大概在哪裡？」。
        ⚠️ 有過經驗才猜得出來。一開場就問，他只能亂填一個數字。 */
     function guessHTML() {
-      var be = breakEvenBy(n, pick);
+      /* ⚠️ 2026-12-18：要帶 sizeKind —— 原本少帶，切到「照片」時答案用的是「數字」的分界點，
+         和畫面上目標橫幅（有帶）算的不一樣。 */
+      var be = breakEvenBy(n, pick, sizeKind);
       return '<div class="bc-ask"><b>最後一題：</b>' +
         '你剛才看到兩邊換邊了。' +
         '這批 <b>' + comma(n) + '</b> 筆資料，' +
         '用<b>' + planOf(pick).name + '</b>來排的話，' +
         '<b>查幾次以上</b>，先排序才開始划算？' +
-        '<br><span style="font-size:12px">💡 用「＋」把次數調到剛好換邊的那一格，就看得出來。' +
+        '<br><span style="font-size:12px">💡 用滑桿（或「＋」）把次數調到剛好換邊的那一格，就看得出來。' +
         '答案在 ' + comma(Math.max(1, be - 20)) + ' ～ ' + comma(be + 20) + ' 之間都算對。</span>' +
         '<div class="yn"><input class="bc-in" id="bc-g" type="number" min="1" placeholder="查幾次">' +
         '<button class="bc-btn" data-a="guess">送出</button></div></div>';
@@ -985,6 +1005,12 @@
       [].forEach.call(host.querySelectorAll('[data-pick]'), function (el) {
         el.onclick = function () { act('pick:' + el.dataset.pick); };
       });
+      var ks = host.querySelector('#bc-k');
+      if (ks) {
+        /* 拖的時候：只換帳單、目標、那句話（不整頁重畫）；放開：記下這一次停在哪一邊 */
+        ks.addEventListener('input', function () { slideTo(Number(ks.value)); });
+        ks.addEventListener('change', function () { act('set:' + kOf(Number(ks.value))); });
+      }
       [].forEach.call(host.querySelectorAll('[data-kind]'), function (el) {
         el.onclick = function () { act('kind:' + el.dataset.kind); };
       });
@@ -994,6 +1020,18 @@
     }
 
     function say(k2, m) { kind = k2; msg = m; render(); }
+
+    function kOf(v) { return fromSlider(v, sliderMax(breakEvenBy(n, pick, sizeKind))); }
+    function slideTo(v) {
+      planK = kOf(v);
+      var tmp = global.document.createElement('div');
+      tmp.innerHTML = planHTML();
+      ['.bc-bills', '.bc-goal', '.bc-ask'].forEach(function (sel) {
+        var a = host.querySelector(sel), b = tmp.querySelector(sel);
+        if (a && b) a.outerHTML = b.outerHTML;
+      });
+      var kk = host.querySelector('#bc-kk'); if (kk) kk.textContent = comma(planK);
+    }
 
     function act(a) {
       if (a === 'next') {
@@ -1026,7 +1064,7 @@
            不記下來的話，他按到換邊之後系統還在等一個他早就看過的畫面
            （最後一題永遠不出現）。★ 畫面上發生過的事就要算數。 */
         if (pick) {
-          var s0 = betterBy(n, 1, pick);
+          var s0 = betterBy(n, 1, pick, sizeKind);
           if (s0 === 'plain' || s0 === 'sorted') won[s0] = true;
         }
         if (pick) {
@@ -1073,11 +1111,11 @@
 
       /* ── 結帳：加次數 ──────────────────────────────
          ★ 一次加一筆 —— 沒有公式，只有一直加上去的數字。 */
-      if (key === 'plan' && a && a.indexOf('add:') === 0) {
+      if (key === 'plan' && a && (a.indexOf('add:') === 0 || a.indexOf('set:') === 0)) {
         var d = a.slice(4);
-        planK = (d === 'reset') ? 1 : (planK || 1) + Number(d);
-        var side = betterBy(n, planK, pick);
-        if (side === 'plain' || side === 'sorted') won[side] = true;
+        if (a.indexOf('set:') === 0) planK = Math.max(1, Math.round(Number(d) || 1));
+        else planK = (d === 'reset') ? 1 : (planK || 1) + Number(d);
+        markWon();
         if (won.plain && won.sorted && !msgShownFlip) {
           msgShownFlip = true;
           say('good', '看到了嗎？' + hl('同一批資料、同樣兩種做法，答案換邊了') +
@@ -1093,7 +1131,7 @@
       if (key === 'plan' && a === 'guess') {
         var v = num('#bc-g');
         if (v === null) return;
-        var be = breakEvenBy(n, pick);
+        var be = breakEvenBy(n, pick, sizeKind);
         guess = v;
         var near = Math.abs(v - be) <= 20;
         cleared.plan = true;
@@ -1106,6 +1144,13 @@
       }
 
       return;
+    }
+
+    /* 這一次停下來的帳單，哪一邊比較便宜 —— 記下來（兩邊各贏一次才算走過）。
+       ⚠️ 2026-12-18：要帶 sizeKind（原本少帶，切到照片時記錯邊）。 */
+    function markWon() {
+      var side = betterBy(n, planK, pick, sizeKind);
+      if (side === 'plain' || side === 'sorted') won[side] = true;
     }
 
     function num(sel) {

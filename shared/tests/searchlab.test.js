@@ -437,9 +437,11 @@ section('★ 第 8 關（6-3-1）的關卡資料');
 {
   const lv = L['6-3-1'];
   ok(!!lv, '關卡存在');
-  is(lv.lab, { kind: 'search', mode: 'sequential', course: 'hit' },
-     '★ 宣告了 lab —— level.html 靠它決定要不要有「動手試一次」那一步');
-  ok(!!S.INFO[lv.lab.mode], '   lab.mode 在 SEARCHLAB.INFO 裡查得到');
+  /* 2026-12-18：第 8 關再掛一個「當一次電腦（循序搜尋）」（seqlab.js）—— 搜尋實驗室仍然是第一個 */
+  const lab8 = [].concat(lv.lab)[0];
+  is(lab8, { kind: 'search', mode: 'sequential', course: 'hit' },
+     '★ 宣告了 lab（第一個）—— level.html 靠它決定要不要有「動手試一次」那一步');
+  ok(!!S.INFO[lab8.mode], '   lab.mode 在 SEARCHLAB.INFO 裡查得到');
   ok((lv.quiz || []).length >= 6, '概念檢測 ' + lv.quiz.length + ' 題（抽 5，要 6 題以上）');
   /* ⚠️⚠️ 2026-08-17 老師：「為什麼第十關概念檢測每一個提示都一樣？
      不是應該配合題目調整重點就好嗎？」
@@ -548,8 +550,10 @@ section('★ 第 9 關（6-3-2）的關卡資料');
 {
   const lv = L['6-3-2'];
   ok(!!lv, '關卡存在');
-  is(lv.lab, { kind: 'search', mode: 'binary', course: 'hit' }, '★ 宣告了 binary 的 lab');
-  ok(!!S.INFO[lv.lab.mode], '   lab.mode 在 SEARCHLAB.INFO 裡查得到');
+  /* 2026-12-18：第 9 關再掛一個「拖邊界」（binlab.js）—— 搜尋實驗室仍然是第一個 */
+  const lab9 = [].concat(lv.lab)[0];
+  is(lab9, { kind: 'search', mode: 'binary', course: 'hit' }, '★ 宣告了 binary 的 lab（第一個）');
+  ok(!!S.INFO[lab9.mode], '   lab.mode 在 SEARCHLAB.INFO 裡查得到');
   ok((lv.quiz || []).length >= 6, '概念檢測 ' + lv.quiz.length + ' 題');
   /* ⚠️⚠️ 2026-08-17 老師：「為什麼第十關概念檢測每一個提示都一樣？
      不是應該配合題目調整重點就好嗎？」

@@ -104,7 +104,9 @@
 <script src="../shared/paramlab.js"></script>  <!-- 第 2 關「參數調音台」（2026-12-17） -->
 <script src="../shared/anglelab.js"></script>  <!-- 第 3 關「小貓繞一圈」（2026-12-17） -->
 <script src="../shared/tracelab.js"></script>  <!-- 第 7 關「當一次電腦」（2026-12-17） -->
-<script src="../shared/insertlab.js"></script> <!-- 第 8 關「拖牌插入」（2026-12-17） -->
+<script src="../shared/insertlab.js"></script> <!-- 第 7 關「拖牌插入」（2026-12-17） -->
+<script src="../shared/seqlab.js"></script>    <!-- 第 8 關「當一次電腦（循序搜尋）」（2026-12-18） -->
+<script src="../shared/binlab.js"></script>    <!-- 第 9 關「拖邊界」（2026-12-18） -->
 <script src="../shared/bigfind.js"></script>
 <script src="../shared/bigcost.js"></script>
 <!-- 期末檢核（第 10 關最後一步）。
@@ -237,6 +239,8 @@ function labMod(lab) {
   if (lab.kind === 'angle')  return window.ANGLELAB  || null;
   if (lab.kind === 'trace')  return window.TRACELAB  || null;
   if (lab.kind === 'insert') return window.INSERTLAB || null;
+  if (lab.kind === 'seq')    return window.SEQLAB    || null;
+  if (lab.kind === 'bin')    return window.BINLAB    || null;
   return null;
 }
 

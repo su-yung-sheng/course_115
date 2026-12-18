@@ -36,7 +36,7 @@ const SRC = read('11502/level.html');
 const dom = new JSDOM('<!DOCTYPE html><body></body>', { pretendToBeVisual: true });
 const W = dom.window;
 global.window = W; global.document = W.document;
-['labtest', 'sortlab', 'searchlab', 'logiclab', 'minlab', 'editlab', 'birdlab', 'paramlab', 'anglelab', 'tracelab', 'insertlab'].forEach(m =>
+['labtest', 'sortlab', 'searchlab', 'logiclab', 'minlab', 'editlab', 'birdlab', 'paramlab', 'anglelab', 'tracelab', 'insertlab', 'seqlab', 'binlab'].forEach(m =>
   W.eval(read('shared/' + m + '.js')));
 W.eval(read('11502/content/blocks.js'));
 const LV = W.BLOCK_LEVELS;
@@ -46,7 +46,7 @@ section('★★ 每一支實驗室都要自己宣告目標與過關標準');
   /* ⚠️ 少一支的話，那一關的橫幅會**靜靜地不出現** ——
      而那正是最需要它的幾關（實驗室是通過條件最複雜的一步）。 */
   const MODS = { SORTLAB: W.SORTLAB, SEARCHLAB: W.SEARCHLAB,
-                 LOGICLAB: W.LOGICLAB, MINLAB: W.MINLAB, EDITLAB: W.EDITLAB, BIRDLAB: W.BIRDLAB, PARAMLAB: W.PARAMLAB, ANGLELAB: W.ANGLELAB, TRACELAB: W.TRACELAB, INSERTLAB: W.INSERTLAB };
+                 LOGICLAB: W.LOGICLAB, MINLAB: W.MINLAB, EDITLAB: W.EDITLAB, BIRDLAB: W.BIRDLAB, PARAMLAB: W.PARAMLAB, ANGLELAB: W.ANGLELAB, TRACELAB: W.TRACELAB, INSERTLAB: W.INSERTLAB, SEQLAB: W.SEQLAB, BINLAB: W.BINLAB };
   Object.keys(MODS).forEach(n => {
     ok(typeof MODS[n].goal === 'function', '★★ ' + n + ' 有 goal()');
   });
@@ -68,7 +68,9 @@ section('★★ 每一支實驗室都要自己宣告目標與過關標準');
     ['PARAMLAB', { kind: 'param', ask: 120, min: 10, max: 200 }, /參數/, /120[\s\S]*10[\s\S]*200/],
     ['ANGLELAB', { kind: 'angle', n: 5 }, /360/, /轉旋鈕[\s\S]*5 條邊[\s\S]*合起來/],
     ['TRACELAB', { kind: 'trace', n: 6 }, /當電腦|沒有眼睛|不行/, /1 格[\s\S]*全部比完/],
-    ['INSERTLAB', { kind: 'insert', n: 5 }, /理牌|插進/, /5 張[\s\S]*兩種/]
+    ['INSERTLAB', { kind: 'insert', n: 5 }, /理牌|插進/, /5 張[\s\S]*兩種/],
+    ['SEQLAB', { kind: 'seq', n: 8 }, /停/, /1 格[\s\S]*2 輪/],
+    ['BINLAB', { kind: 'bin', n: 13 }, /砍|邊界/, /2 輪/]
   ];
   CASES.forEach(([n, lab, whyRe, passRe]) => {
     const g = MODS[n].goal(lab);

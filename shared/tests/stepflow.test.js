@@ -110,7 +110,7 @@ section('★★ 四支實驗室都要叫得到 onPass');
   const given = passedIn('mod.mount', 1400);
   ok(!!given && given.indexOf('onPass') >= 0,
      '關卡頁的實驗室那一步傳 onPass（實際：' + (given || []).join('、') + '）');
-  ['sortlab', 'searchlab', 'logiclab', 'minlab', 'editlab', 'birdlab', 'paramlab', 'anglelab', 'tracelab', 'insertlab'].forEach(m => {
+  ['sortlab', 'searchlab', 'logiclab', 'minlab', 'editlab', 'birdlab', 'paramlab', 'anglelab', 'tracelab', 'insertlab', 'seqlab', 'binlab'].forEach(m => {
     const fired = firedBy('shared/' + m + '.js');
     ok(fired.indexOf('onPass') >= 0,
        '★★ ' + m + ' 完成時會叫 onPass（實際會叫：' + fired.join('、') + '）');
