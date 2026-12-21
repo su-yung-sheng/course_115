@@ -778,7 +778,7 @@ function draw(s) {
               存不進去照樣放行（和其他存檔一樣）。 */
         onPass: (badge) => {
           labDone[i] = true;
-          if (window.saveLab) window.saveLab(unit.id, badge);
+          if (window.saveLab) window.saveLab(unit.id, badge, l.kind);
           if (labs.every((_, k) => labDone[k])) advance();
           else labLeft(i);
         }
@@ -1241,14 +1241,27 @@ render();
      ⚠️ 這不是星數 —— 見上面 onPass 那一段的說明。
         它只是「這個學生在實驗室裡做到哪一關」，教師端看得到。
      ⚠️ 只往上不往下：學生重做一次拿比較少，不該把紀錄蓋掉。 */
-  window.saveLab = async function (unitId, badge) {
-    if (!sid || !unitId || !(badge > 0)) return;
+  /* ★ 2026-12-21：另外記「哪一個實驗室做完了」—— labDone[關卡][實驗室種類] ＝ 徽章（0～3）。
+       ⚠️ 原本只有 lab[關卡]（一關一個最高徽章）：
+          · 一關掛兩個實驗室時分不出各做到哪裡；
+          · 排序大比拼過關給的是 0（大比拼沒有挑戰），0 不寫 ⇒ 第 10 關在教師端永遠是空的。
+       ⇒ labDone 一律寫（0 也寫，有這一格＝做完了），只往上不往下；lab[關卡] 照舊（教師端舊欄位、別頁在讀）。 */
+  window.saveLab = async function (unitId, badge, kind) {
+    if (!sid || !unitId) return;
     try {
       const ref = doc(db, window.CONFIG.COLLECTIONS.PROGRESS, sid);
       const snap = await getDoc(ref);
-      const cur = Number(((((snap.exists() && snap.data().modules) || {}).scratch || {}).lab || {})[unitId] || 0);
-      if (badge <= cur) return;
-      await setDoc(ref, { modules: { scratch: { lab: { [unitId]: Number(badge) } } } }, { merge: true });
+      const sc = (((snap.exists() && snap.data().modules) || {}).scratch || {});
+      const b = Math.max(0, Number(badge) || 0);
+      const upd = {};
+      const cur = Number((sc.lab || {})[unitId] || 0);
+      if (b > cur) upd.lab = { [unitId]: b };
+      if (kind) {
+        const was = ((sc.labDone || {})[unitId] || {})[kind];
+        if (was == null || b > Number(was)) upd.labDone = { [unitId]: { [kind]: b } };
+      }
+      if (!Object.keys(upd).length) return;
+      await setDoc(ref, { modules: { scratch: upd } }, { merge: true });
     } catch (e) { console.warn('實驗室徽章沒存成功（不影響闖關）', e); }
   };
 
@@ -1328,7 +1341,7 @@ render();
 
   /* ── 重置一關的步驟進度 ───────────────────────────────
      ⚠️⚠️ 這是整個系統裡**唯一會刪東西**的函式，所以三件事要說清楚：
-       ① 只清「步驟進度」：pre／step／play／lab。
+       ① 只清「步驟進度」：pre／step／play／lab／labDone。
           **不動** quiz（概念星）、不動 unitStars（作品星）、不動別關。
        ② 回傳成功與否 —— 呼叫端要在失敗時擋下來並講出來。
           其他存檔都是「失敗不擋」，這一支相反：
@@ -1344,7 +1357,8 @@ render();
           pre:  { [unitId]: deleteField() },
           step: { [unitId]: deleteField() },
           play: { [unitId]: deleteField() },
-          lab:  { [unitId]: deleteField() }
+          lab:  { [unitId]: deleteField() },
+          labDone: { [unitId]: deleteField() }
         } }
       }, { merge: true });
       return true;

@@ -80,5 +80,96 @@ section('⑦ 頁面風格（第 9 項）');
   ['social', 'arena'].forEach(f => ok(/<link rel="stylesheet" href="\.\.\/shared\/theme\.css">/.test(read('11502/' + f + '.html')), f + '.html 載入全站主題（方格紙底）'));
 }
 
+/* ═══════ 2026-12-21 第二輪（老師：「6-8 改動，10-12 也一起調整」）═══════ */
+section('⑧ 教師端：下學期不再有「繳交審核（程式錄影 +1⭐）」入口');
+{
+  const T = read('11502/teacher.html').replace(/<!--[\s\S]*?-->/g, ' ');
+  ok(!/review\.html\?term=11502/.test(T), '11502 教師端沒有 review.html 的入口（錄影加分已取消，按下去會超過 4⭐）');
+  ok(/review\.html\?term=11501/.test(read('11501/teacher.html')), '　上學期的入口照舊');
+}
+
+section('⑨ 每個實驗室各記一筆（labDone）');
+{
+  const L = read('11502/level.html');
+  ok(/window\.saveLab\(unit\.id, badge, l\.kind\)/.test(L), '關卡頁把「哪一個實驗室」一起交給 saveLab');
+  ok(/upd\.labDone = \{ \[unitId\]: \{ \[kind\]: b \} \}/.test(L), '★ labDone[關卡][種類]：0 也寫（排序大比拼過關給 0，原本因此沒有紀錄）');
+  const reset = L.slice(L.indexOf('window.resetLevel = '), L.indexOf('window.resetLevel = ') + 1600);
+  ok(/labDone: \{ \[unitId\]: deleteField\(\) \}/.test(reset), '　重置一關也清掉 labDone');
+  const T = read('11502/teacher.html');
+  ok(/sc\.labDone/.test(T) && /動手試一次（實驗室）/.test(T), '★ 教師端讀 labDone，每個實驗室各顯示一筆');
+  ok(/const h = t => String/.test(T), '　鍵是學生寫的，畫進頁面前跳脫');
+}
+
+section('⑩ 闖關基地：Scratch 卡排第一（路線從程式設計開始）');
+{
+  const H = read('11502/hub.html');
+  const m = H.slice(H.indexOf('const MODULES = ['), H.indexOf('const STAND_IN'));
+  const ids = (m.match(/\{ id:'(\w+)'/g) || []).map(x => x.slice(6, -1));
+  ok(ids[0] === 'scratch', '第一張是 Scratch（' + ids.join('、') + '）');
+}
+
+section('⑪ 第 6～10 關補「問題分析（精簡版）」');
+{
+  const W = {};
+  new Function('window', read('11502/content/blocks.js'))(W);
+  const LV = W.BLOCK_LEVELS;
+  ['6-2-1', '6-2-2', '6-3-1', '6-3-2', '6-3-3'].forEach(id => {
+    const a = LV[id].analysis;
+    ok(a && a.qs.length === 2 && a.qs.filter(q => q.pick).length === 1 && a.qs.some(q => (q.asks || []).length >= 3) && a.write,
+       id + '：兩問（一題圈選、一題 3 抽 1）＋收尾寫作');
+  });
+}
+
+section('⑫ 概念檢測混一題動手題（quizDo）');
+{
+  const W = {};
+  new Function('window', read('11502/content/blocks.js'))(W);
+  const LV = W.BLOCK_LEVELS;
+  const ids = Object.keys(LV);
+  ok(ids.every(id => (LV[id].quizDo || []).length >= 1), '★ 十關都有動手題');
+  ok(ids.every(id => LV[id].quizDo.every(x => (x.kind === 'order' && x.cards.length >= 4) || (x.kind === 'slide' && x.answer >= x.min && x.answer <= x.max))),
+     '　拖卡片至少 4 張；滑桿的答案在範圍裡');
+  ok(ids.every(id => LV[id].quizDo.every(x => x.why && x.hint)), '　每一題都有提示和解釋');
+
+  let JSDOM; try { ({ JSDOM } = require('jsdom')); } catch (e) {}
+  if (JSDOM) {
+    const dom = new JSDOM('<div id="h"></div>');
+    const w = dom.window;
+    ['shared/answer.js', 'shared/quiz.js'].forEach(f => new Function('window', read(f))(w));
+    const Q = w.QUIZ;
+    const lv = LV['6-2-1'];
+    const draws = Array.from({ length: 10 }, () => Q._pick(lv));
+    ok(draws.every(it => it.length === 5 && it.filter(x => x.kind).length === 1), '★ 抽五題：一題動手題＋四題寫作（抽十次都一樣）');
+    const ord = lv.quizDo.find(x => x.kind === 'order');
+    ok(Q._judgeDo(ord, [0, 1, 2, 3]).level === 'full', '排對 ⇒ 講到重點');
+    ok(Q._judgeDo(ord, [1, 0, 2, 3]).level === 'part', '相鄰兩張放反 ⇒ 講到一半');
+    ok(Q._judgeDo(ord, [3, 2, 1, 0]).level === 'none', '亂排 ⇒ 還沒碰到');
+    const sl = LV['6-3-3'].quizDo[0];
+    ok(Q._judgeDo(sl, 54).level === 'full' && Q._judgeDo(sl, 52).level === 'part' && Q._judgeDo(sl, 40).level === 'none',
+       '滑桿：54 對、差 3 以內一半、差太多沒有');
+    ok(!/54|答案/.test(Q._judgeDo(sl, 40).why) && !/順序是/.test(Q._judgeDo(ord, [3, 2, 1, 0]).why), '　回饋不講正解');
+
+    /* 畫面：動手題沒動過不能送出；▲▼ 排好之後送出，判成講到重點 */
+    const host = w.document.getElementById('h');
+    const one = Object.assign({}, lv, { quiz: lv.quiz, quizDo: [ord] });
+    let got = null;
+    Q.mount(host, one, { unit: '6-2-1', onPass: s => { got = s; }, onFail: s => { got = s; } });
+    const tas = host.querySelectorAll('.qz-ta');
+    ok(tas.length === 4 && host.querySelectorAll('.qz-do').length === 1, '畫面：四個作答框＋一題動手題');
+    tas.forEach(t => { t.value = '我覺得要一個一個比，記住目前最小的位置，再往下一項'; t.dispatchEvent(new w.Event('input')); });
+    ok(host.querySelector('#qz-go').disabled && /1 題沒做/.test(host.querySelector('#qz-go').textContent), '★ 動手題還沒動過 ⇒ 不能送出');
+    const box = host.querySelector('.qz-ord');
+    const order = () => [].map.call(box.querySelectorAll('.qz-card'), c => +c.dataset.k);
+    ok(order().join() !== '0,1,2,3', '　卡片一開始是洗過的（不會剛好排對）');
+    // 用 ▲ 排好：每一張依序往上推到它的位置
+    for (let k = 0; k < 4; k++) {
+      let guard = 0;
+      while (order().indexOf(k) > k && guard++ < 10) box.querySelector('.qz-card[data-k="' + k + '"] .qz-mv[data-d="-1"]').onclick();
+    }
+    ok(order().join() === '0,1,2,3', '▲▼ 是退路：按得出正確順序');
+    ok(!host.querySelector('#qz-go').disabled, '　動過了 ⇒ 可以送出');
+  } else console.log('  （沒有 jsdom，畫面那段跳過）');
+}
+
 console.log('\n通過 ' + pass + '／失敗 ' + fail);
 process.exit(fail ? 1 : 0);

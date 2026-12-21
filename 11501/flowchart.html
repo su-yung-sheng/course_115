@@ -104,6 +104,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
   <script src="../shared/grading.js"></script>
   <script src="../shared/readhold.js"></script>
 <script src="content/flowchart.js"></script>
+  <script src="../shared/conceptlab.js"></script>   <!-- 概念互動（2026-12-21，config.CONCEPT_LABS 打開才用） -->
   <!-- 晨星勇者的開放條件（十關都通關）—— 和遊戲頁同一支判斷 -->
   <script src="../shared/gamesave.js"></script>
   <script type="module">
@@ -789,6 +790,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
         state.vidReview = (mods.scratch && mods.scratch.vidReview) || {};
         // 前導教材：hub 也讀同一個 modules.list
         state.leadDone = !!(mods.list && mods.list.status === 'pass');
+        state.labDone = Object.assign({}, (mods.flowchart && mods.flowchart.lab) || {});
       }catch(e){ console.error('讀進度失敗',e); }
     }
 
@@ -999,6 +1001,22 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
        只有 F12 主控台裡一行紅字。
        ★ 停計時器一律走 clearTimers()，不要在各處自己動內部變數 ——
          漏改的那一處不會有任何徵兆。 */
+    /* ── 概念互動「動手試一次」（2026-12-21）──────────────────
+       讀完資料 → （這一關有 lab、而且 config.CONCEPT_LABS 打開、還沒做過）先動手 → 才排流程圖。
+       ⚠️ 開關關著的時候這一段完全不作用（上學期正在上課，老師要先做好、預設關著）。 */
+    function labOn(u){ return !!(window.CONFIG && window.CONFIG.CONCEPT_LABS && u && u.lab && window.CONCEPTLAB); }
+    function afterRead(){
+      const u = state.unit;
+      if (labOn(u) && !(state.labDone || {})[u.id]) { clearTimers(); state.status = 'lab'; state.labPassed = false; render(); return; }
+      beginSelect();
+    }
+    async function saveLabDone(u, badge){
+      state.labDone = Object.assign({}, state.labDone || {}, { [u.id]: true });
+      if (!state.studentId) return;
+      try {
+        await setDoc(doc(db, COLLECTION, state.studentId), { modules: { flowchart: { lab: { [u.id]: Number(badge) || 1 } } } }, { merge: true });
+      } catch (e) { console.warn('動手試一次的紀錄沒存成功（不影響闖關）', e); }
+    }
     function beginSelect(){ clearTimers(); const u=state.unit; state.candidates=buildCandidates(u); state.selected={}; state.selMsg=''; state.status='select'; render(); }
     function toggleSelect(step){ state.selected[step]=!state.selected[step]; state.selMsg=''; render(); }
     function confirmSelect(){
@@ -1347,6 +1365,30 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
         return;
       }
 
+      if(state.status==='lab'){
+        const u=state.unit;
+        el.innerHTML = `
+          <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+            <div class="flex items-center justify-between mb-4">
+              <button id="back-menu" class="text-slate-400 hover:text-slate-700 text-sm font-bold">← 關卡列表</button>
+              <div class="text-xs text-slate-400">第 ${u.no} 關 · 動手試一次</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 pop">
+              <h2 class="text-xl font-black mb-1">🕹️ 動手試一次</h2>
+              <p class="text-sm text-slate-600 leading-relaxed mb-4">排流程圖之前，先用手把這一關的重點做一遍 —— 等一下挑元件、排順序時，靠的就是這裡看到的事。</p>
+              <div id="lab-host"></div>
+              <div id="lab-go"></div>
+            </div>
+          </div>`;
+        CONCEPTLAB.mount(document.getElementById('lab-host'), { kind: u.lab, big: true, onPass: (b) => {
+          state.labPassed = true;
+          saveLabDone(u, b);
+          document.getElementById('lab-go').innerHTML =
+            '<button id="lab-begin" class="mt-5 w-full bg-purple-600 hover:bg-purple-700 text-white font-bold text-lg py-3 rounded-xl active:scale-95 transition">開始排流程圖 →</button>';
+        } });
+        return;
+      }
+
       if(state.status==='select'){
         const u=state.unit;
         const chips = state.candidates.map((s,i)=>{
@@ -1632,7 +1674,8 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
         if(!unitOpen(no)){ refuse(no); return; }   // 鎖住的關卡：說明還缺什麼，不進去
         state.gateMsg=''; startUnit(UNITS[no-1]); return;
       }
-      if(e.target.closest('#begin-sel')){ beginSelect(); return; }
+      if(e.target.closest('#begin-sel')){ afterRead(); return; }
+      if(e.target.closest('#lab-begin')){ beginSelect(); return; }
       const sc=e.target.closest('.sel-chip'); if(sc){ toggleSelect(state.candidates[+sc.dataset.sel]); return; }
       if(e.target.closest('#confirm-sel')){ confirmSelect(); return; }
       const pk=e.target.closest('.pick-btn'); if(pk){ pickStep(+pk.dataset.pick); return; }

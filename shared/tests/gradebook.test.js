@@ -66,7 +66,8 @@ section('★★ 11502：教師端的科目 = 學生端真的有星的模組');
   const t = read('11502/teacher.html');
   const hub = hubModules(read('11502/hub.html'));
   const starred = hub.filter(m => m.maxStars !== '0');
-  eq(starred.map(m => m.id), ['ethics', 'thinking', 'scratch'],
+  /* 2026-12-21：hub 的卡片改成 Scratch 排第一（路線從程式設計開始）—— 這裡比的是「哪幾個模組」，不比順序 */
+  eq(starred.map(m => m.id).sort(), ['ethics', 'scratch', 'thinking'],
      '★ 學生端有星數的模組（Arduino 是延伸體驗，maxStars:0）');
   eq(teacherSubjects(t), ['ethics', 'thinking', 'scratch'],
      '★★ 教師端的科目一模一樣');

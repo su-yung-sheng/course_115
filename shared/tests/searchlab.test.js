@@ -418,7 +418,9 @@ section('★★ 徽章不是系統的星數');
      再開第三組會讓 hub 的分母錯掉，也會讓「這顆星是誰給的」說不清楚。 */
   const lvHtml = read('11502/level.html');
   ok(/saveLab/.test(lvHtml), '關卡頁把徽章存起來');
-  ok(/modules: \{ scratch: \{ lab:/.test(lvHtml), '★ 存在 modules.scratch.lab —— 自己一個欄位');
+  /* 2026-12-21：saveLab 另外記 labDone（哪一個實驗室做完了），寫法改成先組 upd 再一次寫 */
+  ok(/modules: \{ scratch: \{ lab:/.test(lvHtml) || (/upd\.lab = \{ \[unitId\]/.test(lvHtml) && /modules: \{ scratch: upd \}/.test(lvHtml)),
+     '★ 存在 modules.scratch.lab —— 自己一個欄位');
   /* ⚠️ 要找的是**定義**那一處，不是 onPass 裡的呼叫 ——
      indexOf 抓到的是先出現的那個呼叫，取樣就整段偏掉。 */
   const i = lvHtml.indexOf('window.saveLab = async');

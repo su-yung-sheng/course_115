@@ -210,7 +210,6 @@
 
               <!-- 🩺 系統狀態檢查（上課前確認後端是最新版、兩學期資料沒混到）
                    上學期教師端本來就有，這裡補齊，兩學期一致 -->
-              <!-- 📥 繳交審核與加分（程式錄影 ＋1⭐；下學期沒有逐關流程圖） -->
               <!-- 同一個分頁開啟：教師端用 SESSION 持久性，登入狀態在 sessionStorage，
                    那是每個分頁各自獨立的 —— 開新分頁會變成要再登入一次。 -->
               <!-- 🔍 可疑紀錄：星星對不上批改紀錄、測驗沒有作答過程（只讀，不改任何資料） -->
@@ -225,11 +224,9 @@
                 🔍 可疑紀錄
               </a>
 
-              <a href="../shared/review.html?term=11502" data-bust
-                 class="px-4 py-2 bg-indigo-100 text-indigo-700 rounded-full text-sm font-bold hover:bg-indigo-200 border border-indigo-300 shadow-sm flex items-center gap-1.5 transition-colors">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                繳交審核
-              </a>
+              <!-- ⛔ 2026-12-21 拿掉「繳交審核」入口：它只做一件事 —— 審核程式錄影、給 +1⭐，
+                   而下學期錄影加分已取消（老師 2026-11-18：拼圖 2⭐＋Scratch 加分 0～2⭐，一關最多 4⭐）。
+                   留著的話按下去還是給得了分，學生星數會超過 4⭐。上學期 11501 的入口照舊。 -->
 
               <!-- 📊 程式批改觀測（分數分布、不同模型給的分數、誰在重送）
                    ⛔ 2026-09-16：{學期}-grade-stats 從 09-10 就一直在收資料，
@@ -1712,11 +1709,26 @@
         f.pass ? `✅ 通過（${f.best}/${f.total} 題，考了 ${f.tries || 1} 次）`
                : (f.best != null ? `未通過　最佳 ${f.best}/${f.total} 題（考了 ${f.tries || 1} 次）` : '—'),
         f.pass ? 'text-emerald-600' : (f.best != null ? 'text-amber-600' : 'text-slate-400')]);
-      /* 實驗室的挑戰徽章（0～3）—— 哪幾關做到第幾級 */
-      const labs = Object.keys(lab).filter(k => lab[k] > 0)
-        .sort().map(k => `${k}:${'★'.repeat(lab[k])}`);
-      rows.push(['🕹️ 實驗室挑戰徽章',
-        labs.length ? labs.join('　') : '—',
+      /* 實驗室（2026-12-21 改）：每一關「動手試一次」各個實驗室做完了沒＋徽章。
+         ⚠️ 原本只看 lab[關卡]（一關一個最高徽章）：兩個實驗室的關卡分不出各做到哪裡，
+            排序大比拼過關給 0 ⇒ 第 10 關永遠是空的。現在讀 labDone[關卡][種類]（有這一格＝做完）。
+            舊紀錄（12-21 前做完的）只有 lab，就照舊顯示星星。 */
+      const LAB_NAME = { edit: '改需求', param: '參數調音台', angle: '小貓繞一圈', logic: '條件判斷', bird: '小鳥試驗場',
+                         min: '找最小值', sort: '排序', trace: '當一次電腦', insert: '拖牌插入',
+                         seq: '當一次電腦', bin: '拖邊界', search: '搜尋' };
+      /* ⚠️ 鍵是學生端寫的（F12 改得到）⇒ 畫進頁面前一律跳脫 */
+      const h = t => String(t == null ? '' : t).replace(/[<>&'"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&#39;','"':'&quot;'}[c]));
+      const done = sc.labDone || {};
+      const unitsSeen = Array.from(new Set(Object.keys(lab).concat(Object.keys(done)))).sort();
+      const labs = unitsSeen.map(u => {
+        const d = done[u] || {};
+        const stars = n => '★'.repeat(Math.max(0, Math.min(3, Number(n) || 0)));
+        const parts = Object.keys(d).map(k => `${h(LAB_NAME[k] || k)}✅${stars(d[k])}`);
+        if (!parts.length && lab[u] > 0) parts.push(stars(lab[u]));
+        return parts.length ? `${h(u)} ${parts.join('、')}` : '';
+      }).filter(Boolean);
+      rows.push(['🕹️ 動手試一次（實驗室）',
+        labs.length ? labs.join('<br>') : '—',
         labs.length ? 'text-slate-600' : 'text-slate-400']);
       return '<div class="border-b border-slate-100">' + rows.map(r =>
         `<div class="text-xs px-3 py-1.5 flex justify-between gap-2">

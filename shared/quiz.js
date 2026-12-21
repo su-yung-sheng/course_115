@@ -50,11 +50,48 @@
     return a;
   }
 
-  /** 從題庫抽五題。題庫不到五題 → 這一關不辦（回 null）。 */
+  /** 從題庫抽五題。題庫不到五題 → 這一關不辦（回 null）。
+   *  ★ 2026-12-21（老師：「不要全部都是選擇題」之後的延伸 —— 五題全是寫作也太單調）：
+   *    關卡有 quizDo（動手題）的話，五題裡**固定一題**從 quizDo 抽（拖卡片排順序、拉滑桿算數字），
+   *    其餘四題照舊從寫作題庫抽；動手題插在隨機的位置。
+   *    ⚠️ 只放一題：概念檢測的主體仍然是「用自己的話講」，動手題是換個方式確認同一件事。 */
   function pick(lv) {
     var bank = (lv && lv.quiz) || [];
     if (bank.length < N_TOTAL) return null;
-    return shuffle(bank).slice(0, N_TOTAL);
+    var dos = ((lv && lv.quizDo) || []).filter(function (x) { return x && (x.kind === 'order' || x.kind === 'slide'); });
+    if (!dos.length) return shuffle(bank).slice(0, N_TOTAL);
+    var out = shuffle(bank).slice(0, N_TOTAL - 1);
+    var one = dos[Math.floor(Math.random() * dos.length)];
+    out.splice(Math.floor(Math.random() * N_TOTAL), 0, one);
+    return out;
+  }
+
+  /* ── 動手題的判分（本機、不送 AI）────────────────────
+     order：answer 是學生排出來的順序（原本第幾張的編號陣列）。全對＝full；
+            只有一組「相鄰兩張放反」（逆序數 1）＝part；其他＝none。
+     slide：answer 是數字。差距 ≤ tol＝full；≤ near＝part；其他＝none。
+     ⚠️ 和寫作題一樣，回饋**不講正解** —— 正解寫在 why（只有沒拿滿才顯示，那是解釋不是給答案的捷徑；
+        重寫一次會重新抽題、卡片重新洗牌）。 */
+  function inversions(a) {
+    var n = 0;
+    for (var i = 0; i < a.length; i++) for (var j = i + 1; j < a.length; j++) if (a[i] > a[j]) n++;
+    return n;
+  }
+  function judgeDo(it, ans) {
+    var SC = (global.ANSWER && global.ANSWER.SCORE) || { full: 1, part: 0.5, none: 0 };
+    var level = 'none', why = '';
+    if (it.kind === 'order') {
+      var a = Array.isArray(ans) ? ans : [];
+      var d = (a.length === (it.cards || []).length) ? inversions(a) : 99;
+      level = d === 0 ? 'full' : d === 1 ? 'part' : 'none';
+      why = d === 0 ? '順序全對。' : d === 1 ? '只差一個地方：有兩張相鄰的卡片放反了。' : '有好幾張卡片的位置不對。';
+    } else if (it.kind === 'slide') {
+      var v = Number(ans), diff = Math.abs(v - Number(it.answer));
+      level = !isFinite(v) ? 'none' : diff <= (it.tol || 0) ? 'full' : diff <= (it.near || 0) ? 'part' : 'none';
+      why = '你拉到 ' + (isFinite(v) ? v : '—') + (it.unit || '') +
+            (level === 'full' ? ' —— 對了。' : level === 'part' ? ' —— 很接近了。' : ' —— 再算一次看看。');
+    }
+    return { level: level, score: SC[level], got: [], miss: [], why: why, byDo: true };
   }
 
   /* ── 判分 ─────────────────────────────────────────
@@ -71,6 +108,7 @@
        提示裡本來就含有想聽到的說法 —— 不比對的話，
        整個流程會變成「按提示 → 複製 → 貼上 → 通過」。 */
     var base = items.map(function (it, i) {
+      if (it.kind) return judgeDo(it, answers[i]);       // 動手題：本機判，不送 AI
       return A.judge(answers[i], Object.assign({}, it, {
         src: [strip(it.q), strip(it.hint), strip(refBox(lv, it.ref))]
       }));
@@ -87,6 +125,7 @@
           answer.js 的規矩是「講到概念就不套用字數限制」，這裡不可以自己另立一套。 */
     var ask = [];
     base.forEach(function (r, i) {
+      if (items[i].kind) return;                         // 動手題不送覆核
       if (r.level === 'full') return;
       if (tooThin(answers[i], items[i], r)) return;
       ask.push(i);
@@ -275,6 +314,10 @@
       '<span class="qz-note">這不是作文，也不是考試分數 —— ' +
       '它算的是 🧠 概念星，和作品的 🧩 星星分開。重寫幾次都可以。</span></p>' +
       '<ol class="qz-list">' + items.map(function (it, i) {
+        if (it.kind) return '<li class="qz-do"><div class="qz-q">' + it.q + '</div>' + doHtml(it, i) +
+          '<button class="qz-hint" data-h="' + i + '">💡 提示</button>' +
+          '<div class="qz-hintbox" id="qz-h' + i + '"></div>' +
+          '<div class="qz-fb" id="qz-f' + i + '"></div></li>';
         return '<li><div class="qz-q">' + it.q + '</div>' +
           /* ★ 最少字數要寫在框裡。
              學生按了送出才被告知「至少 N 個字」，等於罰他不知道規則。 */
@@ -338,15 +381,26 @@
       host.querySelectorAll('.qz-ta').forEach(function (t) {
         if (String(t.value || '').trim().length < 4) n++;
       });
+      items.forEach(function (it, i) { if (it.kind && !doState[i].touched) n++; });
       return n;
     }
+    function refreshGo() {
+      var n = left(), go = host.querySelector('#qz-go');
+      if (!go || go.textContent === '批改中…') return;
+      go.disabled = n > 0;
+      go.textContent = n > 0 ? ('還有 ' + n + ' 題沒做') : '送出';
+    }
     host.querySelectorAll('.qz-ta').forEach(function (t) {
-      t.addEventListener('input', function () {
-        paintCount(t);
-        var n = left(), go = host.querySelector('#qz-go');
-        go.disabled = n > 0;
-        go.textContent = n > 0 ? ('還有 ' + n + ' 題沒寫') : '送出';
-      });
+      t.addEventListener('input', function () { paintCount(t); refreshGo(); });
+    });
+    /* ── 動手題的狀態與操作 ─────────────────────────────
+       ⚠️ 拖的時候只搬那一張卡片／只動滑桿旁的數字，不整段重畫（重畫會把寫到一半的作答清掉）。 */
+    var doState = {};
+    items.forEach(function (it, i) {
+      if (!it.kind) return;
+      doState[i] = { touched: false, locked: false };
+      if (it.kind === 'order') wireOrder(host, i, doState[i], refreshGo);
+      else wireSlide(host, it, i, doState[i], refreshGo);
     });
 
     host.querySelector('#qz-go').onclick = function () {
@@ -354,8 +408,16 @@
       if (go.disabled) return;
       go.disabled = true;
       go.textContent = '批改中…';
-      var answers = [];
-      host.querySelectorAll('.qz-ta').forEach(function (t) { answers.push(t.value || ''); });
+      var answers = items.map(function (it, i) {
+        if (it.kind === 'order') {
+          return [].map.call(host.querySelectorAll('#qz-ord' + i + ' .qz-card'), function (c) { return +c.dataset.k; });
+        }
+        if (it.kind === 'slide') return Number(host.querySelector('#qz-sl' + i).value);
+        var t = host.querySelector('.qz-ta[data-i="' + i + '"]');
+        return t ? (t.value || '') : '';
+      });
+      Object.keys(doState).forEach(function (k) { doState[k].locked = true; });
+      host.querySelectorAll('.qz-do button.qz-mv, .qz-do .qz-slide, .qz-do .qz-pm').forEach(function (b) { b.disabled = true; });
 
       grade(items, answers, opts.unit, opts.student, lv).then(function (r) {
         host.querySelectorAll('.qz-ta').forEach(function (t) { t.disabled = true; });
@@ -363,6 +425,88 @@
         show(host, items, r, opts);
       });
     };
+  }
+
+  /* ── 動手題的畫面 ─────────────────────────────────── */
+  function doHtml(it, i) {
+    if (it.kind === 'order') {
+      var n = (it.cards || []).length, idx = [];
+      for (var k = 0; k < n; k++) idx.push(k);
+      /* 洗牌，而且一定不可以剛好是正解（那就不必動手了） */
+      var tries = 0;
+      do { idx = shuffle(idx); tries++; } while (n > 1 && inversions(idx) === 0 && tries < 20);
+      return '<div class="qz-ordtip">按住卡片上下<b>拖</b>，排成從上到下的順序（拖不順：按 ▲▼）。</div>' +
+        '<div class="qz-ord" id="qz-ord' + i + '">' + idx.map(function (k) {
+          return '<div class="qz-card" data-k="' + k + '"><span class="qz-grip" aria-hidden="true">⠿</span>' +
+                 '<span class="qz-ct">' + esc(it.cards[k]) + '</span>' +
+                 '<button class="qz-mv" data-d="-1" aria-label="往上">▲</button>' +
+                 '<button class="qz-mv" data-d="1" aria-label="往下">▼</button></div>';
+        }).join('') + '</div>';
+    }
+    var mid = Math.round(((it.min || 0) + (it.max || 100)) / 2);
+    return '<div class="qz-slwrap"><button class="qz-pm" data-d="-1" aria-label="少 1">−</button>' +
+      '<input type="range" class="qz-slide" id="qz-sl' + i + '" min="' + (it.min || 0) + '" max="' + (it.max || 100) +
+      '" step="1" value="' + mid + '">' +
+      '<button class="qz-pm" data-d="1" aria-label="多 1">＋</button></div>' +
+      '<div class="qz-slval" id="qz-sv' + i + '">拉滑桿：<b>？</b>' + esc(it.unit || '') + '</div>';
+  }
+  function wireOrder(host, i, st, changed) {
+    var box = host.querySelector('#qz-ord' + i);
+    if (!box) return;
+    var moved = function () { if (!st.touched) { st.touched = true; } changed(); };
+    box.querySelectorAll('.qz-mv').forEach(function (b) {
+      b.onclick = function () {
+        if (st.locked) return;
+        var c = b.closest('.qz-card'), d = +b.dataset.d;
+        if (d < 0 && c.previousElementSibling) box.insertBefore(c, c.previousElementSibling);
+        else if (d > 0 && c.nextElementSibling) box.insertBefore(c.nextElementSibling, c);
+        else return;
+        moved();
+      };
+    });
+    /* 拖曳：按住一張卡片上下拖，經過別張卡片的中線就換位置（用幾何量，不靠 elementFromPoint） */
+    var drag = null;
+    box.addEventListener('pointerdown', function (e) {
+      if (st.locked || e.target.closest('.qz-mv')) return;
+      var c = e.target.closest('.qz-card');
+      if (!c) return;
+      drag = { c: c, id: e.pointerId };
+      c.classList.add('drag');
+      try { box.setPointerCapture(e.pointerId); } catch (er) {}
+      e.preventDefault();
+    });
+    box.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var cards = [].slice.call(box.querySelectorAll('.qz-card'));
+      var y = e.clientY, me = drag.c, at = cards.indexOf(me);
+      for (var k = 0; k < cards.length; k++) {
+        if (cards[k] === me) continue;
+        var r = cards[k].getBoundingClientRect(), midY = r.top + r.height / 2;
+        if (k < at && y < midY) { box.insertBefore(me, cards[k]); moved(); return; }
+        if (k > at && y > midY) { box.insertBefore(me, cards[k].nextSibling); moved(); return; }
+      }
+    });
+    var up = function () { if (drag) { drag.c.classList.remove('drag'); drag = null; } };
+    box.addEventListener('pointerup', up);
+    box.addEventListener('pointercancel', up);
+  }
+  function wireSlide(host, it, i, st, changed) {
+    var sl = host.querySelector('#qz-sl' + i), out = host.querySelector('#qz-sv' + i);
+    if (!sl) return;
+    var paint = function () {
+      st.touched = true;
+      out.innerHTML = '你拉到：<b>' + sl.value + '</b>' + esc(it.unit || '');
+      changed();
+    };
+    sl.addEventListener('input', function () { if (!st.locked) paint(); });
+    host.querySelectorAll('#qz-sl' + i + ' ~ .qz-pm, .qz-slwrap .qz-pm').forEach(function (b) {
+      if (b.parentNode !== sl.parentNode) return;
+      b.onclick = function () {
+        if (st.locked) return;
+        sl.value = String(Math.max(+sl.min, Math.min(+sl.max, +sl.value + (+b.dataset.d))));
+        paint();
+      };
+    });
   }
 
   function show(host, items, r, opts) {
@@ -466,7 +610,23 @@
       '.qz-res.good{background:#ecfdf5;border:2px solid #6ee7b7;color:#065f46}',
       '.qz-res.bad{background:#fff7ed;border:2px solid #fdba74;color:#7c2d12}',
       '.qz-score{font-size:19px;font-weight:900;margin-bottom:4px}',
-      '.qz-sub{font-size:12.5px;opacity:.85;margin-top:4px}'
+      '.qz-sub{font-size:12.5px;opacity:.85;margin-top:4px}',
+      /* 動手題（2026-12-21）：和實驗室的「親手操作」同一個顏色家族（橘），一眼看得出這一題要動手 */
+      '.qz-do .qz-q::before{content:"🖐️ 動手題　";color:#c2410c;font-size:13px}',
+      '.qz-ordtip{font-size:12.5px;color:#9a3412;margin:0 0 6px}',
+      '.qz-ord{display:flex;flex-direction:column;gap:6px;background:#fff7ed;border:2px solid #fdba74;border-radius:12px;padding:8px;touch-action:none}',
+      '.qz-card{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #fed7aa;border-radius:10px;padding:8px 10px;',
+      '  font-size:14px;font-weight:700;color:#334155;cursor:grab;user-select:none;-webkit-user-select:none;white-space:pre-wrap}',
+      '.qz-card.drag{border-color:#f97316;box-shadow:0 6px 14px rgba(0,0,0,.15);cursor:grabbing}',
+      '.qz-grip{color:#fb923c;font-size:16px}',
+      '.qz-ct{flex:1}',
+      '.qz-mv,.qz-pm{background:#fff;border:2px solid #fdba74;color:#9a3412;border-radius:8px;width:32px;height:30px;',
+      '  font-weight:900;cursor:pointer;font-family:inherit}',
+      '.qz-mv:disabled,.qz-pm:disabled{opacity:.4;cursor:default}',
+      '.qz-slwrap{display:flex;align-items:center;gap:10px;background:#fff7ed;border:2px solid #fdba74;border-radius:12px;padding:10px 12px}',
+      '.qz-slide{flex:1;accent-color:#f97316;height:28px}',
+      '.qz-slval{font-size:14px;color:#7c2d12;margin-top:6px}',
+      '.qz-slval b{font-size:20px;color:#c2410c}'
     ].join('\n');
     var el = document.createElement('style');
     el.textContent = css;
@@ -480,7 +640,8 @@
     mount: mount,
     _pick: pick,
     _refBox: refBox,
-    _grade: grade
+    _grade: grade,
+    _judgeDo: judgeDo
   };
 
 })(typeof window !== 'undefined' ? window : this);

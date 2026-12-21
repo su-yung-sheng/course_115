@@ -126,6 +126,9 @@
     }
     const MODULES = [
       // —— 四大主軸 ——
+      /* ★ 2026-12-21：Scratch 排第一張 —— 下學期路線一律從程式設計開始（Stage 1 只開程式 1～4 關），
+           卡片順序也要跟著路線走；「建議下一關」是照這個順序找第一個沒過的。 */
+      { id:'scratch',   title:'Scratch 程式設計', tag:'程式設計', icon:'🐱', href:'scratch.html',   theme:'bg-orange-100 border-orange-300 text-orange-900',  tape:'bg-orange-500/25',  rot:'rotate-2',  desc:'先動手玩、再拼程式拼圖，拼對就通關；在 Scratch 做出來上傳還能加分。', maxStars:scratchMax(), subLevels:10 },
       { id:'ethics',    title:'媒體與社會議題',   tag:'法律倫理', icon:'⚖️', href:'social.html',    theme:'bg-pink-100 border-pink-300 text-pink-900',       tape:'bg-pink-500/25',    rot:'rotate-1',  desc:'第五、六章共 10 個章節（含 2 個整章挑戰），做完測驗給星。', maxStars:30, subLevels:10 },
       { id:'thinking',  title:'運算思維挑戰',     tag:'運算思維', icon:'🧠', href:'thinking.html',  theme:'bg-green-100 border-green-300 text-green-900',    tape:'bg-green-500/25',   rot:'-rotate-1', desc:'10 道生活謎題，訓練邏輯與拆解力。', maxStars:20, subLevels:10 },
       /* ⚠️ 2026-08-11 移除「探索演算法的奧秘」（原 flowchart.html）。
@@ -138,7 +141,6 @@
          ★ 已達成：和 11501 一樣只有 4 張卡
            （媒體與社會議題／運算思維／程式設計／Arduino）。
            邏輯挑戰、排序、搜尋三張已經收進關卡 —— 見下面那一段。 */
-      { id:'scratch',   title:'Scratch 程式設計', tag:'程式設計', icon:'🐱', href:'scratch.html',   theme:'bg-orange-100 border-orange-300 text-orange-900',  tape:'bg-orange-500/25',  rot:'rotate-2',  desc:'先動手玩、再拼程式拼圖，拼對就通關；在 Scratch 做出來上傳還能加分。', maxStars:scratchMax(), subLevels:10 },
       /* ⚠️ maxStars 是進度條的分母，要和 GRADING.moduleMax() 對得起來。
          ⚠️⚠️ 現在是 **32**，不是 40，也不是 36。
             沒有程式作品要交的關卡不算進分母（見 GRADING.GATE.NO_UPLOAD）：
