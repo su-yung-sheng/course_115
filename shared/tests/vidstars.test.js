@@ -133,7 +133,11 @@ const stu = (sid, per) => ({ sid, sub: { updateTime: 'x' }, per: { vid: Object.a
   section('④ 學生端看得到');
   ok(/拿到 '\+\(\(\(window\.GRADING\|\|\{\}\)\.VID_NEED_STARS\)\|\|3\)\+'⭐ 才能錄影繳交/.test(read('11501/flowchart.html')),
      '★ 11501 關卡卡片：最後一顆錄影加分寫明「拿到 3⭐ 才能錄影繳交」');
-  ok(/<b>拿到 3⭐ 之後<\/b>再交程式錄影/.test(read('11502/scratch.html')), '★ 11502 說明也寫明');
+  /* ⚠️ 2026-12-21 改：下學期的錄影加分已取消（老師 2026-11-18：模擬器拼對 2⭐ ＋ Scratch 加分 0～2⭐，一關最多 4⭐）。
+     原本這裡要 11502 也寫「拿到 3⭐ 之後再交程式錄影」—— 那是在釘一句過期的話。 */
+  const S11502 = read('11502/scratch.html').replace(/<!--[\s\S]*?-->/g, ' ');
+  ok(!/再交程式錄影/.test(S11502) && /最多 <b>4⭐<\/b>/.test(S11502),
+     '★ 11502 說明不再提錄影加分，寫的是「最多 4⭐ ＝ 拼圖 2⭐ ＋ Scratch 加分」');
   ok(/vidRej/.test(read('11501/flowchart.html')) && /vidReview/.test(read('11502/scratch.html')),
      '★★ 兩學期的闖關頁本來就會顯示退件原因（自動退件的提醒就從這裡出來）');
 

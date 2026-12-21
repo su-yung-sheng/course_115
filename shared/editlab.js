@@ -129,10 +129,22 @@
     '  border-radius:10px;padding:8px 10px;font-weight:700;color:#475569;text-align:center}',
     '.ed-code{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:8px;overflow:auto}',
     '.ed-code.tall{max-height:300px}',
-    '.ed-ln{display:block;width:max-content;color:#fff;font-weight:700;font-size:13px;line-height:1;',
-    '  padding:7px 10px;border-radius:5px;margin:1px 0;white-space:nowrap}',
-    '.ed-ln.hat{border-radius:14px 14px 5px 5px;padding-top:10px}',
-    '.ed-ln.end{padding:4px 22px;margin-bottom:3px}',
+    /* ★ 2026-12-21 積木外形統一（整體檢查第 8 項）：照程式拼圖（shared/blocks.js）的 Scratch 外形 ——
+       上凹下凸的榫頭、帽子是圓頂、重複是 C 型（左邊一條臂把裡面的積木包起來）。
+       原本是扁平圓角條，同一關「動手試一次」和「程式拼圖」的積木長得不一樣。
+       ⚠️ editlab／paramlab／anglelab 三支用同一組外形（clip-path 數字和 blocks.js 的 .bk 相同；
+          review1221.test.js 會比對三支一模一樣）。 */
+    '.ed-ln{display:block;width:max-content;min-width:44px;box-sizing:border-box;color:#fff;font-weight:600;font-size:13px;line-height:1.25;',
+    '  white-space:nowrap;padding:8px 12px 12px;margin:0;border-radius:0;',
+    '  font-family:"Helvetica Neue",Helvetica,"Noto Sans TC","Microsoft JhengHei",sans-serif;',
+    '  clip-path:polygon(0 3px,3px 0,9px 0,15px 6px,30px 6px,36px 0,calc(100% - 3px) 0,100% 3px,100% calc(100% - 9px),calc(100% - 3px) calc(100% - 6px),36px calc(100% - 6px),30px 100%,15px 100%,9px calc(100% - 6px),3px calc(100% - 6px),0 calc(100% - 9px))}',
+    '.ed-ln + .ed-ln,.ed-ln + .ed-cb,.ed-cb + .ed-ln,.ed-cb + .ed-cb{margin-top:-6px}',
+    '.ed-ln.hat{padding-top:20px;clip-path:polygon(0 14px,6px 6px,16px 1px,30px 0,44px 1px,54px 6px,60px 14px,calc(100% - 3px) 14px,100% 17px,100% calc(100% - 9px),calc(100% - 3px) calc(100% - 6px),36px calc(100% - 6px),30px 100%,15px 100%,9px calc(100% - 6px),3px calc(100% - 6px),0 calc(100% - 9px))}',
+    '.ed-cb{display:flex;flex-direction:column;width:max-content}',
+    '.ed-cb > .ed-ln{width:auto}',
+    '.ed-ln.ctop{padding-bottom:8px;clip-path:polygon(0 3px,3px 0,9px 0,15px 6px,30px 6px,36px 0,calc(100% - 3px) 0,100% 3px,100% 100%,0 100%)}',
+    '.ed-mouth{border-left:16px solid var(--c);min-height:22px}',
+    '.ed-ln.cfoot{height:16px;padding:0;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 3px) calc(100% - 6px),36px calc(100% - 6px),30px 100%,15px 100%,9px calc(100% - 6px),3px calc(100% - 6px),0 calc(100% - 9px))}',
     '.ed-sp{height:12px}',
     '.ed-f{display:inline-block;min-width:26px;text-align:center;background:#fff;color:#334155;',
     '  border-radius:999px;padding:2px 7px;margin:0 3px;cursor:pointer;font-weight:700}',
@@ -140,7 +152,9 @@
     '.ed-f.no{animation:edShake .35s;box-shadow:0 0 0 2px #dc2626}',
     '.ed-f.hot{box-shadow:0 0 0 3px #f97316}',
     '@keyframes edShake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}',
-    '.ed-flag{vertical-align:-2px}',
+    /* ⚠️ display 一定要寫：關卡頁有 tailwind，它的預設樣式把 svg 設成 block，
+       「當 🏴 被點擊」會斷成三行（單獨測模組時沒有 tailwind，看不出來；2026-12-21 整體檢查抓到）。 */
+    '.ed-flag{display:inline-block;vertical-align:-2px}',
     '.ed-stage{margin-top:8px;background:#fff;border:1px solid #e2e8f0;border-radius:10px}',
     '.ed-stage svg{display:block;width:100%;height:auto}',
     '.ed-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}',
@@ -161,7 +175,7 @@
     /* ── 放大版（關卡頁的「動手試一次」那一步）───────── */
     '.ed-big .ed-tip{font-size:14.5px;padding:14px 17px}',
     '.ed-big .ed-tip .req{font-size:17px}',
-    '.ed-big .ed-ln{font-size:14.5px;padding:8px 11px}',
+    '.ed-big .ed-ln{font-size:14.5px}',
     '.ed-big .ed-code.tall{max-height:340px}',
     '.ed-big .ed-msg{font-size:15px;padding:12px 15px}',
     '.ed-big .ed-btn{padding:9px 18px;font-size:15px}'
@@ -174,6 +188,37 @@
     document.head.appendChild(s);
   }
   var COLOR = { events: '#ffbf00', control: '#ffab19', motion: '#4c97ff', pen: '#0fbd8c', my: '#ff6680' };
+  /* 一串積木（{ c: 顏色, ind: 縮排, hat, end, gap, t: 內容 }）→ Scratch 外形的 HTML。
+     「重複」後面縮排的那幾行包進 C 型的嘴巴裡，遇到同一層的 end 就收口。
+     ⚠️ editlab／paramlab／anglelab 三支各有一份同樣的這一支（各自的 class 字首不同）。 */
+  function stackHtml(L, P) {
+    var i = 0;
+    function nextOf(k) { for (var j = k + 1; j < L.length; j++) if (!L[j].gap) return L[j]; return null; }
+    function block(level) {
+      var h = '';
+      while (i < L.length) {
+        var ln = L[i];
+        if (ln.gap) { h += '<div class="' + P + '-sp"></div>'; i++; continue; }
+        if (ln.ind < level) return h;
+        if (ln.end) { i++; continue; }
+        var nx = nextOf(i);
+        if (nx && !nx.end && nx.ind > ln.ind) {
+          i++;
+          var inner = block(ln.ind + 1);
+          if (i < L.length && L[i].end && L[i].ind === ln.ind) i++;
+          h += '<div class="' + P + '-cb" style="--c:' + ln.c + '">' +
+               '<span class="' + P + '-ln ctop" style="background:' + ln.c + '">' + ln.t + '</span>' +
+               '<div class="' + P + '-mouth">' + inner + '</div>' +
+               '<span class="' + P + '-ln cfoot" style="background:' + ln.c + '"></span></div>';
+        } else {
+          h += '<span class="' + P + '-ln' + (ln.hat ? ' hat' : '') + '" style="background:' + ln.c + '">' + (ln.t || '&nbsp;') + '</span>';
+          i++;
+        }
+      }
+      return h;
+    }
+    return block(0);
+  }
 
   function mount(host, opts) {
     ensureStyle();
@@ -199,12 +244,11 @@
     }
     function codeHtml(p) {
       var n = 0;
-      return P[p].map(function (ln) {
-        if (ln.gap) return '<div class="ed-sp"></div>';
+      return stackHtml(P[p].map(function (ln) {
+        if (ln.gap) return { gap: true };
         var fi = 0, t = ln.t.replace(/%f/g, function () { return fieldHtml(p, ln.f[fi++], n++); });
-        return '<span class="ed-ln' + (ln.hat ? ' hat' : '') + (ln.end ? ' end' : '') +
-               '" style="background:' + COLOR[ln.c] + ';margin-left:' + (ln.ind * 22) + 'px">' + (t || '&nbsp;') + '</span>';
-      }).join('');
+        return { c: COLOR[ln.c], ind: ln.ind, hat: ln.hat, end: ln.end, t: t };
+      }), 'ed');
     }
     /* 舞台：照 Scratch 座標畫（x 往右、y 往上）。起點 (−140, −20)，面向右、右轉 ⇒ 正方形畫在起點右下方。 */
     function stageHtml(p) {

@@ -68,14 +68,30 @@
   /* ── 畫面 ─────────────────────────────────────── */
   var CSS = [
     '.ag{font-size:13.5px;line-height:1.8;color:#1e293b}',
-    '.ag-tip{background:#eef2ff;border:2px solid #a5b4fc;border-radius:12px;padding:11px 14px;margin-bottom:11px;min-height:96px}',
-    '.ag-tip .ph{font-size:15px;font-weight:900;color:#3730a3}',
+    /* ★ 2026-12-21 配色統一（整體檢查第 7 項）：親手操作的任務框一律橘色（#fff7ed／#fdba74，粗框），
+       規則說明框一律靛色（#eef2ff／#c7d2fe，細框）—— 同一關兩個實驗室不會再各是一種顏色。 */
+    '.ag-tip{background:#fff7ed;border:2px solid #fdba74;border-radius:12px;padding:11px 14px;margin-bottom:11px;min-height:96px}',
+    '.ag-tip .ph{font-size:15px;font-weight:900;color:#9a3412}',
     '.ag-cols{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:12px;align-items:start}',
     '@media (max-width:680px){.ag-cols{grid-template-columns:1fr}}',
     '.ag-code{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:8px;margin-bottom:8px}',
-    '.ag-ln{display:block;width:max-content;color:#fff;font-weight:700;font-size:13px;line-height:1;padding:7px 10px;',
-    '  border-radius:5px;margin:1px 0;white-space:nowrap}',
-    '.ag-ln.end{padding:4px 22px}',
+    /* ★ 2026-12-21 積木外形統一（整體檢查第 8 項）：照程式拼圖（shared/blocks.js）的 Scratch 外形 ——
+       上凹下凸的榫頭、帽子是圓頂、重複是 C 型（左邊一條臂把裡面的積木包起來）。
+       原本是扁平圓角條，同一關「動手試一次」和「程式拼圖」的積木長得不一樣。
+       ⚠️ editlab／paramlab／anglelab 三支用同一組外形（clip-path 數字和 blocks.js 的 .bk 相同；
+          review1221.test.js 會比對三支一模一樣）。 */
+    '.ag-ln{display:block;width:max-content;min-width:44px;box-sizing:border-box;color:#fff;font-weight:600;font-size:13px;line-height:1.25;',
+    '  white-space:nowrap;padding:8px 12px 12px;margin:0;border-radius:0;',
+    '  font-family:"Helvetica Neue",Helvetica,"Noto Sans TC","Microsoft JhengHei",sans-serif;',
+    '  clip-path:polygon(0 3px,3px 0,9px 0,15px 6px,30px 6px,36px 0,calc(100% - 3px) 0,100% 3px,100% calc(100% - 9px),calc(100% - 3px) calc(100% - 6px),36px calc(100% - 6px),30px 100%,15px 100%,9px calc(100% - 6px),3px calc(100% - 6px),0 calc(100% - 9px))}',
+    '.ag-ln + .ag-ln,.ag-ln + .ag-cb,.ag-cb + .ag-ln,.ag-cb + .ag-cb{margin-top:-6px}',
+    '.ag-ln.hat{padding-top:20px;clip-path:polygon(0 14px,6px 6px,16px 1px,30px 0,44px 1px,54px 6px,60px 14px,calc(100% - 3px) 14px,100% 17px,100% calc(100% - 9px),calc(100% - 3px) calc(100% - 6px),36px calc(100% - 6px),30px 100%,15px 100%,9px calc(100% - 6px),3px calc(100% - 6px),0 calc(100% - 9px))}',
+    '.ag-cb{display:flex;flex-direction:column;width:max-content}',
+    '.ag-cb > .ag-ln{width:auto}',
+    '.ag-ln.ctop{padding-bottom:8px;clip-path:polygon(0 3px,3px 0,9px 0,15px 6px,30px 6px,36px 0,calc(100% - 3px) 0,100% 3px,100% 100%,0 100%)}',
+    '.ag-mouth{border-left:16px solid var(--c);min-height:22px}',
+    '.ag-ln.cfoot{height:16px;padding:0;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 3px) calc(100% - 6px),36px calc(100% - 6px),30px 100%,15px 100%,9px calc(100% - 6px),3px calc(100% - 6px),0 calc(100% - 9px))}',
+    '.ag-sp{height:12px}',
     '.ag-v{display:inline-block;min-width:26px;text-align:center;background:#fff;color:#334155;border-radius:999px;padding:2px 7px;margin:0 3px;font-weight:800}',
     '.ag-v.now{box-shadow:0 0 0 3px #f97316}',
     '.ag-dial{width:170px;max-width:100%;display:block;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}',
@@ -92,7 +108,7 @@
     '.ag-next{background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:9px 18px;font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit;margin-top:8px}',
     '.ag-big .ag-tip{font-size:14.5px;padding:14px 17px}',
     '.ag-big .ag-tip .ph{font-size:16.5px}',
-    '.ag-big .ag-ln{font-size:14.5px;padding:8px 11px}',
+    '.ag-big .ag-ln{font-size:14.5px}',
     '.ag-big .ag-read{font-size:21px}',
     '.ag-big .ag-msg{font-size:15px;padding:12px 15px}'
   ].join('');
@@ -101,6 +117,38 @@
     var s = document.createElement('style');
     s.id = 'ag-style'; s.textContent = CSS;
     document.head.appendChild(s);
+  }
+
+  /* 一串積木（{ c: 顏色, ind: 縮排, hat, end, gap, t: 內容 }）→ Scratch 外形的 HTML。
+     「重複」後面縮排的那幾行包進 C 型的嘴巴裡，遇到同一層的 end 就收口。
+     ⚠️ editlab／paramlab／anglelab 三支各有一份同樣的這一支（各自的 class 字首不同）。 */
+  function stackHtml(L, P) {
+    var i = 0;
+    function nextOf(k) { for (var j = k + 1; j < L.length; j++) if (!L[j].gap) return L[j]; return null; }
+    function block(level) {
+      var h = '';
+      while (i < L.length) {
+        var ln = L[i];
+        if (ln.gap) { h += '<div class="' + P + '-sp"></div>'; i++; continue; }
+        if (ln.ind < level) return h;
+        if (ln.end) { i++; continue; }
+        var nx = nextOf(i);
+        if (nx && !nx.end && nx.ind > ln.ind) {
+          i++;
+          var inner = block(ln.ind + 1);
+          if (i < L.length && L[i].end && L[i].ind === ln.ind) i++;
+          h += '<div class="' + P + '-cb" style="--c:' + ln.c + '">' +
+               '<span class="' + P + '-ln ctop" style="background:' + ln.c + '">' + ln.t + '</span>' +
+               '<div class="' + P + '-mouth">' + inner + '</div>' +
+               '<span class="' + P + '-ln cfoot" style="background:' + ln.c + '"></span></div>';
+        } else {
+          h += '<span class="' + P + '-ln' + (ln.hat ? ' hat' : '') + '" style="background:' + ln.c + '">' + (ln.t || '&nbsp;') + '</span>';
+          i++;
+        }
+      }
+      return h;
+    }
+    return block(0);
   }
 
   function mount(host, opts) {
@@ -115,13 +163,14 @@
     render();
 
     function codeHtml() {
-      return '<div class="ag-code">' +
-        '<span class="ag-ln" style="background:#0fbd8c">下筆</span>' +
-        '<span class="ag-ln" style="background:#ffab19">重複 <span class="ag-v">' + n + '</span> 次</span>' +
-        '<span class="ag-ln" style="background:#4c97ff;margin-left:22px">移動 <span class="ag-v">' + side + '</span> 點</span>' +
-        '<span class="ag-ln" style="background:#4c97ff;margin-left:22px">右轉 ↻ <span class="ag-v now" id="ag-code-a">' + ang + '</span> 度</span>' +
-        '<span class="ag-ln end" style="background:#ffab19">&nbsp;</span>' +
-        '<span class="ag-ln" style="background:#0fbd8c">停筆</span></div>';
+      return '<div class="ag-code">' + stackHtml([
+        { c: '#0fbd8c', ind: 0, t: '下筆' },
+        { c: '#ffab19', ind: 0, t: '重複 <span class="ag-v">' + n + '</span> 次' },
+        { c: '#4c97ff', ind: 1, t: '移動 <span class="ag-v">' + side + '</span> 點' },
+        { c: '#4c97ff', ind: 1, t: '右轉 ↻ <span class="ag-v now" id="ag-code-a">' + ang + '</span> 度' },
+        { c: '#ffab19', ind: 0, end: true },
+        { c: '#0fbd8c', ind: 0, t: '停筆' }
+      ], 'ag') + '</div>';
     }
     /* 旋鈕：從正上方順時針量；扇形＝轉了多少 */
     function dialSvg() {

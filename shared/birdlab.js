@@ -79,8 +79,10 @@
   /* ── 畫面 ─────────────────────────────────────── */
   var CSS = [
     '.bd{font-size:13.5px;line-height:1.8;color:#1e293b}',
-    '.bd-tip{background:#ecfeff;border:2px solid #67e8f9;border-radius:12px;padding:11px 14px;margin-bottom:11px;min-height:96px}',
-    '.bd-tip .ph{font-size:15px;font-weight:900;color:#155e75}',
+    /* ★ 2026-12-21 配色統一（整體檢查第 7 項）：親手操作的任務框一律橘色（#fff7ed／#fdba74，粗框），
+       規則說明框一律靛色（#eef2ff／#c7d2fe，細框）—— 同一關兩個實驗室不會再各是一種顏色。 */
+    '.bd-tip{background:#fff7ed;border:2px solid #fdba74;border-radius:12px;padding:11px 14px;margin-bottom:11px;min-height:96px}',
+    '.bd-tip .ph{font-size:15px;font-weight:900;color:#9a3412}',
     '.bd-toks{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:9px}',
     '.bd-tok{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;font-weight:900;font-size:16px;',
     '  border-radius:12px;padding:6px 14px;border:3px solid;background:#fff}',

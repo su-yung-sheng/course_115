@@ -462,9 +462,10 @@
 
   var CSS = [
     '.qs{font-family:"Noto Sans TC",system-ui,sans-serif;color:#1e293b}',
-    '.qs-tip{background:#ecfeff;border:1px solid #a5f3fc;border-radius:12px;padding:11px 14px;',
+    /* ★ 2026-12-21 配色統一（整體檢查第 7 項）：規則說明框一律靛色，和排序／找最小值／大比拼一樣 */
+    '.qs-tip{background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:11px 14px;',
     '  font-size:13.5px;line-height:1.9;margin-bottom:12px}',
-    '.qs-tip b{color:#0e7490}',
+    '.qs-tip b{color:#4338ca}',
     '.qs-sub{font-size:12.5px;color:#64748b;line-height:1.85;margin-top:6px}',
     '.qs-goal{display:flex;align-items:center;gap:9px;margin-bottom:11px;flex-wrap:wrap}',
     '.qs-goal .lb{font-size:12px;font-weight:700;color:#64748b}',

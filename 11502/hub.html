@@ -138,7 +138,7 @@
          ★ 已達成：和 11501 一樣只有 4 張卡
            （媒體與社會議題／運算思維／程式設計／Arduino）。
            邏輯挑戰、排序、搜尋三張已經收進關卡 —— 見下面那一段。 */
-      { id:'scratch',   title:'Scratch 程式設計', tag:'程式設計', icon:'🐱', href:'scratch.html',   theme:'bg-orange-100 border-orange-300 text-orange-900',  tape:'bg-orange-500/25',  rot:'rotate-2',  desc:'把流程圖寫成 Scratch 積木程式並上傳作品。', maxStars:scratchMax(), subLevels:10 },
+      { id:'scratch',   title:'Scratch 程式設計', tag:'程式設計', icon:'🐱', href:'scratch.html',   theme:'bg-orange-100 border-orange-300 text-orange-900',  tape:'bg-orange-500/25',  rot:'rotate-2',  desc:'先動手玩、再拼程式拼圖，拼對就通關；在 Scratch 做出來上傳還能加分。', maxStars:scratchMax(), subLevels:10 },
       /* ⚠️ maxStars 是進度條的分母，要和 GRADING.moduleMax() 對得起來。
          ⚠️⚠️ 現在是 **32**，不是 40，也不是 36。
             沒有程式作品要交的關卡不算進分母（見 GRADING.GATE.NO_UPLOAD）：
@@ -175,11 +175,13 @@
          --------------------------------------------------------------- */
 
       // —— 延伸挑戰 ——
-      /* ⚠️ 2026-08-12 改名：智慧家居 → 智慧專題。
+      /* ★ 2026-12-21 名稱、說明改回和 5016b.html 一致：「智慧家居機電專題」，四節實作＋第五節專題文件
+           （老師 2026-12-17：「與上學期相同的規格」）。下面 08-12 那段是 PBL 版的舊理由，留著當紀錄。
+         ⚠️ 2026-08-12 改名：智慧家居 → 智慧專題。
          上學期（11501）那一支是五節**照著做**的微課程，主題就是智慧家居；
          下學期改成五節 PBL —— 學生自己找問題、自己選元件、做出自己的作品，
          主題不再限定在家居。名字跟著內容走，不然兩學期看起來像同一份。 */
-      { id:'arduino',   title:'Arduino 智慧專題', tag:'延伸挑戰', icon:'💡', href:'5016b.html',     theme:'bg-indigo-100 border-indigo-300 text-indigo-900',  tape:'bg-indigo-500/25',  rot:'rotate-1',  desc:'五節課 PBL：找一個自己看到的問題，做出專屬作品。', maxStars:0, subLevels:0 }   // 延伸體驗，不計星數
+      { id:'arduino',   title:'智慧家居機電專題', tag:'延伸挑戰', icon:'💡', href:'5016b.html',     theme:'bg-indigo-100 border-indigo-300 text-indigo-900',  tape:'bg-indigo-500/25',  rot:'rotate-1',  desc:'四節實作（光照度、搖桿 × 伺服馬達、LED 矩陣）＋第五節自己的專題，做好請老師現場檢查。', maxStars:0, subLevels:0 }   // 延伸體驗，不計星數
     ];
 
     /* ===== 還沒開放時，暫時借位置的卡片（老師 2026-09-30）=====
@@ -651,7 +653,8 @@
               <span class="text-[11px] font-black ${got ? 'text-amber-700' : 'text-slate-500'}">${got ? '通關！' : nDone + '/' + list.length}</span>
             </div>
             ${group(pre.length ? '① 先做（讀概念、練思考）' : '', pre)}
-            ${group(pre.length ? '② 再做（寫程式）' : (isFinal ? '整章挑戰' : '程式關卡'), main)}
+            ${group(pre.length ? ((!isFinal && (st.extraSections || []).length) ? '② 再做（寫程式、讀第五章）' : '② 再做（寫程式）')
+                               : (isFinal ? '整章挑戰' : '程式關卡'), main)}
           </div>`;
       }).join('');
 

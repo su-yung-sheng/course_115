@@ -73,7 +73,7 @@ if(window.self!==window.top){var b=document.getElementById('back-to-hub');if(b)b
       <span class="underline-doodle">Scratch 程式設計闖關</span>
     </h1>
     <p class="mt-3 text-slate-500 text-sm sm:text-base">
-      流程圖排好了，換積木上場。<span class="hl-b">10</span> 關，一關一個作品。
+      先動手玩、再拼積木。<span class="hl-b">10</span> 關：<span class="hl-b">8</span> 關拼程式、<span class="hl-b">2</span> 關做體驗。
     </p>
   </header>
 
@@ -100,8 +100,9 @@ if(window.self!==window.top){var b=document.getElementById('back-to-hub');if(b)b
                學生把作品星拿滿也只到 75%，怎麼做都不會滿。
              ⚠️ 刻意**不**加進 🧩 作品星：作品星是依序開放讀的那一組，
                 只有 Colab 批改寫得動它，混進加分就再也分不清誰給的。 -->
-        <span class="text-slate-300 mx-1">·</span>
-        🎁 加分 <span id="bonus-star" class="text-emerald-600 text-2xl font-black">0</span>⭐
+        <!-- ⚠️ 2026-12-21 拿掉「🎁 加分」（交程式錄影 +1⭐）：下學期錄影加分已取消（老師 2026-11-18），
+             Scratch 作品加分直接算進 🧩 作品星（拼圖 2⭐ ＋ 加分 0～2⭐）。
+             renderTotal() 找不到 #bonus-star 就不寫（本來就有判斷）。 -->
       </span>
     </h2>
     <!-- ⚠️ 2026-08-11 修：這裡本來寫「滿星 30 顆（10 關 × 3 星）」。
@@ -111,8 +112,11 @@ if(window.self!==window.top){var b=document.getElementById('back-to-hub');if(b)b
            「我到底是哪一種還沒做」就看不出來了。
          所以要嘛兩組都講清楚，要嘛都不要提 —— 不能只講一半。 -->
     <p class="text-slate-500 text-xs sm:text-sm mt-2 text-center leading-relaxed">
-      關卡<b class="text-orange-600">依序開放</b>：上傳作品拿到 <b>2⭐</b> 以上才會開下一關。<br>
-      <b class="text-amber-600">🧩 作品星</b> 每關最多 3⭐，<b>拿到 3⭐ 之後</b>再交程式錄影每關 <b>+1⭐</b>；
+      <!-- ⚠️ 2026-12-21 改：原本寫「上傳作品拿到 2⭐ 才開下一關」「最多 3⭐、再交錄影 +1⭐」——
+           那是上學期的制度。下學期（老師 2026-11-18）：模擬器拼對＝通關＝2⭐，
+           Scratch 作品改成加分（AI 批改 75 分 +1⭐、90 分 +2⭐），一關最多 4⭐，錄影加分取消。 -->
+      關卡<b class="text-orange-600">依序開放</b>：關卡裡的<b>程式拼圖拼對</b>就通關（<b>2⭐</b>），下一關跟著打開。<br>
+      <b class="text-amber-600">🧩 作品星</b> 每關最多 <b>4⭐</b> ＝ 拼圖 2⭐ ＋ 在 Scratch 做出來上傳的<b>加分</b>（75 分 +1⭐、90 分 +2⭐）；
       <b class="text-indigo-600">🧠 概念星</b> 每關最多 3⭐（十關滿 30）。
       <span class="block mt-1">⚠️ <b>第 5、10 關沒有程式作品要交</b> ——
         第 5 關（排隊比高矮）是觀念導入，它的程式就是第 6、7 關；
@@ -130,10 +134,11 @@ if(window.self!==window.top){var b=document.getElementById('back-to-hub');if(b)b
     <div class="tape"></div>
     <h2 class="font-black text-lg mb-3">🎯 這個模組你會學到</h2>
     <ul class="space-y-2 text-slate-700 text-sm sm:text-base">
-      <li>• 把流程圖上的每一個方框，換成對應的 Scratch 積木</li>
-      <li>• 用<span class="hl">重複執行</span>處理「一直做同樣的事」，像洗碗一個接一個</li>
-      <li>• 用<span class="hl">如果…那麼</span>做選擇，像過馬路先看紅綠燈</li>
-      <li>• 用<span class="hl">變數與清單</span>記住東西，像背包和記事本</li>
+      <!-- 2026-12-21 改成這學期十關真的在教的東西（原本是上學期「流程圖換積木」那一版） -->
+      <li>• 用<span class="hl">副程式</span>把重複的事包起來，用<span class="hl">參數</span>讓它畫出不同大小（第 1～3 關）</li>
+      <li>• 用<span class="hl">如果…那麼</span>和「且／或」做判斷，像小鳥按著滑鼠又碰到蟲才吃得到（第 4 關）</li>
+      <li>• 用<span class="hl">變數與清單</span>記住位置，排出順序：選擇排序、插入排序（第 5～7 關）</li>
+      <li>• 用<span class="hl">循序搜尋</span>、<span class="hl">二元搜尋</span>找資料，並算算看哪一種比較划算（第 8～10 關）</li>
     </ul>
   </section>
 
@@ -142,7 +147,7 @@ if(window.self!==window.top){var b=document.getElementById('back-to-hub');if(b)b
     <div class="flex items-baseline justify-between mb-4">
       <h2 class="font-black text-xl">🗺️ 闖關地圖</h2>
       <!-- 這裡只講 🧩 作品星（卡片上顯示的就是它）——完整的兩組寫在上面那段。 -->
-      <span class="text-xs font-bold text-slate-400">🧩 作品星：2⭐ 過關，最多 3⭐</span>
+      <span class="text-xs font-bold text-slate-400">🧩 作品星：拼圖拼對 2⭐ 過關，Scratch 加分最多再 +2⭐</span>
     </div>
     <!-- 備課模式的橫幅。開著的時候一定要看得到 —— 見 config.js 的 OPEN_ALL_UNITS -->
     <div id="openall" class="hidden mb-4 rounded-2xl px-4 py-3 text-sm leading-relaxed"
@@ -165,9 +170,11 @@ if(window.self!==window.top){var b=document.getElementById('back-to-hub');if(b)b
        現在點卡片進去，一關一頁走五個步驟。 -->
   <section class="relative bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mb-8 text-center">
     <p class="text-sm text-slate-600 leading-relaxed">
-      📤 <b>作品上傳在關卡裡面</b> —— 點上面的卡片進去，
-      走完<span class="hl">情境解說 → 問題分析 → 確認理解 → 程式拼圖 → 實作測試</span>，
-      最後一步就是上傳。
+      <!-- 2026-12-21 改：步驟換成現在的樣子（「確認理解」早就併進問題分析；多了動手試一次、概念檢測），
+           上傳改成加分（拼圖拼對就已經通關）。 -->
+      🧩 <b>點上面的卡片進去</b>，一關一頁：
+      <span class="hl">情境解說 → 問題分析／推導 → 動手試一次 → 概念檢測 → 程式拼圖</span>（拼對就通關）
+      → 想再加分，最後一步把 Scratch 作品<b>上傳</b>。
     </p>
   </section>
 
@@ -259,6 +266,11 @@ let preStage  = 0;    // 目前在思考關卡的第幾步
 let preUnit   = '';   // 這幾步是屬於哪一關的（換關要從頭來）
 
 /* ===================== 畫面 ===================== */
+/** 一排星星：n 顆實心＋其餘空心，n 一定夾在 0～max（負數、超過、不是數字都不可以讓畫面壞掉）。 */
+function starRow(n, max) {
+  n = Math.max(0, Math.min(max, Math.floor(Number(n) || 0)));
+  return '★'.repeat(n) + '☆'.repeat(max - n);
+}
 function renderStages(){
   const openTo = openUpTo();
   if (OPEN_ALL) {
@@ -322,10 +334,14 @@ function renderStages(){
           <span class="text-right whitespace-nowrap leading-tight">
             <span class="block text-base font-black ${needUp ? (s > 0 ? 'text-amber-500' : 'text-slate-300')
                                                              : (done ? 'text-amber-500' : 'text-slate-300')}"
-                  title="${needUp ? '作品星：上傳程式作品，AI 批改給的'
+                  title="${needUp ? '作品星：前 2 顆＝程式拼圖拼對（通關），後 2 顆＝Scratch 作品加分（75 分 +1、90 分 +2）'
                                   : '這一關沒有程式作品要交，做完最後的實作體驗就算完成'}">
               ${needUp
-                ? '🧩 ' + (s > 0 ? '★'.repeat(s) + '☆'.repeat(3 - s) : '☆☆☆')
+                /* ⚠️⚠️ 2026-12-21 修：原本是 '☆'.repeat(3 - s)。下學期一關最多 4⭐（拼圖 2＋加分 2，
+                     後端 unit_star），s = 4 時 repeat(-1) 直接報錯 —— 整張地圖畫不出來，
+                     只剩「讀不到你的闖關進度」、所有星數變 0（Playwright 實測重現）。
+                   ⇒ 四格、而且一定夾在 0～4 之間（資料再怎麼怪都不可以讓畫面壞掉）。 */
+                ? '🧩 ' + starRow(s, 4)
                 /* ★★ 沒有作品要交的關卡（第 5、10 關）給一枚**體驗章**。
                    ⚠️ 原本這一欄寫「🧩 免交作品」—— 那是在講**規則**，不是**成就**。
                       同一排看過去，別關有 ★★★，它只有一句說明，
@@ -340,7 +356,7 @@ function renderStages(){
             </span>
             <span class="block text-base font-black ${q > 0 ? 'text-indigo-500' : 'text-slate-300'}"
                   title="概念星：概念檢測五題講到幾題，現算的">
-              🧠 ${q > 0 ? '★'.repeat(q) + '☆'.repeat(3 - q) : '☆☆☆'}
+              🧠 ${starRow(q, 3)}
             </span>
           </span>
         </div>

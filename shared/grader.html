@@ -14,9 +14,11 @@
        font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.6;
        background:linear-gradient(135deg,var(--bg1),var(--bg2)) fixed}
   .wrap{max-width:640px;margin:0 auto}
-  .hero{text-align:center;color:#fff;margin-bottom:18px}
+  /* ⚠️ 2026-12-21：原本白字（配紫色漸層底），但下面「紙膠帶手作風套件」把底色換成淺色方格紙 ——
+     白字疊在淺底上幾乎看不見。底色以套件為準，字改深色。 */
+  .hero{text-align:center;color:#1e293b;margin-bottom:18px}
   .hero h1{font-size:1.6rem;margin:0 0 4px}
-  .hero p{margin:0;opacity:.9;font-size:.9rem}
+  .hero p{margin:0;color:#475569;font-size:.9rem}
   .card{background:var(--card);border-radius:18px;padding:22px;margin-bottom:16px;
         box-shadow:0 8px 24px rgba(0,0,0,.14)}
   .quest{background:#f0f4ff;border:2px dashed #b9c8ff;border-radius:14px;padding:14px 16px;font-size:.88rem}
@@ -224,7 +226,8 @@ let UNIT = UNIT_PARAM;
 })();
 // 沿用 hub 登入過的學號，學生不必重打
 (function initSid(){
-  const saved=sessionStorage.getItem('sid11501');
+  /* ⚠️ 2026-12-21：原本寫死 'sid11501' —— 下學期學生的登入記在 'sid11502'，學號帶不進來，要自己打。 */
+  const saved=sessionStorage.getItem('sid'+TERM);
   const inp=$('studentId');
   if(saved && /^14\d{5}$/.test(saved)){
     // 已從闖關基地登入 → 直接帶入且不可修改（避免交到別人的學號）
@@ -401,7 +404,7 @@ async function grade(){
   { const bad = nameMismatch(chosen.name); if(bad){ setStatus(bad,'err'); $('gradeBtn').disabled=true; return; } }
   const sid=$('studentId').value.trim();
   if(!/^14\d{5}$/.test(sid)){ setStatus('請輸入 7 位數字、以 14 開頭的學號！','err'); $('studentId').focus(); return; }
-  sessionStorage.setItem('sid11501', sid);   // 記住學號，其他關卡也能沿用
+  sessionStorage.setItem('sid'+TERM, sid);   // 記住學號，其他關卡也能沿用（照學期分開記）
   $('gradeBtn').disabled=true;
 
   /* ⚠️⚠️ 2026-09-04 修掉兩個錯誤的說法（老師問「批改有排隊機制吧？」查出來的）：

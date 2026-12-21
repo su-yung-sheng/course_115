@@ -48,15 +48,30 @@
   /* ── 畫面 ─────────────────────────────────────── */
   var CSS = [
     '.pm{font-size:13.5px;line-height:1.8;color:#1e293b}',
-    '.pm-tip{background:#f0fdf4;border:2px solid #86efac;border-radius:12px;padding:11px 14px;margin-bottom:11px;min-height:96px}',
-    '.pm-tip .ph{font-size:15px;font-weight:900;color:#166534}',
+    /* ★ 2026-12-21 配色統一（整體檢查第 7 項）：親手操作的任務框一律橘色（#fff7ed／#fdba74，粗框），
+       規則說明框一律靛色（#eef2ff／#c7d2fe，細框）—— 同一關兩個實驗室不會再各是一種顏色。 */
+    '.pm-tip{background:#fff7ed;border:2px solid #fdba74;border-radius:12px;padding:11px 14px;margin-bottom:11px;min-height:96px}',
+    '.pm-tip .ph{font-size:15px;font-weight:900;color:#9a3412}',
     '.pm-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px;align-items:start}',
     '@media (max-width:680px){.pm-cols{grid-template-columns:1fr}}',
     '.pm-code{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:8px}',
-    '.pm-ln{display:block;width:max-content;color:#fff;font-weight:700;font-size:13px;line-height:1;padding:7px 10px;',
-    '  border-radius:5px;margin:1px 0;white-space:nowrap}',
-    '.pm-ln.hat{border-radius:14px 14px 5px 5px;padding-top:10px}',
-    '.pm-ln.end{padding:4px 22px;margin-bottom:3px}',
+    /* ★ 2026-12-21 積木外形統一（整體檢查第 8 項）：照程式拼圖（shared/blocks.js）的 Scratch 外形 ——
+       上凹下凸的榫頭、帽子是圓頂、重複是 C 型（左邊一條臂把裡面的積木包起來）。
+       原本是扁平圓角條，同一關「動手試一次」和「程式拼圖」的積木長得不一樣。
+       ⚠️ editlab／paramlab／anglelab 三支用同一組外形（clip-path 數字和 blocks.js 的 .bk 相同；
+          review1221.test.js 會比對三支一模一樣）。 */
+    '.pm-ln{display:block;width:max-content;min-width:44px;box-sizing:border-box;color:#fff;font-weight:600;font-size:13px;line-height:1.25;',
+    '  white-space:nowrap;padding:8px 12px 12px;margin:0;border-radius:0;',
+    '  font-family:"Helvetica Neue",Helvetica,"Noto Sans TC","Microsoft JhengHei",sans-serif;',
+    '  clip-path:polygon(0 3px,3px 0,9px 0,15px 6px,30px 6px,36px 0,calc(100% - 3px) 0,100% 3px,100% calc(100% - 9px),calc(100% - 3px) calc(100% - 6px),36px calc(100% - 6px),30px 100%,15px 100%,9px calc(100% - 6px),3px calc(100% - 6px),0 calc(100% - 9px))}',
+    '.pm-ln + .pm-ln,.pm-ln + .pm-cb,.pm-cb + .pm-ln,.pm-cb + .pm-cb{margin-top:-6px}',
+    '.pm-ln.hat{padding-top:20px;clip-path:polygon(0 14px,6px 6px,16px 1px,30px 0,44px 1px,54px 6px,60px 14px,calc(100% - 3px) 14px,100% 17px,100% calc(100% - 9px),calc(100% - 3px) calc(100% - 6px),36px calc(100% - 6px),30px 100%,15px 100%,9px calc(100% - 6px),3px calc(100% - 6px),0 calc(100% - 9px))}',
+    '.pm-cb{display:flex;flex-direction:column;width:max-content}',
+    '.pm-cb > .pm-ln{width:auto}',
+    '.pm-ln.ctop{padding-bottom:8px;clip-path:polygon(0 3px,3px 0,9px 0,15px 6px,30px 6px,36px 0,calc(100% - 3px) 0,100% 3px,100% 100%,0 100%)}',
+    '.pm-mouth{border-left:16px solid var(--c);min-height:22px}',
+    '.pm-ln.cfoot{height:16px;padding:0;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 3px) calc(100% - 6px),36px calc(100% - 6px),30px 100%,15px 100%,9px calc(100% - 6px),3px calc(100% - 6px),0 calc(100% - 9px))}',
+    '.pm-sp{height:12px}',
     '.pm-v{display:inline-block;min-width:26px;text-align:center;background:#fff;color:#334155;border-radius:999px;',
     '  padding:2px 7px;margin:0 3px;font-weight:800}',
     '.pm-v.par{background:#ffd1dc;color:#9f1239}',
@@ -79,7 +94,7 @@
     '  cursor:pointer;font-family:inherit;margin-top:8px}',
     '.pm-big .pm-tip{font-size:14.5px;padding:14px 17px}',
     '.pm-big .pm-tip .ph{font-size:16.5px}',
-    '.pm-big .pm-ln{font-size:14.5px;padding:8px 11px}',
+    '.pm-big .pm-ln{font-size:14.5px}',
     '.pm-big .pm-msg{font-size:15px;padding:12px 15px}'
   ].join('');
   function ensureStyle() {
@@ -89,6 +104,37 @@
     document.head.appendChild(s);
   }
   var COLOR = { events: '#ffbf00', control: '#ffab19', motion: '#4c97ff', pen: '#0fbd8c', my: '#ff6680' };
+  /* 一串積木（{ c: 顏色, ind: 縮排, hat, end, gap, t: 內容 }）→ Scratch 外形的 HTML。
+     「重複」後面縮排的那幾行包進 C 型的嘴巴裡，遇到同一層的 end 就收口。
+     ⚠️ editlab／paramlab／anglelab 三支各有一份同樣的這一支（各自的 class 字首不同）。 */
+  function stackHtml(L, P) {
+    var i = 0;
+    function nextOf(k) { for (var j = k + 1; j < L.length; j++) if (!L[j].gap) return L[j]; return null; }
+    function block(level) {
+      var h = '';
+      while (i < L.length) {
+        var ln = L[i];
+        if (ln.gap) { h += '<div class="' + P + '-sp"></div>'; i++; continue; }
+        if (ln.ind < level) return h;
+        if (ln.end) { i++; continue; }
+        var nx = nextOf(i);
+        if (nx && !nx.end && nx.ind > ln.ind) {
+          i++;
+          var inner = block(ln.ind + 1);
+          if (i < L.length && L[i].end && L[i].ind === ln.ind) i++;
+          h += '<div class="' + P + '-cb" style="--c:' + ln.c + '">' +
+               '<span class="' + P + '-ln ctop" style="background:' + ln.c + '">' + ln.t + '</span>' +
+               '<div class="' + P + '-mouth">' + inner + '</div>' +
+               '<span class="' + P + '-ln cfoot" style="background:' + ln.c + '"></span></div>';
+        } else {
+          h += '<span class="' + P + '-ln' + (ln.hat ? ' hat' : '') + '" style="background:' + ln.c + '">' + (ln.t || '&nbsp;') + '</span>';
+          i++;
+        }
+      }
+      return h;
+    }
+    return block(0);
+  }
 
   function mount(host, opts) {
     ensureStyle();
@@ -103,22 +149,22 @@
     render();
 
     function ln(cat, ind, t, cls) {
-      return '<span class="pm-ln' + (cls ? ' ' + cls : '') + '" style="background:' + COLOR[cat] + ';margin-left:' + (ind * 22) + 'px">' + t + '</span>';
+      return { c: COLOR[cat], ind: ind, t: t, hat: cls === 'hat', end: cls === 'end' };
     }
     function codeHtml() {
       var call = phase() === 1 ? c.ask : val;
-      return '<div class="pm-code">' +
-        ln('my', 0, '定義 <b>畫正方形</b> <span class="pm-v par">邊長</span>', 'hat') +
-        ln('pen', 0, '下筆') +
-        ln('control', 0, '重複 <span class="pm-v">4</span> 次') +
-        ln('motion', 1, '移動 <span class="pm-v par">邊長</span> 點') +
-        ln('motion', 1, '右轉 ↻ <span class="pm-v">90</span> 度') +
-        ln('control', 0, '&nbsp;', 'end') +
-        ln('pen', 0, '停筆') +
-        '<div style="height:10px"></div>' +
-        ln('my', 0, '畫正方形 <span class="pm-v">' + c.ref + '</span>') +
-        ln('my', 0, '畫正方形 <span class="pm-v now" id="pm-call">' + call + '</span>') +
-        '</div>';
+      return '<div class="pm-code">' + stackHtml([
+        ln('my', 0, '定義 <b>畫正方形</b> <span class="pm-v par">邊長</span>', 'hat'),
+        ln('pen', 0, '下筆'),
+        ln('control', 0, '重複 <span class="pm-v">4</span> 次'),
+        ln('motion', 1, '移動 <span class="pm-v par">邊長</span> 點'),
+        ln('motion', 1, '右轉 ↻ <span class="pm-v">90</span> 度'),
+        ln('control', 0, '&nbsp;', 'end'),
+        ln('pen', 0, '停筆'),
+        { gap: true },
+        ln('my', 0, '畫正方形 <span class="pm-v">' + c.ref + '</span>'),
+        ln('my', 0, '畫正方形 <span class="pm-v now" id="pm-call">' + call + '</span>')
+      ], 'pm') + '</div>';
     }
     function sq(s, stroke, extra) {
       return '<rect x="' + X0 + '" y="' + Y0 + '" width="' + s + '" height="' + s + '" fill="none" stroke="' + stroke + '" ' + (extra || '') + '/>';
