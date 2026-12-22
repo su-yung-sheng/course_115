@@ -136,12 +136,14 @@
    *   opts.load()        → Promise<原始資料 | undefined>（讀不到就丟例外）
    *   opts.write(rec)    → Promise（寫不進去就丟例外）
    *   opts.onState(s, why)  s = 'loading' | 'ok' | 'saving' | 'error'
+   *   opts.normalize     存檔格式（預設晨星勇者；下學期的守護晨星燈塔傳 TOWERSAVE.normalize，2026-12-22）
    *   opts.delay         延遲毫秒（預設 800；同一段時間內的多次改動只寫一次）
    *   opts.timer         給測試換掉 setTimeout／clearTimeout 用
    */
   function createStore(opts) {
     opts = opts || {};
-    var rec = blank();
+    var norm = opts.normalize || normalize;
+    var rec = norm(null);
     var loaded = false, timer = null, pending = false, writing = null;
     var T = opts.timer || { set: function (f, ms) { return setTimeout(f, ms); }, clear: function (h) { clearTimeout(h); } };
     var delay = opts.delay == null ? 800 : opts.delay;
@@ -150,7 +152,7 @@
     function load() {
       state('loading');
       return Promise.resolve().then(function () { return opts.load(); }).then(function (raw) {
-        rec = normalize(raw); loaded = true; state('ok'); return rec;
+        rec = norm(raw); loaded = true; state('ok'); return rec;
       }, function (e) {
         loaded = false; state('error', '讀不到雲端存檔：' + ((e && (e.code || e.message)) || e));
         throw e;
