@@ -36,7 +36,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2026-09-27-audit';
+  var VERSION = '2026-12-22-audit';
 
   /* 測驗引擎開始一定寫 duration 的日子之後，才用「沒有作答過程」判斷。
      更早的舊版頁面（2026-08-11 以前）寫的是 chapter 格式，本來就沒有這些欄位 ——
@@ -219,7 +219,78 @@
     return out;
   }
 
+  /**
+   * ⑦ 每週得星的歷程和實際星數對不起來（兩學期；老師 2026-12-22）
+   *
+   * ⛔ 每週分數 ＝ 60 ＋ 這週 history 的星數×4。history 是學生瀏覽器寫的，
+   *    主控台塞一筆 {module:'ethics', stars:10, at:三週前} 就能把那一週變成 100 分。
+   * ★ 歷程的 stars 是「這一次比之前多拿幾顆」，所以同一關加起來要等於這一關現在的星數。
+   *    kind：
+   *      too-many  單筆就超過這一科一次能拿的上限
+   *      unknown   系統裡沒有這一科或這一關
+   *      over      同一關加起來比實際星數多
+   *      backdated 後寫進去、時間卻比前面的紀錄早超過 36 小時（陣列照寫入先後排 ⇒ 倒填）
+   *      future    時間在未來
+   *      no-pass   運算思維：後端沒有這一題的通過紀錄（passed 有給才查；PASS_SINCE 以前後端還沒開始記）
+   * ⚠️ 只列出來，不改任何分數。也可能是正常原因：老師取消過通關（歷程不會寫負的）、
+   *    同一題兩個分頁同時送出、學生電腦的日期不對、運算思維的補記（backfill，用證書上的日期）。
+   * @param o.G       GRADING
+   * @param o.units   { ethics:[代號], thinking:[…], flowchart:[…], scratch:[…] }
+   * @param o.passed  { 學號: [過的題號] } 或 null（沒讀到就不查 no-pass）
+   * @param o.now     現在（測試用）
+   * 回傳 [{ sid, unit, module, at, stars, extra, kind }]；extra＝可能多算的星數
+   */
+  var PASS_SINCE = Date.parse('2026-09-04T00:00:00+08:00');
+  var BACK_MS = 36 * 3600 * 1000;
+  function histOdd(progressById, o) {
+    o = o || {};
+    var G = o.G || {}, known = o.units || {}, now = o.now || Date.now(), out = [];
+    var B = G.BONUS || { img: 1, vid: 1 };
+    Object.keys(progressById || {}).forEach(function (sid) {
+      if (/^\d{5}00$/.test(sid)) return;                    // 示範帳號（00 結尾）老師自己在測，不列
+      var doc = progressById[sid] || {}, mods = doc.modules || {};
+      var S = mods.scratch || {}, F = mods.flowchart || {}, sum = {}, latest = 0;
+      (Array.isArray(doc.history) ? doc.history : []).forEach(function (h) {
+        if (!h || typeof h !== 'object') return;
+        var m = String(h.module || ''), kind = h.kind || '', at = Number(h.at) || 0;
+        var unit = String(h.unit != null ? h.unit : (h.challenge != null ? h.challenge : (h.chapter || '')));
+        var stars = Number(h.stars) || 0, prev = latest;
+        if (at <= now + BACK_MS) latest = Math.max(latest, at);
+        /* 作品星每週評分用的是後端的紀錄，歷程裡這幾筆本來就不算 */
+        if (m === 'scratch' && !kind) return;
+        if (stars <= 0) return;                              // 沒加星的（重考沒進步、老師收回加分）不影響分數
+        var hit = function (k, extra) {
+          out.push({ sid: sid, module: m, unit: unit, at: at, stars: stars, extra: extra, kind: k });
+        };
+        var each = kind === 'bonus' ? 1 : ({ ethics: 3, thinking: 2, flowchart: 2, scratch: 3 }[m]);
+        var list = known[m];
+        if (!each || (list && list.map(String).indexOf(unit) < 0)) return hit('unknown', stars);
+        if (stars > each) return hit('too-many', stars - each);
+        if (at > now + BACK_MS) return hit('future', stars);
+        if (prev && at < prev - BACK_MS && !(m === 'thinking' && h.backfill)) return hit('backdated', stars);
+
+        var have;
+        if (kind === 'bonus') have = ((m === 'flowchart' ? F.imgUnits : S.vidUnits) || {})[unit] ? (m === 'flowchart' ? B.img : B.vid) : 0;
+        else if (m === 'ethics') have = Number((((mods.ethics || {}).units || {})[unit] || {}).star) || 0;
+        else if (m === 'flowchart') have = (Array.isArray(F.units) ? F.units.map(String) : []).indexOf(unit) >= 0 ? 2 : 0;
+        else if (m === 'scratch') have = G.quizStars ? G.quizStars(S.quiz, unit) : 3;
+        else have = 2;                                       // 運算思維一題固定 2 顆，有沒有過看後端
+        if (m === 'thinking' && o.passed && at >= PASS_SINCE
+            && (o.passed[sid] || []).map(String).indexOf(unit) < 0) return hit('no-pass', stars);
+
+        var k = m + '|' + kind + '|' + unit;
+        /* 老師收回加分會寫一筆負的，上面略過了 ⇒ 加分只看「現在有沒有」，不累計 */
+        var over = kind === 'bonus' ? (have ? 0 : stars) : (sum[k] || 0) + stars - have;
+        if (kind !== 'bonus') sum[k] = Math.min(have, (sum[k] || 0) + stars);
+        if (over > 0) hit('over', Math.min(stars, over));
+      });
+    });
+    return out;
+  }
+
   global.AUDIT = {
+    histOdd: histOdd,
+    PASS_SINCE: PASS_SINCE,
     VERSION: VERSION,
     simOdd: simOdd,
     SIM_FAST_SECS: SIM_FAST_SECS,

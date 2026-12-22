@@ -65,6 +65,7 @@
     <div class="light"><span class="dot wait" id="dot"></span><span id="connText">偵測連線中…</span></div>
     <div class="btnbar">
       <button class="btn-ghost" onclick="autoDetect()">🔄 重新偵測</button>
+      <button class="btn-ghost" onclick="teacherLogin()">🔑 老師登入</button>
       <button class="btn-ghost" onclick="loadConfig()">📥 載入現有設定</button>
     </div>
     <div class="status" id="connStatus"></div>
@@ -160,13 +161,25 @@
   </div>
 </div>
 
+<script src="config.js"></script>
+<script src="../shared/auth.js"></script>
+<script src="../shared/teacher-token.js"></script>
 <script>
 // 內建伺服器網址（自動偵測，不需使用者填寫）
 const SERVER_URL = 'https://flanking-snort-cyclic.ngrok-free.dev';
 const $ = id => document.getElementById(id);
 const base = () => SERVER_URL;
+/* ★ 2026-12-22：後端的老師功能要驗老師的 Google 登入（shared/teacher-token.js）。
+     ⚠️ 只有老師功能帶憑證；/api/health 不帶，不然還沒重跑的舊後端會連燈號都亮不起來。 */
+let _tok = '';
+async function freshTok(){ _tok = await TEACHER_TOKEN.get(); return _tok; }
+async function teacherLogin(){
+  try{ await TEACHER_TOKEN.login(); await freshTok(); setStatus('connStatus','✅ 已登入','ok'); loadConfig(); }
+  catch(e){ setStatus('connStatus','❌ '+(e.message||e),'err'); }
+}
 function headers(json){
   const h = {'ngrok-skip-browser-warning':'true'};
+  if(_tok) h['Authorization']='Bearer '+_tok;
   if(json) h['Content-Type']='application/json';
   return h;
 }
@@ -181,7 +194,8 @@ let _autoLoaded = false;
 async function autoDetect(){
   setLight('wait','偵測連線中…');
   try{
-    const r = await fetch(base()+'/api/health',{headers:headers()});
+    const r = await fetch(base()+'/api/health',{headers:{'ngrok-skip-browser-warning':'true'}});
+    await freshTok();
     const j = await r.json();
     if(j.ok){
       setLight('on','🟢 伺服器已連線');

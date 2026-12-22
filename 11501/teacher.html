@@ -226,7 +226,8 @@
               </a>
 
               <!-- 🩺 系統狀態檢查（上課前確認後端是最新版、兩學期資料沒混到） -->
-              <a href="../shared/status.html?term=11501" target="_blank" rel="noopener"
+              <!-- rel="opener"：新分頁才帶得過去老師的登入（sessionStorage），狀態檢查有幾格要老師身分 -->
+              <a href="../shared/status.html?term=11501" target="_blank" rel="opener"
                  class="px-4 py-2 bg-slate-100 text-slate-700 rounded-full text-sm font-bold hover:bg-slate-200 border border-slate-300 shadow-sm flex items-center gap-1.5 transition-colors">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
                 狀態檢查
@@ -3187,6 +3188,13 @@ const __bn = bonusOf(student, sub.key);
     // ===== 與 Colab 後端溝通（需先在 Colab 執行 shared/backend.ipynb）=====
     const GD_SERVER = window.CONFIG.SERVER_URL;                 // 設定集中在 config.js
     const GD_H = { 'ngrok-skip-browser-warning': 'true' };
+    /* ★ 2026-12-22：後端的老師功能要驗老師身分了（原本一律放行，知道網址的人就能取消學生通關）。
+       ⇒ 每次都附上老師的 Google 登入憑證（idToken 欄位；放內容、不放網址）。
+       還沒重跑的舊後端會直接忽略這個欄位，所以先推送頁面、再重跑 Colab 就不會中斷。 */
+    async function gdTok() {
+      try { const u = extAuth.currentUser; return (u && u.email) ? await u.getIdToken() : ''; }
+      catch (e) { return ''; }
+    }
 
     // ===== 取消通關（老師用；**刻意不做成按鈕**）=====
     /* ⚠️⚠️ 這會動到成績。和「重算星星」一樣不放在畫面上 ——
@@ -3217,7 +3225,7 @@ const __bn = bonusOf(student, sub.key);
         method: 'POST',
         headers: Object.assign({ 'Content-Type': 'application/json' }, GD_H),
         body: JSON.stringify({ student_id: sid, challenge_id: cid,
-                               reason: reason, term: window.CONFIG.TERM })
+                               reason: reason, term: window.CONFIG.TERM, idToken: await gdTok() })
       });
       const j = await r.json();
       // ★ 兩份分開印：只成功一份是最危險的狀態，一定要看得出是哪一份。
@@ -3239,7 +3247,7 @@ const __bn = bonusOf(student, sub.key);
       const r = await fetch(GD_SERVER + '/api/teacher/badge-check', {
         method: 'POST',
         headers: Object.assign({ 'Content-Type': 'application/json' }, GD_H),
-        body: JSON.stringify({ on: !!on })
+        body: JSON.stringify({ on: !!on, idToken: await gdTok() })
       });
       const j = await r.json();
       console.log(j.on ? '✅ 徽章形狀檢查：開啟' : '⚠️ 徽章形狀檢查：已關閉（重開 Colab 會自動恢復）');
@@ -3311,7 +3319,7 @@ const __bn = bonusOf(student, sub.key);
     }
     // 把 .sb3 轉成 AI 看得懂的虛擬碼
     async function _gdConvert(file) {
-      const fd = new FormData(); fd.append('file', file);
+      const fd = new FormData(); fd.append('file', file); fd.append('idToken', await gdTok());
       const r = await fetch(GD_SERVER + '/api/teacher/convert_sb3', { method: 'POST', headers: GD_H, body: fd });
       const j = await r.json();
       if (!j.ok) throw new Error(j.error || '解析 .sb3 失敗');
@@ -3322,7 +3330,8 @@ const __bn = bonusOf(student, sub.key);
       _gdSay('gdModelStatus', '偵測中…（需 Colab 後端已啟動）');
       try {
         const r = await fetch(GD_SERVER + '/api/teacher/models', {
-          method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, GD_H), body: '{}'
+          method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, GD_H),
+          body: JSON.stringify({ idToken: await gdTok() })
         });
         const j = await r.json();
         if (!j.ok) throw new Error(j.error || '偵測失敗');
@@ -3361,7 +3370,7 @@ const __bn = bonusOf(student, sub.key);
         const r = await fetch(GD_SERVER + '/api/teacher/model-check', {
           method: 'POST',
           headers: Object.assign({ 'Content-Type': 'application/json' }, GD_H),
-          body: '{}'
+          body: JSON.stringify({ idToken: await gdTok() })
         });
         const j = await r.json();
         if (j.ok && j.matched) {
@@ -3401,7 +3410,7 @@ const __bn = bonusOf(student, sub.key);
         const r = await fetch(GD_SERVER + '/api/teacher/suggest_rules', {
           method: 'POST',
           headers: Object.assign({ 'Content-Type': 'application/json' }, GD_H),
-          body: JSON.stringify({ clean_code: code })
+          body: JSON.stringify({ clean_code: code, idToken: await gdTok() })
         });
         const j = await r.json();
         if (!j.ok) throw new Error(j.error || '生成失敗');
@@ -3448,6 +3457,7 @@ const __bn = bonusOf(student, sub.key);
         fd.append('file', f);
         fd.append('overrides', JSON.stringify(overrides));
         fd.append('term', window.CONFIG.TERM);   // 共用後端：指定要用哪個學期的批改標準
+        fd.append('idToken', await gdTok());
         const r = await fetch(GD_SERVER + '/api/teacher/test', { method: 'POST', headers: GD_H, body: fd });
         const j = await r.json();
         if (!j.ok) throw new Error(j.error || '試評失敗');
@@ -3483,8 +3493,10 @@ const __bn = bonusOf(student, sub.key);
       const sel = document.getElementById('gdCalibSample');
       try {
         _gdSay('gdTestStatus', '🗂 讀取樣本庫…');
-        const r = await fetch(GD_SERVER + '/api/teacher/calib-samples?term=' +
-                              encodeURIComponent(window.CONFIG.TERM), { headers: GD_H });
+        const su = GD_SERVER + '/api/teacher/calib-samples?term=' + encodeURIComponent(window.CONFIG.TERM);
+        let r = await fetch(su, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, GD_H),
+                                  body: JSON.stringify({ idToken: await gdTok() }) });
+        if (r.status === 405) r = await fetch(su, { headers: GD_H });      // 後端還沒重跑成新版
         const j = await r.json();
         if (!j.ok) throw new Error(j.error || '讀取失敗');
         const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -3545,6 +3557,7 @@ const __bn = bonusOf(student, sub.key);
           fd.append('overrides', JSON.stringify(overrides));
         }
         fd.append('term', window.CONFIG.TERM);
+        fd.append('idToken', await gdTok());
         const r = await fetch(GD_SERVER + '/api/teacher/calibrate', { method: 'POST', headers: GD_H, body: fd });
         const j = await r.json();
         if (!j.ok) throw new Error(j.error || '校正失敗');

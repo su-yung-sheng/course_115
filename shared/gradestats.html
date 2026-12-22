@@ -105,9 +105,8 @@ const state = { who:null, rows:null, err:'', busy:'', range:'today', unit:'' };
 
 /* ── 登入：只有老師 ───────────────────────────────────
    ⚠️ 畫面上有學號，不可以讓學生打開。
-   ⚠️⚠️ 但要說實話：資料來源 /api/grade-stats **本身沒有密碼**，
-      而 ngrok 網址是公開的。所以這個登入擋的是「順手打開這一頁」，
-      不是「拿得到這份資料」。要真的擋住得在後端加驗證。
+   ★ 2026-12-22：資料來源 /api/grade-stats 也要驗老師的登入憑證了
+      （以前後端沒擋，這一頁的登入只擋得住「順手打開」）。
    ⚠️ 不能只判斷「有沒有人登入」—— 這台電腦開過學生頁的話 user 就非 null。 */
 function isTeacher(u) {
   return !!(u && u.email && window.AUTH && AUTH.isTeacherEmail(u.email));
@@ -128,7 +127,11 @@ async function load() {
   state.busy = '讀取批改紀錄…'; state.err = ''; render();
   try {
     if (!SERVER) throw new Error('這個學期的 config.js 沒有設 SERVER_URL。');
-    const r = await fetch(SERVER + '/api/grade-stats?limit=300&term=' + encodeURIComponent(TERM), { headers: H });
+    const url = SERVER + '/api/grade-stats?limit=300&term=' + encodeURIComponent(TERM);
+    /* 憑證放在內容、不放網址；舊後端只收 GET（回 405）⇒ 退回原本的問法 */
+    let r = await fetch(url, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, H),
+                               body: JSON.stringify({ idToken: await state.who.getIdToken() }) });
+    if (r.status === 405) r = await fetch(url, { headers: H });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || '讀取失敗');
     state.rows = j.rows || [];

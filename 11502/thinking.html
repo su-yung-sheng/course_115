@@ -143,6 +143,8 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
                     console.warn("匿名登入失敗 (可能未於 Firebase Console 啟用)，將嘗試直接讀寫資料庫:", authErr);
                 }
                 
+                /* 下學期後端：查自己的通關紀錄要帶登入憑證（2026-12-22） */
+                window.__ctToken = async () => (auth.currentUser ? auth.currentUser.getIdToken() : '');
                 fbStore.db = getFirestore(app);
                 fbStore.doc = doc;
                 fbStore.getDoc = getDoc;
@@ -488,11 +490,11 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
                   「你大概還要等多久」也要用它。分開寫兩份的話，改一邊
                   另一邊不會跟著動，而且**不會有任何錯誤訊息** ——
                   症狀會是「清單上標成你，估的時間卻是別人的」。 */
-            const rowKey = (row) => (row.student_id ? row.student_id + '-' : '') + row.name;
+            const isMine = (row) => window.sameUpload(row, SID, myUpName);
             /* 自己前面還有幾張。⚠️ 找不到自己時當作 queue.length（排最後），
                不要當作 0 —— 剛上傳、清單還沒刷新到那一輪就是這種情況，
                估成 0 會顯示「現在傳最快」，那是最容易讓人重按的一句話。 */
-            const myIdx = myUpName ? queue.findIndex((r) => rowKey(r) === myUpName) : -1;
+            const myIdx = myUpName ? queue.findIndex((r) => isMine(r)) : -1;
             const myAhead = myIdx >= 0 ? myIdx : queue.length;
 
             const [selectedFile, setSelectedFile] = useState(null);
@@ -645,6 +647,7 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
                     /* ② 等結果。中途 Colab 掛掉也繼續等 —— 圖已經在雲端了。 */
                     const out = await window.waitViaCloud({
                         base: API_BASE, sid: SID, term: TERM,
+                        getToken: () => (window.__ctToken ? window.__ctToken() : ''),
                         challengeId: matched.id, level: matched.title,
                         onQueue: (list) => setQueue(Array.isArray(list) ? list : []),
                         signal: upCtl.signal
@@ -813,7 +816,7 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
                             ) : (
                                 <div className="max-h-40 overflow-y-auto flex flex-col gap-1">
                                     {queue.map((row, i) => {
-                                        const mine = myUpName && rowKey(row) === myUpName;
+                                        const mine = isMine(row);
                                         return (
                                             <div key={i} className={`text-sm px-3 py-1.5 rounded-lg font-medium flex items-center gap-2 ${mine ? 'bg-green-600 text-white' : 'text-slate-600'}`}>
                                                 <span className={`text-xs font-mono ${mine ? 'text-green-200' : 'text-slate-400'}`}>({i + 1})</span>
@@ -1377,9 +1380,11 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
                                 const ctl = new AbortController();
                                 const t = setTimeout(() => ctl.abort(), 6000);
                                 try {
-                                    const r = await fetch(base + '/api/my-passed?student_id='
-                                        + encodeURIComponent(sid) + '&term=' + encodeURIComponent(term),
-                                        { headers: { 'ngrok-skip-browser-warning': '1' },
+                                    const r = await fetch(base + '/api/my-passed', {
+                                          method: 'POST',
+                                          headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': '1' },
+                                          body: JSON.stringify({ student_id: sid, term: term,
+                                              idToken: window.__ctToken ? await window.__ctToken() : '' }),
                                           cache: 'no-store', signal: ctl.signal });
                                     const j = await r.json();
                                     /* ★ 一定要確認是**我們的**後端在回話。離線的 ngrok 會回

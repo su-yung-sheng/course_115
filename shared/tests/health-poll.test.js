@@ -203,7 +203,8 @@ for (const term of ['11501', '11502']) {
      '★ 關卡編號要還原型別，不然 includes() 判不出來會重複補');
   /* ⚠️ 不可以依賴 localStorage 的號碼牌 —— 教室電腦有還原卡，
      關機就重置。這條路只認學號，換一台電腦登入照樣補得回來。 */
-  ok(/student_id=/.test(CODE),
+  ok(term === '11502' ? /JSON\.stringify\(\{ student_id: sid, term: term,\s*idToken:/.test(CODE)   // 下學期要帶登入憑證（2026-12-22）
+                      : /student_id=/.test(CODE),
      '★★ 要用學號查（不是用 localStorage 的號碼牌）');
   /* ★ 補記時要帶截圖網址，否則證書上那一塊是虛線空框 ——
      圖其實在雲端硬碟裡（後端傳的），只是 Firestore 沒有那個連結。 */
@@ -408,8 +409,12 @@ for (const term of ['11501', '11502']) {
      + '否則學生會重開視窗再傳一次，那正是故障自我放大的起點');
   /* ⚠️⚠️ 自己那一列的位置，和「還要等多久」必須用**同一個**算法。
      分開寫兩份的話症狀是「清單上標成你，估的時間卻是別人的」。 */
-  ok(/const rowKey =/.test(CODE) && /rowKey\(row\) === myUpName/.test(CODE),
-     '★★★ 標記「← 你」和估算位置要共用 rowKey');
+  /* 下學期排隊清單的學號被遮掉中間 ⇒ 改用 ocrclient.js 的 sameUpload（遮過的也認得） */
+  ok(term === '11502'
+       ? /const isMine = \(row\) => window\.sameUpload\(row, SID, myUpName\)/.test(CODE)
+         && /findIndex\(\(r\) => isMine\(r\)\)/.test(CODE) && /const mine = isMine\(row\)/.test(CODE)
+       : /const rowKey =/.test(CODE) && /rowKey\(row\) === myUpName/.test(CODE),
+     '★★★ 標記「← 你」和估算位置要共用同一個算法');
   ok(/myIdx >= 0 \? myIdx : queue\.length/.test(CODE),
      '★★★ 清單裡還找不到自己時要當作排最後，不可以當作 0 ——'
      + '估成 0 會顯示「馬上」，那是最容易讓人重按的一句話');

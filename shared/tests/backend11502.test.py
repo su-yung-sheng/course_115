@@ -766,13 +766,24 @@ if HAVE_FLASK:
     cl = srv.app.test_client()
     j = cl.get('/api/queue-list').get_json()
     ok(all(k in j for k in ('queue', 'scan', 'avg_seconds', 'ocr_state', 'worker')), '/api/queue-list 的欄位和上學期一樣（運算思維頁照用）')
+    ok([x['student_id'] for x in j['queue']] == ['14•••03'], '★ 排隊清單（不必登入）學號只露頭尾')
     ok(cl.get('/api/my-passed?student_id=abc').status_code == 400, '學號不對 ⇒ 400')
-    mp = cl.get('/api/my-passed?student_id=1420101').get_json()
+    # 2026-12-22：通關清單、判定結果只能查自己的（老師可以查任何人）
+    for ep, extra in (('/api/my-passed', {}), ('/api/my-verdict', {'challenge_id': '3'})):
+        q = dict(extra, student_id='1420101')
+        ok(cl.get(ep, query_string=q).status_code == 401 and cl.post(ep, json=q).status_code == 401, '★★ %s 沒帶憑證 ⇒ 401' % ep)
+        ok(cl.post(ep, json=dict(q, student_id='1420103', idToken='good')).status_code == 401, '★★★ %s 查別人的 ⇒ 401' % ep)
+        ok(cl.post(ep, json=dict(q, idToken='good')).status_code == 200
+           and cl.post(ep, json=dict(q, idToken='teacher')).status_code == 200, '%s 本人、老師查得到' % ep)
+    for ep in ('/api/grade-stats', '/api/grade-log', '/api/dupe-shots'):
+        ok(cl.get(ep).status_code == 403 and cl.post(ep, json={'idToken': 'good'}).status_code == 403, '★★★ %s 只有老師（有學號）' % ep)
+        ok(cl.post(ep, json={'idToken': 'teacher'}).status_code == 200, '%s 老師看得到' % ep)
+    mp = cl.post('/api/my-passed', json={'student_id': '1420101', 'idToken': 'good'}).get_json()
     ok(mp['passed'] == ['5'] and 'urls' in mp and 'dates' in mp, '/api/my-passed：一次回清單、網址、日期（補記用）')
     core._remember_verdict('1420101', {'pass': False, 'reasons': ['關卡名稱不符合'], 'challenge_id': '3'})
-    mv = cl.get('/api/my-verdict?student_id=1420101&challenge_id=3').get_json()
+    mv = cl.post('/api/my-verdict', json={'student_id': '1420101', 'challenge_id': '3', 'idToken': 'good'}).get_json()
     ok(mv['found'] and mv['verdict']['reasons'] == ['關卡名稱不符合'] and 'age_seconds' in mv, '/api/my-verdict：後端真正的失敗理由')
-    ok(cl.get('/api/my-verdict?student_id=1420101&challenge_id=4').get_json()['found'] is False, '別關的判定不會拿錯')
+    ok(cl.post('/api/my-verdict', json={'student_id': '1420101', 'challenge_id': '4', 'idToken': 'good'}).get_json()['found'] is False, '別關的判定不會拿錯')
     hj = cl.get('/health').get_json()
     ok(hj['status'] == 'ok' and 'ocr_state' in hj and 'fingerprint' in hj, '/health 回報引擎狀態和指紋')
     ok(cl.post('/api/teacher/badge-check', json={'on': False}).status_code == 403

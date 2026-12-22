@@ -214,6 +214,35 @@ section('① 舊後端沒有 /analyze-async 時要退回同步流程');
        '★★ 從清單消失＋成績有記 → 判定通過');
     ok(phase > 4, '★★ 上傳後還沒被掃到時不可以就下結論　←　問了 ' + phase + ' 輪');
 
+    section('⑨0 下學期：排隊清單的學號遮掉中間、查結果要帶登入憑證（2026-12-22）');
+    {
+      const w = makeEnv(() => reply({})).win;
+      ok(w.maskSid('1420712') === '14•••12', '遮法和後端 mask_sid 一樣　←　' + w.maskSid('1420712'));
+      ok(w.sameUpload({ student_id: '14•••12', name: 'x.png' }, '1420712', '1420712-x.png'), '★★ 遮過的那一列認得出是我');
+      ok(w.sameUpload({ student_id: '1420712', name: 'x.png' }, '1420712', '1420712-x.png'), '沒遮的（上學期）照樣認得');
+      ok(!w.sameUpload({ student_id: '14•••13', name: 'x.png' }, '1420712', '1420712-x.png')
+         && !w.sameUpload({ student_id: '14•••12', name: 'y.png' }, '1420712', '1420712-x.png')
+         && !w.sameUpload({ student_id: '14•••12', name: 'x.png' }, '1420712', ''), '★★ 別人的、別張圖不會認成我');
+      let ph = 0; const posts = [];
+      const run = (status) => {
+        ph = 0;
+        const e = makeEnv((url, o) => {
+          if (url.indexOf('/api/queue-list') >= 0) { ph++; return reply({ queue: ph <= 2 ? [{ student_id: '14•••12', name: 'x.png' }] : [] }); }
+          posts.push([url, o && o.method, o && o.body]);
+          const r = reply(url.indexOf('my-passed') >= 0 ? { passed: ['3'] } : { found: false });
+          return status ? Object.assign({}, r, { ok: false, status: status }) : r;
+        });
+        return e.win.waitViaCloud({ base: 'http://c', sid: '1420712', term: '11502', challengeId: 3, level: '滑梯公園',
+                                    getToken: () => Promise.resolve('TOK') }, '1420712-x.png');
+      };
+      const g1 = await run(0);
+      ok(g1.status === 'done' && g1.data.pass === true, '★★★ 遮過學號的清單照樣等得到結果');
+      ok(posts.length === 2 && posts.every(p => p[1] === 'POST' && JSON.parse(p[2]).idToken === 'TOK' && !/student_id|TOK/.test(p[0])),
+         '★★★ 憑證和學號放在內容，不放網址');
+      const g2 = await run(401);
+      ok(g2.status === 'auth' && /重新整理/.test(g2.data.message) && !/沒過|找不到/.test(g2.data.message), '★★ 登入過期 ⇒ 叫他重新整理，不可以說成「沒過」');
+    }
+
     section('⑨a 後端還沒掃過時，「清單裡沒有我」不算數');
     /* ⚠️⚠️ 2026-09-03 老師問：「是不是檔案離開暫存區就代表驗證走完了？」
        ★ 後端剛重啟時排隊快取是空的（要等第一次掃描，約 8 秒）——

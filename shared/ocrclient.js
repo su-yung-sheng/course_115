@@ -218,6 +218,40 @@
     });
   }
 
+  /* ── 只能查自己的（下學期，2026-12-22）──────────────────────
+     下學期的後端：我過了哪幾關、這次判定的結果，要帶登入憑證才問得到
+     （以前只要知道學號就查得到別人的）。呼叫端給 opt.getToken 就走這條；
+     沒給的（上學期）照舊用網址問。憑證放在內容，不放網址。 */
+  async function askMine(opt, path, args) {
+    if (!opt.getToken) {
+      var q = Object.keys(args).map(function (k) { return k + '=' + encodeURIComponent(args[k]); }).join('&');
+      return fetch(opt.base + path + '?' + q, { headers: H, cache: 'no-store', signal: opt.signal });
+    }
+    var tok = '';
+    try { tok = await opt.getToken(); } catch (e) { }
+    return fetch(opt.base + path, {
+      method: 'POST', cache: 'no-store', signal: opt.signal,
+      headers: Object.assign({ 'Content-Type': 'application/json' }, H),
+      body: JSON.stringify(Object.assign({ idToken: tok || '' }, args))
+    });
+  }
+
+  /* 排隊清單上的學號：下學期後端只給頭尾（1420712 → 14•••12，和後端 mask_sid 一模一樣）。
+     ⚠️ 找「我的那一列」一律走 sameUpload：原樣、遮過的都認。
+        檔名帶著擷取時間，學號遮掉幾碼也不會認成別人。 */
+  function maskSid(s) {
+    s = String(s || '');
+    return s.length < 5 ? s : s.slice(0, 2) + new Array(s.length - 3).join('•') + s.slice(-2);
+  }
+  function sameUpload(row, sid, upName) {
+    if (!row || !upName) return false;
+    var key = (row.student_id ? row.student_id + '-' : '') + row.name;
+    if (key === upName) return true;
+    var p = String(sid || '') + '-';
+    return p !== '-' && String(upName).indexOf(p) === 0
+        && row.student_id === maskSid(sid) && row.name === String(upName).slice(p.length);
+  }
+
   /* opt = { gasUrl, gasKey, term, sid, file, base（Colab）, onQueue, signal } */
   async function submitViaCloud(opt) {
     var fname = (opt.file && opt.file.name) || 'shot.png';
@@ -305,9 +339,7 @@
       var scanUsable = !scan || (scan.ok !== false && scan.at);
       if (!scanUsable) continue;
 
-      var mine = list.some(function (x) {
-        return ((x.student_id ? x.student_id + '-' : '') + x.name) === upName;
-      });
+      var mine = list.some(function (x) { return sameUpload(x, opt.sid, upName); });
       if (mine) { seenInQueue = true; gone = 0; continue; }
 
       /* ⚠️⚠️ 還沒在清單裡出現過 → **不能當成處理完了**。
@@ -321,10 +353,11 @@
 
       var passed = [];
       try {
-        var pr = await fetch(opt.base + '/api/my-passed?student_id='
-                   + encodeURIComponent(opt.sid) + '&term='
-                   + encodeURIComponent(opt.term),
-                   { headers: H, cache: 'no-store', signal: opt.signal });
+        var pr = await askMine(opt, '/api/my-passed', { student_id: opt.sid, term: opt.term });
+        if (pr.status === 401) {
+          return { ok: false, status: 'auth', data: { status: 'error',
+            message: '截圖已經收到、也處理完了，但登入過期，看不到結果 —— 請重新整理這一頁（成績不會不見）。' } };
+        }
         var pj = await pr.json();
         passed = (pj && Array.isArray(pj.passed)) ? pj.passed : [];
       } catch (e) {
@@ -346,10 +379,7 @@
       var elapsed = (Date.now() - started) / 1000;
       var verdict = null;
       try {
-        var vr0 = await fetch(opt.base + '/api/my-verdict?student_id='
-                   + encodeURIComponent(opt.sid) + '&challenge_id='
-                   + encodeURIComponent(opt.challengeId),
-                   { headers: H, cache: 'no-store', signal: opt.signal });
+        var vr0 = await askMine(opt, '/api/my-verdict', { student_id: opt.sid, challenge_id: opt.challengeId });
         var vj0 = await vr0.json();
         if (vj0 && vj0.found && vj0.verdict
             && Number(vj0.age_seconds) <= elapsed + 5) {
@@ -426,6 +456,8 @@
 
   window.levelFromFilename = levelFromFilename;
   window.waitViaCloud = waitViaCloud;
+  window.sameUpload = sameUpload;
+  window.maskSid = maskSid;
   window.submitViaCloud = submitViaCloud;
   window.fileToBase64 = fileToBase64;
   window.submitScreenshot = submitScreenshot;

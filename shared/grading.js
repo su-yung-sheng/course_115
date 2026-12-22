@@ -454,6 +454,8 @@ window.GRADING = {
     if (!this.trustBackendScratch()) return hist;
     var sv = doc.scratchVerified || {};
     var gains = Array.isArray(sv.gains) ? sv.gains : [];
+    var CF = (typeof window !== 'undefined' && window.CONFIG) || {};
+    if (CF.HISTORY_CAP_TO_STARS === true) hist = this.capHistory(doc, CF);
     /* ⚠️ 後端還沒重建過（沒有 rebuiltAt）⇒ 它只看過上線之後的批改，
        開學那幾週的 Scratch 得星只在 history 裡。整批丟掉會讓前幾週的
        每週分數**憑空變少**。⇒ 學生頁面寫的留著，後端只補「更晚」的那幾筆。
@@ -466,7 +468,7 @@ window.GRADING = {
        （這一份是現算的、沒有存，修好就全部回來）。 */
     var isWork = function (h) { return !!h && h.module === 'scratch' && !h.kind; };
     var others, cut = 0;
-    if (sv.rebuiltAt) {
+    if (sv.rebuiltAt || CF.HISTORY_CAP_TO_STARS === true) {   // 下學期從第一天就是後端記，不必等重建
       others = hist.filter(function (h) { return !isWork(h); });
     } else {
       others = hist.slice();
@@ -479,6 +481,45 @@ window.GRADING = {
       return { module: 'scratch', unit: g.unit, score: g.score, at: Number(g.at) || 0,
                stars: Number(g.stars) || 0, got: g.star, by: 'backend' };
     }));
+  },
+
+  /**
+   * 歷程夾上限（下學期，config.js 的 HISTORY_CAP_TO_STARS；2026-12-22）。
+   * ⛔ 每週分數 ＝ 60 ＋ 這週歷程星數×4，而歷程是學生瀏覽器寫得進去的。
+   * ★ 歷程的 stars 本來就是「這一次比之前多拿幾顆」⇒ 同一關全部加起來，
+   *   **一定等於**這一關現在的星數。多出來的就不是真的，一律不算（先到先算）。
+   * ⚠️ 不刪任何一筆，只把多出來的星數改成 0 —— 教師端的明細照樣看得到那幾筆。
+   */
+  capHistory: function (doc, cfg) {
+    var self = this, mods = (doc && doc.modules) || {}, R = (cfg && cfg.ROUTE) || {};
+    var eth = {}, scr = {}, left = {};
+    (R.stages || []).forEach(function (s) {
+      (s.sections || []).concat(s.extraSections || []).forEach(function (x) { eth[x] = 1; });
+    });
+    (((R.final || {}).challenges) || []).forEach(function (x) { eth[x] = 1; });
+    ((cfg && cfg.UNITS) || []).forEach(function (u) { scr[u[0]] = 1; });
+    var star = function (m, u) { return Number((((mods[m] || {}).units || {})[u] || {}).star) || 0; };
+    var limit = function (h, u) {
+      if (h.kind === 'bonus') return (((mods.scratch || {}).vidUnits) || {})[u] ? self.BONUS.vid : 0;
+      if (h.module === 'ethics') return eth[u] ? Math.min(3, star('ethics', u)) : 0;
+      if (h.module === 'thinking') return (/^([1-9]|10)$/.test(u) && star('thinking', u) > 0) ? self.thinkingStars(1) : 0;
+      if (h.module === 'scratch' && h.kind === 'quiz') return scr[u] ? self.quizStars((mods.scratch || {}).quiz, u) : 0;
+      return 0;
+    };
+    return (Array.isArray(doc && doc.history) ? doc.history : [])
+      .map(function (h, i) { return { h: h, i: i }; })
+      .sort(function (a, b) { return ((Number(a.h && a.h.at) || 0) - (Number(b.h && b.h.at) || 0)) || (a.i - b.i); })
+      .map(function (x) {
+        var h = x.h;
+        if (!h || typeof h !== 'object') return null;
+        var u = String(h.unit != null ? h.unit : (h.challenge != null ? h.challenge : (h.chapter || '')));
+        var k = h.module + '|' + (h.kind || '') + '|' + u;
+        if (left[k] == null) left[k] = limit(h, u);
+        var want = Math.max(0, Number(h.stars) || 0), give = Math.min(want, left[k]);
+        left[k] -= give;
+        return give === h.stars ? h : Object.assign({}, h, { stars: give });
+      })
+      .filter(Boolean);
   },
 
   scratchTotal: function (unitStars) {

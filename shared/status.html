@@ -10,6 +10,8 @@
      用網址參數決定要載入哪一份，例如：status.html?term=11502
      沒帶參數就依今天的日期判斷。 -->
 <script src="semester.js"></script>
+<script src="auth.js"></script>
+<script src="teacher-token.js"></script>
 <script>
 (function () {
   var t = new URLSearchParams(location.search).get('term');
@@ -247,6 +249,17 @@ if (!window.CONFIG) {
      ⚠️ 這是**線索不是結論**：要老師看過截圖再判斷
         （通過的在證書區、沒過的在「未通過」資料夾）。
      ⚠️ 舊後端沒有這支 → 顯示「後端還沒有這個功能」，不是紅燈。 */
+  /* ── 要老師身分的那幾格（批改紀錄、重複檔案都有學號）──────────
+     ★ 2026-12-22：後端改成要老師的登入憑證。從教師端開這一頁會自動帶登入；
+       直接開網址的話，按這顆按鈕登入，再重新檢查一次。 */
+  function needLogin() {
+    return '有學號的資料要老師登入才看得到　<button type="button" onclick="statusLogin()" '
+         + 'class="px-2 py-0.5 rounded border border-slate-300 font-bold text-slate-700 hover:bg-slate-50">用老師帳號登入</button>';
+  }
+  window.statusLogin = function () {
+    TEACHER_TOKEN.login().then(run).catch(function (e) { alert('登入沒有成功：' + (e && e.message || e)); });
+  };
+
   function checkDupeShots(el) {
     if (!OCR_SERVER) {
       set(el, 'wait', '沒有設定辨識後端網址', row('問題', 'config.js 沒有 OCR_SERVER_URL／SERVER_URL'));
@@ -255,9 +268,9 @@ if (!window.CONFIG) {
     /* ⚠️ 這一頁沒有 TERM／H 這兩個變數（我一開始寫錯了）——
        學期用 C.TERM（?term= 決定載哪一份 config），
        標頭要帶 ngrok-skip-browser-warning，不然 ngrok 會回警告頁而不是 JSON。 */
-    return fetch(OCR_SERVER + '/api/dupe-shots?term=' + encodeURIComponent(C.TERM || ''),
-                 { headers: { 'ngrok-skip-browser-warning': '1' }, cache: 'no-store' })
+    return TEACHER_TOKEN.fetch(OCR_SERVER + '/api/dupe-shots?term=' + encodeURIComponent(C.TERM || ''))
       .then(function (r) {
+        if (r.status === 403) { set(el, 'wait', '要老師登入', row('截圖', needLogin())); return null; }
         if (r.status === 404) {
           set(el, 'wait', '後端還沒有這個功能',
               row('怎麼辦', '在 Colab 重跑 shared/backend.ipynb 的步驟 2、3、4'));
@@ -357,10 +370,10 @@ if (!window.CONFIG) {
        「當下正在執行的那一格」，全部執行完之後常常在最後一格。
      ⇒ 原則和這一頁其他地方一樣：**診斷要放在人會看的地方**。 */
   function checkGradeLog(el) {
-    return fetch(SERVER + '/api/grade-log',
-                 { headers: { 'ngrok-skip-browser-warning': '1' }, cache: 'no-store' })
-      .then(function (r) { return r.status === 404 ? null : r.json(); })
+    return TEACHER_TOKEN.fetch(SERVER + '/api/grade-log')
+      .then(function (r) { return r.status === 403 ? { login: true } : (r.status === 404 ? null : r.json()); })
       .then(function (j) {
+        if (j && j.login) return row('批改紀錄', needLogin());
         if (!j || !j.ok) {
           return row('批改紀錄', '後端還沒有這個功能（重跑步驟 2、3、4）');
         }
@@ -390,10 +403,10 @@ if (!window.CONFIG) {
   function checkDupeWorks(el) {
     /* ⚠️ 用 SERVER 不是 OCR_SERVER —— .sb3 是**批改那一台**收的。
        （這一頁的既有測試就在盯這種張冠李戴。） */
-    return fetch(SERVER + '/api/dupe-works?term=' + encodeURIComponent(C.TERM || ''),
-                 { headers: { 'ngrok-skip-browser-warning': '1' }, cache: 'no-store' })
-      .then(function (r) { return r.status === 404 ? null : r.json(); })
+    return TEACHER_TOKEN.fetch(SERVER + '/api/dupe-works?term=' + encodeURIComponent(C.TERM || ''))
+      .then(function (r) { return r.status === 403 ? { login: true } : (r.status === 404 ? null : r.json()); })
       .then(function (j) {
+        if (j && j.login) return { html: row('程式作品', needLogin()), warn: false };
         if (!j) return { html: row('程式作品', '後端還沒有這個功能（重跑步驟 2、3、4）'), warn: false };
         var d = (j.dupes) || [];
         var total = j.total || 0;

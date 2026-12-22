@@ -4,8 +4,8 @@ rules_version = '2';
 //  Firestore 安全規則 — 專案 suyungsheng-5f948
 //  涵蓋：115 學年【上學期 11501】＋【下學期 11502】
 //  貼上位置：Firebase Console → Firestore Database → 規則 → 發佈
-//  規則本體最後更新：2026-12-10
-//  規則本體指紋：73fd9311　（200 行，不含註解）
+//  規則本體最後更新：2026-12-22
+//  規則本體指紋：bbef9a42　（227 行，不含註解）
 //
 //  ★ 怎麼確認「線上跑的是不是這一份」
 //    Firebase Console 的規則第一段也看得到上面兩行。比對**指紋**就好。
@@ -82,6 +82,9 @@ rules_version = '2';
 //    老師 = 學校 Google 帳號 suyungsheng@mail.qfm.kh.edu.tw（白名單）
 //    學生 = 學校 Google 帳號 qfm{學號}@mail.qfm.kh.edu.tw
 //           （舊的匿名登入＋驗證碼只在 config/auth 開關打開時有效）
+//
+//    ⑬ 2026-12-22：下學期（11502-progress）兩件：進度只有老師和本人讀得到；
+//       每週得星的歷程只能往後加一筆、時間要接近當下（historyAppendOk）。上學期完全沒動。
 //
 //    ⑫ 2026-09-29：Scratch 星星切換第 ④步 —— 學生不能再改 modules.scratch 的
 //       unitStars／unitScores／stars／level／status（scratchStarsEmpty／Unchanged），
@@ -317,6 +320,47 @@ service cloud.firestore {
       return scratchStarsOf(request.resource.data) == scratchStarsOf(resource.data);
     }
 
+    /* ===== 每週得星的歷程（history）：只能往後加，不能倒填（2026-12-22，下學期）=====
+       ⛔ 每週分數 ＝ 60 ＋ 這週 history 的星數×4，而 history 是學生瀏覽器寫的，
+          這份規則原本一個字都沒檢查 ⇒ 主控台對每一週各塞一筆假的，20 週全部 100 分。
+       ⇒ 學生一次只能在**最後面**加一筆，而且那一筆：
+           ‧ 星數 0～3（一次通關最多就 3 顆）
+           ‧ 時間在伺服器時間的前後 36 小時內 —— 補不到過去的週
+           ‧ 不是 kind:'bonus'（那是老師審核給的加分）
+         前面原有的每一筆都要一模一樣（不能改、不能刪、不能插隊）。
+       ★ 第三條是 shared/report.js 的「滿 400 筆就丟掉最舊的」那條路：
+         剩下的 399 筆要和原本最後 399 筆一模一樣。400 要和 HISTORY_CAP 一致。
+       ⚠️ 擋不住：在**這一週**當下，一筆一筆寫假的 —— 那一塊靠 shared/grading.js 的 capHistory
+         （每一關最多算到實際拿到的星數）和可疑紀錄頁。
+       ⚠️ 只掛在下學期。上學期運算思維的補記會用證書上的日期（過去的時間），掛上去會寫不進去。 */
+    function historyOf(d) {
+      return d.get('history', []);
+    }
+    function historyEntryOk(h) {
+      return h.get('stars', 0) is number && h.get('stars', 0) >= 0 && h.get('stars', 0) <= 3
+          && h.get('at', 0) is number
+          && h.get('at', 0) > request.time.toMillis() - 129600000
+          && h.get('at', 0) < request.time.toMillis() + 129600000
+          && h.get('kind', '') != 'bonus';
+    }
+    /** 建立文件時：沒有歷程，或剛好一筆合格的 */
+    function historyNewOk() {
+      let n = historyOf(request.resource.data);
+      return n.size() == 0 || (n.size() == 1 && historyEntryOk(n[0]));
+    }
+    /** 更新文件時：沒動歷程，或只在最後面加了一筆合格的 */
+    function historyAppendOk() {
+      let n = historyOf(request.resource.data);
+      let o = historyOf(resource.data);
+      return n == o
+          || (n.size() == o.size() + 1
+              && (o.size() == 0 || n[0:o.size()] == o)
+              && historyEntryOk(n[o.size()]))
+          || (o.size() >= 400 && n.size() == 400
+              && n[0:399] == o[o.size() - 399:o.size()]
+              && historyEntryOk(n[399]));
+    }
+
     // ###################################################################
     // ##  A. 跨學期共用
     // ###################################################################
@@ -485,7 +529,9 @@ service cloud.firestore {
     }
 
     match /11502-progress/{sid} {
-      allow get: if isSignedIn();
+      /* ★ 2026-12-22：原本是「登入就能讀任何人」。學號照順序就猜得到 ⇒
+           任何學生都讀得到同學的成績、出席、自己寫的筆記。收成老師或本人。 */
+      allow get: if isTeacher() || isOwner(sid);
       allow list: if isTeacher();
 
       /* ★ 寫入條件（過渡期兩條路徑並存）—— 與上學期完全相同的邏輯
@@ -494,9 +540,11 @@ service cloud.firestore {
          全面切換到 Google 之後，把 ② 整段刪掉。 */
       allow create: if isTeacher()
                     || (isOwner(sid) && inRoster(sid) && bonusEmpty() && verifiedEmpty() && scratchStarsEmpty()
+                        && historyNewOk()
                         && (afterSpring() || isTestAccount(sid)));
       allow update: if isTeacher()
                     || (isOwner(sid) && inRoster(sid) && bonusUnchanged() && verifiedUnchanged() && scratchStarsUnchanged()
+                        && historyAppendOk()
                         && (afterSpring() || isTestAccount(sid)));
 
       allow delete: if isTeacher();

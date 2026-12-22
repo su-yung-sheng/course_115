@@ -321,10 +321,11 @@ window.doRevoke = async function () {
 
     btn.disabled = true;
     say('取消中…（後端要掃過批改紀錄和檔案紀錄，約幾秒鐘）');
+    var tok = auth.currentUser ? await auth.currentUser.getIdToken() : '';   // 後端要驗老師身分（2026-12-22）
     var res = await fetch(SERVER + '/api/teacher/revoke-scratch', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
-      body: JSON.stringify({ student_id: sid, unit: unit, reason: reason, term: window.CONFIG.TERM })
+      body: JSON.stringify({ student_id: sid, unit: unit, reason: reason, term: window.CONFIG.TERM, idToken: tok })
     });
     var j = await res.json().catch(function () { return { ok: false, error: '後端回傳的不是 JSON（HTTP ' + res.status + '）' }; });
     /* ★ 三步分開列：只成功一部分是最危險的狀態，一定要看得出是哪一步 */

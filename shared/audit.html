@@ -127,7 +127,25 @@ async function loadAll() {
   state.vid = AUDIT.vidShort(state.progress, window.GRADING);
   state.sim = AUDIT.simOdd ? AUDIT.simOdd(state.progress) : [];   // ⑥ 模擬器通關（下學期）
   state.hasSim = Object.keys(state.progress || {}).some(k => (((state.progress[k] || {}).scratchVerified) || {}).sim);
+  /* ⑦ 每週得星的歷程。運算思維另外對後端的通過紀錄（規則：只有老師讀得到）；讀不到就少查那一項。 */
+  let passed = null;
+  state.passErr = '';
+  try {
+    const os = await getDocs(collection(db, TERM + '-ocr-passed'));
+    passed = {};
+    os.forEach(d => { try { passed[d.id] = JSON.parse((d.data() || {}).passed_json || '[]'); } catch (e) { passed[d.id] = []; } });
+  } catch (e) { state.passErr = e.message; }
+  state.hist = AUDIT.histOdd ? AUDIT.histOdd(state.progress, { G: window.GRADING, units: knownUnits(), passed }) : [];
   state.busy = '';
+}
+
+/** 這個學期有哪些關卡（歷程裡出現別的代號＝不是系統寫的） */
+function knownUnits() {
+  const u = (C.UNITS || []).map(x => String(x[0]));
+  const R = C.ROUTE, sec = !R ? null
+    : [].concat(...(R.stages || []).map(s => (s.sections || []).concat(s.extraSections || [])), (R.final || {}).challenges || []);
+  return { ethics: sec || ['1-1', '1-2', '1-3', '1-4', 'ch1-all', '3-1', '3-2', '3-3', 'ch3-all', 'review-all'],
+           thinking: Array.from({ length: 10 }, (_, i) => String(i + 1)), flowchart: u, scratch: u };
 }
 
 function who(sid) {
@@ -224,10 +242,11 @@ async function rebuild(dry, mirror) {
      ⇒ 被限流（429）就照後端說的秒數**自己等、自己重試**，不要丟給老師。 */
   try {
     let j = null, r = null;
+    const tok = state.who ? await state.who.getIdToken() : '';      // 後端要驗老師身分（2026-12-22）
     for (let tries = 0; tries < 4; tries++) {
       r = await fetch(url + '/api/teacher/rebuild-scratch-verified', {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': '1' },
-        body: JSON.stringify({ term: TERM, dry: dry ? 1 : 0, mirror: mirror ? 1 : 0 }) });
+        body: JSON.stringify({ term: TERM, dry: dry ? 1 : 0, mirror: mirror ? 1 : 0, idToken: tok }) });
       j = await r.json();
       if (r.status !== 429) break;
       const sec = Number(((j && j.error) || '').match(/(\d+)\s*秒/)?.[1]) || 5;
@@ -321,6 +340,48 @@ function simBox() {
     </section>`;
 }
 
+/* ⑦ 每週得星對不上（2026-12-22）：一位學生一列，展開看是哪幾筆。 */
+const HIST_MOD = { ethics: TERM === '11501' ? '資訊倫理' : '閱讀測驗', thinking: '運算思維', flowchart: '流程圖', scratch: '程式設計' };
+const HIST_WHY = {
+  'too-many':  '單筆星數超過這一科一次能拿的上限',
+  'unknown':   '系統裡沒有這一科或這一關',
+  'over':      '同一關加起來比實際拿到的星數多',
+  'backdated': '後來才寫進去，時間卻填在過去',
+  'future':    '時間在未來',
+  'no-pass':   '後端沒有這一題的通過紀錄'
+};
+function histBox() {
+  const by = {};
+  (state.hist || []).forEach(f => { (by[f.sid] = by[f.sid] || []).push(f); });
+  const list = Object.keys(by).map(sid => ({ sid, unit: '', rows: by[sid], extra: by[sid].reduce((a, f) => a + f.extra, 0) }))
+    .sort((a, b) => b.extra - a.extra || bySeat(a, b));
+  return `<section class="bg-white rounded-2xl p-5 shadow-sm mb-5">
+      <h2 class="font-black text-lg mb-1">⑦ 每週得星和實際星數對不上 <span class="text-slate-400 text-sm font-bold">${list.length} 位</span></h2>
+      <p class="text-xs text-slate-400 mb-3 leading-relaxed">
+        每週分數是照「這週新得幾顆星」算的，而這份紀錄由學生的瀏覽器寫入。這裡逐筆和各關實際星數、後端的運算思維通過紀錄比對。<br>
+        ⚠️ 只是提醒，<b>不會改任何分數</b>。也可能是正常原因：你取消過那一關、同一題在兩個分頁同時送出、學生電腦的日期不對、手動補過通關。
+        「多算」是每週評分裡可能多出來的星數（一顆 4 分）。示範帳號（00 結尾）不列。
+        ${state.passErr ? `<br><span class="text-amber-700">讀不到後端的運算思維通過紀錄（${esc(state.passErr)}），這一項這次沒有比對。</span>` : ''}</p>
+      ${list.length
+        ? `<div class="overflow-x-auto"><table class="w-full text-sm">
+            <thead class="text-left text-slate-400 text-xs"><tr>
+              <th class="px-3 py-2">班級</th><th class="px-3 py-2">座號</th><th class="px-3 py-2">姓名</th>
+              <th class="px-3 py-2">多算</th><th class="px-3 py-2">說明</th></tr></thead>
+            <tbody>${list.map(s => {
+              const w = who(s.sid);
+              const why = [...new Set(s.rows.map(f => HIST_WHY[f.kind] || f.kind))].join('、');
+              return `<tr class="border-t border-slate-100 align-top">
+                <td class="px-3 py-2 whitespace-nowrap">${esc(w.cls)}</td><td class="px-3 py-2 whitespace-nowrap">${esc(w.no)}</td>
+                <td class="px-3 py-2 whitespace-nowrap font-bold">${esc(w.name || s.sid)}</td>
+                <td class="px-3 py-2 whitespace-nowrap">${s.extra}⭐</td>
+                <td class="px-3 py-2"><details><summary class="cursor-pointer text-rose-700">${s.rows.length} 筆：${esc(why)}</summary>
+                  <ul class="mt-1 text-xs text-slate-600 space-y-0.5">${s.rows.map(f =>
+                    `<li>${esc(when(f.at))}　${esc(HIST_MOD[f.module] || f.module || '（沒寫科目）')} ${esc(f.unit)}　+${f.stars}⭐ —— ${esc(HIST_WHY[f.kind] || f.kind)}</li>`).join('')}</ul></details></td></tr>`;
+            }).join('')}</tbody></table></div>`
+        : `<p class="text-emerald-700 text-sm">✅ 每一筆得星都和實際星數對得上。</p>`}
+    </section>`;
+}
+
 function render() {
   const app = el('app');
   if (!state.who) {
@@ -369,6 +430,7 @@ function render() {
       <button onclick="auditReload()" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg font-bold text-slate-600 hover:bg-slate-50">重新整理</button>
     </div>
 
+    ${histBox()}
     <section class="bg-white rounded-2xl p-5 shadow-sm mb-5">
       <h2 class="font-black text-lg mb-1">① Scratch 星星找不到批改紀錄 <span class="text-slate-400 text-sm font-bold">${state.subErr ? '' : sc.length + ' 筆'}</span></h2>
       <p class="text-xs text-slate-400 mb-3 leading-relaxed">

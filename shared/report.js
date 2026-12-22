@@ -113,8 +113,9 @@
       var entry = Object.assign({ module: moduleId, at: now }, historyEntry);
       var old   = cur.history || [];
       if (old.length >= HISTORY_CAP) {
-        // 滿了就整批重寫：留最新的 CAP-1 筆再接上這次（arrayUnion 只能加不能刪）
-        old = old.slice().sort(function (a, b) { return (a.at || 0) - (b.at || 0); });
+        // 滿了就整批重寫：留最後 CAP-1 筆再接上這次（arrayUnion 只能加不能刪）
+        // ⚠️ 不可以重新排序：下學期的安全規則會比對「前面那些和原本一模一樣」（historyAppendOk），
+        //    排過就對不上、整筆寫不進去。陣列本來就是照寫入先後排的。
         payload.history = old.slice(old.length - (HISTORY_CAP - 1)).concat([entry]);
       } else {
         payload.history = fb.arrayUnion(entry);
