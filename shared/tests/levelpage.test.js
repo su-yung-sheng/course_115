@@ -475,6 +475,17 @@ section('📐 版面：步驟多了也不可以被切掉');
   const wOf = src => (src.match(/<main class="(max-w-\w+)/) || [])[1];
   ok(wOf(levelSrc) && wOf(levelSrc) === wOf(mapSrc),
      '★ 關卡頁和闖關地圖同寬（都是 ' + wOf(levelSrc) + '）—— 不同寬會像兩個網站');
+  /* ★ 2026-12-23 程式拼圖那一步加寬（老師）：只有電腦、只有那一步；標題和其他步驟照舊同寬。 */
+  {
+    const css = levelSrc.slice(0, levelSrc.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '');
+    const wide = css.split('@media').filter(x => /wide-puz/.test(x));
+    ok(wide.length === 2 && wide.every(x => /^\s*\(min-width:1200px\)/.test(x)), '★★ 加寬只在 1200px 以上（平板、手機不動）');
+    ok(/#body\{[^}]*margin-left:calc/.test(wide[0]) && !/transform/.test(wide[0]), '★ 用 margin 置中（transform 會和進場動畫打架，畫面跑出右邊）');
+    ok(/classList\.toggle\('wide-puz', s\.key === 'blocks'\)/.test(levelSrc) && /classList\.remove\('wide-puz'\)/.test(levelSrc),
+       '★★ 只有「程式拼圖」加寬，換步驟就恢復');
+  }
+  ok(!/作品星只有這裡拿得到|批改完才會開下一關/.test(levelSrc.replace(/\/\*[\s\S]*?\*\//g, '')),
+     '★★ 實作測試不可以再說「上傳批改完才開下一關」—— 拼圖拼對就通關了，上傳是加分');
   ok(/@media \(max-width:520px\)/.test(levelSrc),
      '   手機上縮小字和內距 —— 一列塞得下比較多個');
 }

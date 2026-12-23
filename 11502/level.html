@@ -75,6 +75,19 @@
     /* 手機上標籤自己一行 —— 並排的話文字只剩十幾個字寬 */
     .gb-row{flex-direction:column;gap:5px}
   }
+  /* ── 程式拼圖加寬（老師 2026-12-23；只有電腦、只有這一步）──────────────
+     ★ 頁寬 4xl 分成三欄之後，程式區只剩 363px：第 9 關縮到 70% 右邊還是被切掉，積木盒 28 塊切掉 11 塊。
+     ⇒ 只放寬裝拼圖的那張白卡，標題、步驟列、其他步驟都還是 4xl（和闖關地圖一樣寬）。
+     ⚠️ 用 margin 置中，不用 transform —— 白卡的進場動畫（.pop）也寫 transform，會把置中蓋掉，畫面跑出右邊。
+     ⚠️ 平板、手機不動：欄寬照 shared/blocks.js 的 .bk-main。 */
+  @media (min-width:1200px){
+    body.wide-puz #body{--w:min(1280px,calc(100vw - 64px));width:var(--w);margin-left:calc((100% - var(--w)) / 2)}
+    body.wide-puz .bk-main{grid-template-columns:280px minmax(0,1fr) 260px}
+  }
+  /* 左邊沒有空白可以放「← 闖關地圖」的寬度：這一步讓它留在頁首，不要跟著捲（會蓋住積木盒的分類圓點） */
+  @media (min-width:1200px) and (max-width:1559px){
+    body.wide-puz .back-map{position:absolute}
+  }
 </style>
 
 <script src="config.js"></script>
@@ -129,7 +142,7 @@
         剛好躲在這顆按鈕底下，學生點貼紙＝點到「闖關地圖」，整關跳走（Playwright 觸控實測抓到）。
         寬螢幕（≥1280）內容置中、左邊有空白，釘住不會蓋到東西。 -->
 <a href="scratch.html"
-   class="absolute xl:fixed top-4 left-4 z-50 inline-flex items-center gap-1.5 bg-slate-800 text-white
+   class="back-map absolute xl:fixed top-4 left-4 z-50 inline-flex items-center gap-1.5 bg-slate-800 text-white
           font-bold text-sm px-3.5 py-2 rounded-full shadow-lg hover:bg-slate-700 transition">← 闖關地圖</a>
 
 <!-- ★ 寬度和闖關地圖（scratch.html）一樣，都是 4xl。
@@ -323,6 +336,7 @@ function advance(scroll) {
 
 function render() {
   stopHold();               // ⚠️ 見 nextBtn：不清的話計時器會愈疊愈多
+  document.body.classList.remove('wide-puz');
   if (!unit) {
     $('app').innerHTML = card('❓ 找不到這一關',
       '網址裡的 <code>unit</code> 不在課程清單裡。回<a class="underline font-bold" href="scratch.html">闖關地圖</a>重選一關。');
@@ -342,6 +356,7 @@ function render() {
 
   const S = steps();
   const s = S[at];
+  document.body.classList.toggle('wide-puz', s.key === 'blocks');   // 程式拼圖那一步加寬（見上面的樣式）
   $('app').innerHTML = `
     <header class="mb-4">
       <span class="text-xs font-bold px-2.5 py-1 rounded-full border border-orange-300 bg-orange-50 text-orange-700">
@@ -596,10 +611,12 @@ const STEP_GOAL = {
           '<br>（調色盤裡有故意放錯的誘餌，拿錯會被擋下來並說明差在哪。）'
   },
   test: {
-    why: '真的在 Scratch 裡做一次，然後交出來。' +
-         '前面所有步驟都是為了這一步 —— 而且 🧩 <b>作品星只有這裡拿得到</b>。',
-    pass: '把作品上傳。<br>⚠️ 上傳之後要等批改，' +
-          '<b>批改完才會開下一關</b>（關卡是依序開放的）。'
+    /* 2026-12-23 改：原本寫「作品星只有這裡拿得到」「批改完才會開下一關」——
+       那是模擬器通關（2026-11-18）以前的規則，現在拼圖拼對就有 2⭐、就開下一關。 */
+    why: '上一步拼對，這一關就<b>已經通關</b>了（🧩 2⭐）。' +
+         '這一步是<b>加分挑戰</b>：真的在 Scratch 裡做一次，再拿最多 2⭐。',
+    pass: '把作品上傳給 AI 助教批改：<b>75 分以上 +1⭐、90 分以上 +2⭐</b>。' +
+          '<br>不做也不影響開下一關；之後隨時可以回來補。'
   }
 };
 
