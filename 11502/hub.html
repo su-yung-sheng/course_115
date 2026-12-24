@@ -980,12 +980,13 @@
           ${isDemo?`<div class="mb-4 text-center"><span class="inline-block bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full border border-amber-300">🔎 範例預覽模式（非真實資料）</span></div>`:''}
 
           <header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 mb-8 relative pop">
-            <button id="logout" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-xs bg-slate-50 px-2 py-1 rounded-md border border-slate-100">${isDemo?'返回':'登出'}</button>
             <div class="flex flex-col md:flex-row md:items-center gap-6">
               <div class="flex-shrink-0 flex items-center gap-3">
                 <div class="w-14 h-14 rounded-full border-2 ${avatarColor} flex items-center justify-center text-2xl font-black flex-shrink-0 shadow-sm">${avatarChar}</div>
                 <div>
                   <span class="inline-block bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full text-xs font-bold mb-1 border border-indigo-100">學號 ${isDemo?'DEMO':state.studentId}</span>
+                  <!-- 2026-12-24：原本釘在右上角，被「累積星星」那張卡蓋住、點下去變成打開成績卡 ⇒ 移到學號旁邊 -->
+                  <button id="logout" class="ml-1 mb-1 text-slate-500 hover:text-slate-800 text-xs font-bold bg-slate-50 hover:bg-slate-100 px-2 py-1 rounded-md border border-slate-200">${isDemo?'返回':'登出'}</button>
                   <h1 class="text-2xl font-black">${displayName?`嗨，${displayName}！`:'闖關進度'}</h1>
                 </div>
               </div>

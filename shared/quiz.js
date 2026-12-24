@@ -538,12 +538,17 @@
         (okPass
           ? '這一關拿到 <b>🧠 ' + cap + ' 顆概念星</b>' +
             (cap < 3 ? '（五題全講到就是 3 顆，可以再寫一次）' : '') +
-            '<div class="qz-sub">作品的 🧩 星星另外算，看你的 Scratch 檔案。</div>'
+            (host.__quizLv && host.__quizLv.goal
+              ? '<div class="qz-sub">作品的 🧩 星星另外算：下一步「程式拼圖」拼對拿 2 顆。</div>' : '')
           : '還不到 ' + pass() + ' 題。<b>回去把情境和問題分析再看一遍</b>，再來一次。' +
             '<div class="qz-sub">這不是分數，重寫幾次都可以。</div>') +
       '</div>' +
       '<button id="qz-next" class="qz-btn">' + (okPass ? '往下做 →' : '回去重讀') + '</button>' +
       (okPass ? '' : '<button id="qz-retry" class="qz-btn2">直接再寫一次</button>');
+
+    /* ★ 2026-12-24：畫面說「拿到概念星」的當下就存。原本等到按「往下做」才存，
+       看完分數直接關掉或回地圖的人，星星就不見了。 */
+    if (okPass && opts.onScore) opts.onScore(score);
 
     host.querySelector('#qz-next').onclick = function () {
       if (okPass) { if (opts.onPass) opts.onPass(score, cap); }

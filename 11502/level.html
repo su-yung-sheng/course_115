@@ -83,6 +83,12 @@
   @media (min-width:1200px){
     body.wide-puz #body{--w:min(1280px,calc(100vw - 64px));width:var(--w);margin-left:calc((100% - var(--w)) / 2)}
     body.wide-puz .bk-main{grid-template-columns:280px minmax(0,1fr) 260px}
+    /* ★ 2026-12-24 實際用滑鼠拼第 1 關發現的：1366×768 的螢幕，拼到下面的「主程式」時
+         左邊積木盒已經捲出畫面，每拿一塊都要捲上去再拖下來；按「執行」時也看不到右上的舞台。
+       ⇒ 左右兩欄跟著畫面走，中間的程式區自己捲。 */
+    body.wide-puz .bk-main > :first-child,
+    body.wide-puz .bk-main > .bk-right{position:sticky;top:12px}
+    body.wide-puz .bk-palbox{max-height:min(640px,calc(100vh - 60px))}
   }
   /* 左邊沒有空白可以放「← 闖關地圖」的寬度：這一步讓它留在頁首，不要跟著捲（會蓋住積木盒的分類圓點） */
   @media (min-width:1200px) and (max-width:1559px){
@@ -582,7 +588,7 @@ const STEP_GOAL = {
     why: '「把重複的那一段包起來」對還沒寫過幾行程式的人太抽象，' +
          '但速食店的套餐你每個人都點過。這一步是把你已經有的直覺搬過來，' +
          '不是教你新東西。',
-    pass: '把三個套餐都組出來。'
+    pass: '做完三個小任務：① 照訂單組三份套餐 ② 只換飲料 ③ 打開主餐、換一樣食材。'
   },
   analysis: {
     why: '這是課本的<b>問題拆解</b>，也是這一章真正在教的東西 —— ' +
@@ -875,9 +881,9 @@ function draw(s) {
       student: sid(),
       /* 沒有題庫就整步跳過 —— 不要讓學生看到一個空的檢測。 */
       onNone: () => { advance(false); },
+      onScore: (score) => { if (window.saveQuiz) window.saveQuiz(unit.id, score); },   // 過關的分數：一出現就存
       onPass: (score) => {
         quizDone = Object.assign({}, quizDone, { [unit.id]: { score: score } });
-        if (window.saveQuiz) window.saveQuiz(unit.id, score);
         advance();
       },
       /* ★ 不到門檻就送回情境解說，不是把他丟在原地。

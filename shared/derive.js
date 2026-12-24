@@ -1103,6 +1103,7 @@
       bar.innerHTML = '<button class="dv-btn" style="width:100%;padding:10px" id="dv-nx"' +
         (ready ? '' : ' disabled') + '>' +
         (ready ? (at === qs.length - 1 ? '五題都想過了 →' : '下一題 →')
+               : it.pick ? '先點選上面的程式，再按「確定」'      // 2026-12-24：原本也寫「寫下想法」，畫面上卻沒有地方寫
                : hasAsk ? '先選出正確的那一個'
                : '先寫下你的想法（至少 ' + SAY_MIN + ' 個字）') + '</button>';
       bar.querySelector('#dv-nx').onclick = function () {

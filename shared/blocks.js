@@ -405,7 +405,8 @@
   function fitIn(input, inRep) {
     if (!input) return;
     var big = /(^| )s( |$)/.test(input.className);
-    var n = String(input.value == null ? '' : input.value).length;
+    /* 中文字比數字寬（2026-12-24：「定義 畫正方形」的最後一個字被切掉一半） */
+    var n = 0; String(input.value == null ? '' : input.value).split('').forEach(function (c) { n += c.charCodeAt(0) > 255 ? 1.6 : 1; });
     /* 橢圓（回報值）裡的空格用小一號 —— 它本來就該比一般積木秀氣。 */
     /* ★ 2026-12-16 空格縮小一點（Scratch 空的格子大約 40px）：第 6 關一層層嵌之後積木很長，格子太寬會擠到看不完 */
     var min = inRep ? (big ? 40 : 34) : (big ? 60 : 42);
@@ -416,7 +417,7 @@
     }
     var max = inRep ? (big ? 150 : 84) : (big ? 190 : 96);
     /* 12px 的字大約 8px 寬（數字比中文窄），再加左右內距。 */
-    input.style.width = Math.max(min, Math.min(max, n * 8 + 24)) + 'px';
+    input.style.width = Math.max(min, Math.min(max, Math.ceil(n * 8) + 24)) + 'px';
   }
 
   /* 哪些積木是「定義」。散在五、六個地方各寫一次 id 比對，
@@ -632,6 +633,8 @@
       /* 正在跑的那一塊：整塊變亮黃（積木是 clip-path 切的，外框和陰影都會被切掉，只能換底色） */
       '.bk.bk-run{--c:#ffd500 !important;color:#3a2e00}',
       '.bk.bk-run .bk-in,.bk.bk-run .bk-sel{box-shadow:0 0 0 2px #b38f00}',
+      /* 檢查答案指出的那一塊（2026-12-24）：原本只畫紅外框，和上面同一個理由被切掉、看不到 ⇒ 整塊變紅 */
+      '.bk.bk-bad:not(.bk-c){--c:#dc2626 !important;color:#fff}',
       /* 外面包著它的迴圈／如果／定義：上下臂描黃邊 */
       '.bk.bk-act>.bk-row,.bk.bk-act>.bk-else,.bk.bk-act>.bk-foot{box-shadow:inset 0 0 0 3px #ffd500}',
       '.bk.hat.bk-glowhat{--c:#ffd500 !important;color:#3a2e00}',
@@ -3585,8 +3588,13 @@
       if (got.length !== want.length) badPath = path.length ? path.slice(0, -1) : null;
       if (got.length < want.length) return where + '積木還不夠，再想想少了哪一步。';
       if (got.length > want.length) return where + '積木太多了，有幾塊是用不到的。';
+      /* ★ 2026-12-24：畫面上分成「函式區」和「主程式」兩格，編號卻從定義開始連著數
+           ⇒ 主程式的第 3 塊被說成「第 4 塊」，學生會去改錯的那一塊。最外層改成各數各的。 */
+      var nDef = path.length ? 0 : want.filter(function (n) { return isDefine(n.id); }).length;
       for (var i = 0; i < want.length; i++) {
-        var at = where + '第 ' + (i + 1) + ' 塊積木';
+        var at = !nDef ? where + '第 ' + (i + 1) + ' 塊積木'
+               : i < nDef ? '函式區的' + (nDef > 1 ? '第 ' + (i + 1) + ' 個' : '') + '「定義」'
+               : '主程式的第 ' + (i + 1 - nDef) + ' 塊積木';
         badPath = path.concat([i]);
         if (got[i].id !== want[i].id) return at + '不對。';
         // 寬鬆的積木（例如定位座標）本來就不比數字，這裡也不能拿它來挑毛病
