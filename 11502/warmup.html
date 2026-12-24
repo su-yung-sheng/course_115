@@ -265,6 +265,7 @@ function drawWrap(s, mine) {
     const o = w.options[+b.dataset.i];
     if (!o.ok) {
       /* 選錯不鎖死，但要說出「為什麼不是它」—— 不然他只是隨機再點一個。 */
+      b.classList.remove('border-slate-200', 'bg-white', 'hover:border-indigo-300');   // 不先拿掉，紅綠會被原本的白底蓋掉
       b.classList.add('border-rose-300', 'bg-rose-50', 'opacity-70');
       b.disabled = true;
       $('wrapOut').innerHTML =
@@ -273,8 +274,9 @@ function drawWrap(s, mine) {
       return;
     }
     done = true;
+    b.classList.remove('border-slate-200', 'bg-white');
     b.classList.add('border-emerald-400', 'bg-emerald-50');
-    $('wrapOpts').querySelectorAll('.wrap-opt').forEach(x => { x.disabled = true; });
+    $('wrapOpts').querySelectorAll('.wrap-opt').forEach(x => { x.disabled = true; x.classList.remove('hover:border-indigo-300'); });
     showCompare(s, mine, o);
   };
 }
@@ -339,6 +341,14 @@ function finish() {
   drawBar();
   $('stage').innerHTML = '';
   $('done').classList.remove('hidden');
+  /* 從某一關被帶過來的（level.html?unit=…）⇒ 做完直接回那一關，不必再從地圖找一次。
+     ⚠️ 只認 config.js 裡真的有的關卡代號，網址亂填就照舊回闖關地圖。 */
+  const back = new URLSearchParams(location.search).get('unit');
+  const no = (window.CONFIG.UNITS || []).findIndex(u => u[0] === back) + 1;
+  if (no) {
+    $('go').href = 'level.html?unit=' + encodeURIComponent(back);
+    $('go').textContent = '回到第 ' + no + ' 關 →';
+  }
   $('rules').innerHTML = WARMUP.RULES.map(r => `
     <div class="bg-white border border-slate-200 rounded-xl px-4 py-3">
       <div class="font-black text-[15px]">${r.icon} ${esc(r.t)}</div>

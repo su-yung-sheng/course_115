@@ -137,7 +137,8 @@ section('⑫b 學習地圖（老師 2026-12-10：入口一眼看到進度）');
   ok((h.match(/你在這裡/g) || []).length === 1 && /你在這裡/.test(cards[1]), '★★★ 「📍 你在這裡」只有一個，插在目前那一站（Stage 2）');
   ok(/🎖️/.test(cards[0]) && /通關！/.test(cards[0]) && /4\/4|通關！/.test(cards[0]), '★★ 完成的 Stage 1 換成徽章、標通關');
   ok(/⭐4/.test(cards[0]) && /⭐2/.test(cards[0]), '　完成的關卡附星數');
-  ok(!/href="level\.html\?unit=4-2-1"/.test(h), '　做完的關卡不是連結（不會誤以為還沒做）');
+  /* 2026-12-24 老師同意改成可以點（原本點了沒反應，想複習要繞去闖關地圖）；✅ 和提示文字講清楚已經做完 */
+  ok(/<a href="level\.html\?unit=4-2-1" title="已完成，點一下可以回去再看"/.test(h), '★★ 做完的關卡可以點回去複習，而且標明已完成');
   ok(/href="thinking\.html"/.test(cards[1]) && /3\/5/.test(cards[1]), '★★ Stage 2 先做：運算思維開放中、顯示 3/5');
   ok(/✅/.test(cards[1].split('閱讀 6-2')[0].slice(-200)) && /⭐2/.test(cards[1]), '　閱讀 6-2 已完成（1⭐ 以上）');
   ok(!/href="level\.html\?unit=6-2-1"/.test(h) && /第 6 關 選擇排序法/.test(cards[1]), '★★★ 先做還沒完成 ⇒ Stage 2 的程式關卡鎖住、點不進去（和路線同一份判斷）');

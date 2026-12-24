@@ -570,7 +570,7 @@
     /* ── 學習地圖（老師 2026-12-10：入口要讓學生一眼看到自己走到哪裡）──
        原本的 Stage 看板（2026-11-18：Stage 名稱、徽章、還差什麼）擴充成地圖：
        四個 Stage 排成一條路，每一站列出「先做／再做」的每一個任務 ——
-         ✅ 完成（附星數）　▶ 開放中（點了直接去做）　🔒 還沒開
+         ✅ 完成（附星數，點了可以回去複習）　▶ 開放中（點了直接去做）　🔒 還沒開
        目前所在的那一站插「📍 你在這裡」，完成的站換成 🎖️ 徽章，最下面照舊是「下一道門：還差什麼」。
        ⚠️ 只是畫面：開不開放、完成了沒，全部由 shared/route.js 決定（RT.units／RT.sections／ROUTE.unitDone），
           這裡不另外判斷，和關卡頁、閱讀測驗、運算思維用的是同一份規則。 */
@@ -584,34 +584,36 @@
       const reached = no => rt.openAll || rt.stage >= no;
       const stars = n => n > 0 ? `<span class="ml-auto pl-1 text-amber-500 font-black whitespace-nowrap">⭐${n}</span>` : '';
 
-      // 一個任務 ⇒ 一行。open 的才做成連結（鎖住的點不進去，和卡片一致）
+      /* 一個任務 ⇒ 一行。開放中的做成連結（鎖住的點不進去，和卡片一致）。
+         2026-12-24：完成的也能點 —— 原本點了沒反應，想回去複習要先繞去闖關地圖找；
+         href 傳空字串（還沒輪到／被關掉）就不做成連結。 */
       const item = (st, icon, label, href, extra) => {
-        const cls = st === 'done' ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+        const cls = st === 'done' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' + (href ? ' hover:bg-emerald-100 hover:border-emerald-400' : '')
                   : st === 'open' ? 'bg-white border-indigo-300 text-indigo-800 hover:bg-indigo-50 hover:border-indigo-400 shadow-sm'
                   : 'bg-slate-50 border-slate-200 text-slate-400';
         const mark = st === 'done' ? '✅' : st === 'open' ? '▶️' : '🔒';
         const inner = `<span class="flex-shrink-0">${mark}</span><span class="flex-shrink-0">${icon}</span><span class="leading-snug">${label}</span>${extra || ''}`;
-        return st === 'open' && href
-          ? `<a href="${href}" class="flex items-center gap-1.5 text-xs font-bold rounded-lg border px-2 py-1.5 transition ${cls}">${inner}</a>`
+        return st !== 'lock' && href
+          ? `<a href="${href}"${st === 'done' ? ' title="已完成，點一下可以回去再看"' : ''} class="flex items-center gap-1.5 text-xs font-bold rounded-lg border px-2 py-1.5 transition ${cls}">${inner}</a>`
           : `<div class="flex items-center gap-1.5 text-xs font-bold rounded-lg border px-2 py-1.5 ${cls}">${inner}</div>`;
       };
       const unitItem = id => {
         const done = ROUTE.unitDone(id, d), open = rt.openAll || !!rt.units[id];
         const lbl = `第 ${unitNo(id)} 關 ${unitName(id)}${noUpload(id) ? '<span class="font-medium opacity-70">（體驗）</span>' : ''}`;
-        return { done, html: item(done ? 'done' : open ? 'open' : 'lock', '🐱', lbl, 'level.html?unit=' + encodeURIComponent(id),
+        return { done, html: item(done ? 'done' : open ? 'open' : 'lock', '🐱', lbl, open ? 'level.html?unit=' + encodeURIComponent(id) : '',
                                   done && !noUpload(id) ? stars(Number(d.unitStars[id]) || 0) : '') };
       };
       const secItem = (id, no) => {
         const done = secDone(id), open = rt.openAll || !!rt.sections[id];
         const lbl = /-all$/.test(id) ? `第${id.charAt(0) === '5' ? '五' : '六'}章 整章挑戰` : `閱讀 ${id}`;
-        return { done, html: item(done ? 'done' : open ? 'open' : 'lock', '⚖️', lbl, 'social.html',
+        return { done, html: item(done ? 'done' : open ? 'open' : 'lock', '⚖️', lbl, open ? 'social.html' : '',
                                   done ? stars(Number(d.secStars[id]) || 0) : '') };
       };
       const thinkItem = (need, no) => {
         const have = Math.min(d.thinking, need), done = d.thinking >= need;
         const open = reached(no);
         const bar = `<span class="ml-auto pl-1 flex items-center gap-1 whitespace-nowrap"><span class="w-10 h-1.5 bg-slate-200 rounded-full overflow-hidden inline-block"><span class="block h-full bg-green-500" style="width:${Math.round(have / need * 100)}%"></span></span>${have}/${need}</span>`;
-        return { done, html: item(done ? 'done' : open ? 'open' : 'lock', '🧠', `運算思維 ${need === 5 ? '任選 5 題' : '做滿 10 題'}`, 'thinking.html', bar) };
+        return { done, html: item(done ? 'done' : open ? 'open' : 'lock', '🧠', `運算思維 ${need === 5 ? '任選 5 題' : '做滿 10 題'}`, open ? 'thinking.html' : '', bar) };
       };
 
       const all = R.stages.concat([R.final]);
@@ -679,7 +681,7 @@
             <div class="hidden lg:block absolute left-6 right-6 top-[34px] border-t-4 border-dashed border-slate-200" aria-hidden="true"></div>
             <div class="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">${pins}</div>
           </div>
-          <div class="mt-2 text-[11px] text-slate-400">✅ 完成　▶️ 開放中（點了直接去做）　🔒 還沒開　· 程式 2⭐ 算完成，閱讀測驗 1⭐ 算完成</div>
+          <div class="mt-2 text-[11px] text-slate-400">✅ 完成（點了可以回去複習）　▶️ 開放中（點了直接去做）　🔒 還沒開　· 程式 2⭐ 算完成，閱讀測驗 1⭐ 算完成</div>
           ${tip}
         </section>`;
     }

@@ -781,7 +781,7 @@ console.log('\n── ★★ 插入排序的手動挑戰也要兩排（老師 20
   eq(rows().length, 2, '★★ 兩排（牌堆一排、手牌一排）');
   ok(/牌堆/.test(rows()[0].textContent), '★ 上面那排是還沒抽的牌堆');
   ok(/手上排好/.test(rows()[1].textContent), '★ 下面那排是手上排好的牌');
-  ok(!!h.querySelector('.sl-cell.card'), '★ 牌堆的第一張是這一回合的新牌（橘框）');
+  ok(!!h.querySelector('.sl-cell.newc'), '★ 牌堆的第一張是這一回合的新牌（橘框）');
   /* ★★ 最尾巴那個插入點 —— 老師指的就是它 */
   const last = h.querySelectorAll('.sl-slot.last');
   eq(last.length, 1, '★★ 手牌那一排的最後有一個「插在最後面」的插入點');
@@ -796,8 +796,8 @@ console.log('\n── ★★ 插入排序的手動挑戰也要兩排（老師 20
   {
     const st = S2._plan ? null : null;   // （這一段只用畫面，不碰 plan）
     let guard = 0, usedLast = false;
-    while (h.querySelector('.sl-cell.card') && guard++ < 40) {
-      const card = h.querySelector('.sl-cell.card');
+    while (h.querySelector('.sl-cell.newc') && guard++ < 40) {
+      const card = h.querySelector('.sl-cell.newc');
       card.onclick();
       const slots = [...h.querySelectorAll('[data-slot]')];
       let moved = false;
@@ -972,7 +972,7 @@ console.log('\n── ★★ 氣泡排序是補充，要標出來也要說明（
         const v = c.map(x => Number(x.textContent));
         c[v.indexOf(Math.min(...v))].onclick();
       } else {
-        const card = h.querySelector('.sl-cell.card');
+        const card = h.querySelector('.sl-cell.newc');
         if (!card) break;
         card.onclick();
         let moved = false;
@@ -1068,13 +1068,13 @@ console.log('\n── ★★ 橘框要真的是橘的（老師 2026-08-18）─�
        **文字說的和畫面看到的要是同一件事**。 */
   const src = fs.readFileSync(path.join(__dirname, '..', 'sortlab.js'), 'utf8')
                 .replace(/',\s*'/g, '');
-  ok(/\.sl-cell\.card\{[^}]*background:#f97316/.test(src),
+  ok(/\.sl-cell\.newc\{[^}]*background:#f97316/.test(src),
      '★★ 新牌是**實心橘底**（不是淡到看不見的底色）');
-  ok(/\.sl-cell\.card\{[^}]*color:#fff/.test(src), '★ 白字（實心底就要換字色）');
-  ok(/\.sl-cell\.card::after\{[^}]*content:"這張"/.test(src),
+  ok(/\.sl-cell\.newc\{[^}]*color:#fff/.test(src), '★ 白字（實心底就要換字色）');
+  ok(/\.sl-cell\.newc::after\{[^}]*content:"這張"/.test(src),
      '★★ 而且掛一個「這張」的小標 —— 顏色再明顯也要有字說清楚');
   /* ⚠️ 點選中（.sel）要排在 .card 後面，而且要把橘色陰影也換掉 */
-  ok(src.indexOf('.sl-cell.card{') < src.indexOf('.sl-cell.sel{'),
+  ok(src.indexOf('.sl-cell.newc{') < src.indexOf('.sl-cell.sel{'),
      '★★ .sel 排在 .card 後面（不然點下去畫面不會變）');
   ok(/\.sl-cell\.sel\{[^}]*box-shadow/.test(src),
      '★ .sel 也換掉陰影（不然是靛藍的牌配橘色的影子）');
@@ -1083,7 +1083,7 @@ console.log('\n── ★★ 橘框要真的是橘的（老師 2026-08-18）─�
   const h = document.createElement('div');
   document.body.appendChild(h);
   S2.mount(h, { mode: 'insertion', order: 'asc', onPass: () => {} });
-  eq(h.querySelectorAll('.sl-cell.card').length, 1, '★ 畫面上剛好一張新牌');
+  eq(h.querySelectorAll('.sl-cell.newc').length, 1, '★ 畫面上剛好一張新牌');
   h.remove();
 }
 

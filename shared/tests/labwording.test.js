@@ -3,7 +3,7 @@
 
    ★ 為什麼要有這一份
      2026-08-12 老師實際操作時發現：插入排序的說明寫「點<b>橘框</b>那張新牌」，
-     但點下去顏色沒變 —— 因為 .sl-cell.card（橘）宣告在 .sl-cell.sel（靛藍）**後面**，
+     但點下去顏色沒變 —— 因為 .sl-cell.newc（橘）宣告在 .sl-cell.sel（靛藍）**後面**，
      同權重後者輸，點選的樣式整個被蓋掉。
      說明講的顏色、按鈕的名字、格子的稱呼，只要有一個對不上，
      學生就會以為是自己按錯 —— 而畫面上沒有任何錯誤訊息。
@@ -51,7 +51,7 @@ const at = (src, sel) => src.indexOf(sel + '{');
 /* ── ① 顏色：說明講的顏色要真的是那個顏色 ───────────── */
 section('★ 說明講「橘框」，那一格就要真的是橘的');
 {
-  /* .sl-cell.card 是插入排序那張「新牌」。
+  /* .sl-cell.newc 是插入排序那張「新牌」。
      ⚠️ 2026-08-24 修：原本寫的是 `r > 200 && g > 90 && b < 90`——
         那是**照著 #f97316 這一個值反推出來的門檻**，不是「橘色」的定義。
         邊框後來為了和橘底拉出對比而調深成 #c2410c（R194 G65 B12），
@@ -59,8 +59,8 @@ section('★ 說明講「橘框」，那一格就要真的是橘的');
         紅在「顏色沒對」上，其實顏色是對的。
      ⇒ 改成看**色相**：橘色的定義是紅通道最大、色相落在 15～45 度。
         深橘、淺橘都算；紅（0 度）和黃（60 度附近）會被擋下來 —— 那才是真的講錯色。 */
-  const m = SRC.sort.match(/\.sl-cell\.card\{border-color:#([0-9a-f]{6})/);
-  ok(!!m, '找得到 .sl-cell.card 的邊框色');
+  const m = SRC.sort.match(/\.sl-cell\.newc\{border-color:#([0-9a-f]{6})/);
+  ok(!!m, '找得到 .sl-cell.newc 的邊框色');
   if (m) {
     const r = parseInt(m[1].slice(0, 2), 16), g = parseInt(m[1].slice(2, 4), 16),
           b = parseInt(m[1].slice(4, 6), 16);
@@ -80,7 +80,7 @@ section('★★ 點下去要看得出有點到（CSS 宣告順序）');
   /* ⚠️ 同權重的規則，**後面宣告的贏**。
      .card 排在 .sel 後面的話，學生點了那張橘框牌，
      顏色完全沒變 —— 說明叫他點，他點了卻不知道有沒有點到。 */
-  const o = ['.sl-cell.done', '.sl-cell.card', '.sl-cell.sel', '.sl-cell.bad']
+  const o = ['.sl-cell.done', '.sl-cell.newc', '.sl-cell.sel', '.sl-cell.bad']
     .map(s => at(SRC.sort, s));
   ok(o.every(x => x > 0), '四個狀態的樣式都在');
   ok(o[1] < o[2],
@@ -90,7 +90,7 @@ section('★★ 點下去要看得出有點到（CSS 宣告順序）');
   /* 真的掛起來點一次：點了橘框那張，class 要多一個 sel */
   const v = view(SORT, { mode: 'insertion', order: 'asc' });
   const cells = () => [...v.host.querySelectorAll('[data-i]')];
-  const card = cells().findIndex(c => /card/.test(c.className));
+  const card = cells().findIndex(c => /newc/.test(c.className));
   ok(card >= 0, '   畫面上找得到橘框那一張');
   cells()[card].onclick();
   ok(/sel/.test(cells()[card].className), '★ 點下去之後掛上了「選中」的樣式');

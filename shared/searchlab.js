@@ -173,7 +173,10 @@
   var SIZES = [13, 1024, 1000000, 100000000];
   /* 逐次動畫跑得動的上限。★ 超過就改用「時間比例」的賽跑 ——
      一百萬次逐次畫要 100 分鐘，那不是慢，是根本跑不完。 */
-  var RACE_MAX = 2000;
+  /* ⚠️⚠️ 2026-12-24 實際按過才發現：這裡原本是 2000（那時一次比較 6 毫秒，1,024 筆跑 6 秒）。
+       8/18 把 CELL_MS 調慢成 240 毫秒之後，1,024 筆要跑 **4 分多鐘**，而且沒跑完不能過關、
+       中途換別的資料量還得重來 ⇒ 改成 60（一筆一格畫得下的才逐次跑），1,024 筆走時間比例（6 秒）。 */
+  var RACE_MAX = 60;
   /* 一排格子畫幾個。★ 資料量超過這個數就**一格代表好幾筆** ——
      1024 個格子擠在一起是一片灰，看不出「砍掉一半」。
      ⚠️ 但也不可以因此就不畫（那是 2026-08-18 老師說「只有一個動畫嗎」的原因：
@@ -661,6 +664,7 @@
     '.qs-msg{margin-top:9px;font-size:13px;line-height:1.8;padding:8px 11px;border-radius:9px}',
     '.qs-msg.good{background:#dcfce7;color:#166534}',
     '.qs-msg.bad{background:#fef3c7;color:#92400e}',
+    '.qs-msg.info{background:#eff6ff;color:#1e40af}',   // 2026-12-24：做對了、只是還沒找到 ⇒ 不要標 ✗
     '.qs-msg.none{background:#e2e8f0;color:#475569}',
     '.qs-btn{background:#06b6d4;color:#fff;border:0;border-radius:9px;padding:8px 15px;',
     '  font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:10px}',
@@ -982,7 +986,7 @@
           (worstTries > 0 ? aidHTML() : '') +
           '</div>';
       }
-      box.innerHTML += '<div class="lt-say ' + (testKind || 'info') + '" id="qs-tsay">' +
+      box.innerHTML += '<div class="lt-say ' + (testKind || 'info') + '" id="qs-tsay"' + (testMsg ? '' : ' style="display:none"') + '>' +
                        (testMsg || '　') + '</div>';
       [].forEach.call(box.querySelectorAll('[data-g]'), function (el) {
         el.onclick = function () { submit(Number(el.dataset.g)); };
@@ -1018,7 +1022,7 @@
               自己按四下才會。 */
         tsay('bad', '不是 ' + v + ' 次。' +
                     (worstTries === 1
-                      ? '<br>下面給你一個工具：<b>自己按按看</b>，數數看按幾下範圍才會空。'
+                      ? '<br>上面多了一個工具「自己數數看」：<b>自己按按看</b>，數數看按幾下範圍才會空。'
                       : TESTS[mode].worstWhy + '<br>用下面那個工具再數一次。'));
       }
     }
@@ -1549,7 +1553,8 @@
         ? ('<div class="note">⚠️ ' + comma(raceN) + ' 筆沒辦法一次一次畫給你看 ——' +
            '循序那一條要跑 ' + comma(seqMax) + ' 次，' +
            '照前面 13 筆的速度得畫 <b>' +
-           Math.round(seqMax * CELL_MS / 3600000) + ' 小時</b>。' +
+           (seqMax * CELL_MS >= 3600000 ? Math.round(seqMax * CELL_MS / 3600000) + ' 小時'
+                                        : Math.round(seqMax * CELL_MS / 60000) + ' 分鐘') + '</b>。' +
            '<br>所以這一條是<b>照時間比例快轉</b>的：兩邊誰先到、差多少，都是真的。</div>')
         : ('<div class="note">⚠️ 這裡把每一次比較放慢成 ' + CELL_MS +
            ' 毫秒，你才看得到它在跑。真的電腦一秒可以比<b>幾百萬次</b> —— ' +
@@ -1634,6 +1639,8 @@
           clearInterval(raceTimer); raceTimer = null;
           raceOn = 2; raced[raceN] = true;
           body();
+          /* 2026-12-24：比完了，下面卻還留著「還沒看它們比一場 —— 按 🏁」⇒ 換成這一輪的結果 */
+          say('good', comma(raceN) + ' 筆比完了：循序 ' + comma(seqMax) + ' 次、二元 <b>' + binMax + '</b> 次。');
           maybePass();
           return;
         }
@@ -1707,10 +1714,10 @@
       } else if (table[n]) {
         say('good', '這一種你砍完了，還沒看賽跑 —— 按下面的<b>「🏁 讓兩種搜尋比一場」</b>。');
       } else if (usePred && pred[n] == null) {
-        say('bad', '假設最倒楣的情況：目標在最後才找到，或根本不在裡面。' +
+        say('info', '假設最倒楣的情況：目標在最後才找到，或根本不在裡面。' +
                    '<br>砍之前<b>先猜</b>：把 ✂️ 拖到你覺得要砍幾下才砍完 <b>' + comma(n) + '</b> 筆。');
       } else {
-        say('bad', '假設最倒楣的情況：目標在最後才找到，或根本不在裡面。' +
+        say('info', '假設最倒楣的情況：目標在最後才找到，或根本不在裡面。' +
                    '<br>一直按下去，看看要按幾下才砍完 <b>' + comma(n) + '</b> 筆。');
       }
     }
@@ -1834,7 +1841,7 @@
       }
       next = i + 1;
       body(); count();
-      say('bad', '第 ' + (i + 1) + ' 項是 ' + esc(items[i]) + '，不是目標 ' + esc(target) +
+      say('info', '第 ' + (i + 1) + ' 項是 ' + esc(items[i]) + '，不是目標 ' + esc(target) +
                  ' —— 往下一個。');
     }
 
@@ -1867,7 +1874,7 @@
       }
       phase = 'side';
       body(); count();
-      say('bad', '第 ' + mid + ' 項是 <b>' + esc(items[mid - 1]) + '</b>，' +
+      say('info', '第 ' + mid + ' 項是 <b>' + esc(items[mid - 1]) + '</b>，' +
                  (Number(items[mid - 1]) < Number(target) ? '比目標<b>小</b>' : '比目標<b>大</b>') +
                  ' —— 那目標會在哪一半？');
     }
@@ -1923,7 +1930,7 @@
       boomDone = true;
       body();
       say('good', BOOM_ASK.note + '，二元搜尋最多只要 <b>' + ans + '</b> 次。' +
-                  '<br>下面可以自己填數字 —— 填多大都行。');
+                  '<br>上面可以自己填數字 —— 填多大都行。');
       maybePass();
     }
 
@@ -2005,7 +2012,7 @@
       say('good', (opts.testOnly
                     ? '前面已經親手走過「找得到」和「找不到」了 ✔'
                     : '自由玩的部分過了 ✔') + '<br><b>接下來是驗收挑戰</b> —— 三關，一關一顆星。' +
-                  '<br>⚠️ <b>三關全過</b>才能進入下一步（實作測試）。');
+                  '<br>⚠️ <b>三關全過</b>才能往下一步。');
     }
     function finishAll() {
       if (passed) return;

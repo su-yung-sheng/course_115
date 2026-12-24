@@ -566,7 +566,7 @@
         rows = [
           '<li class="' + (pick ? 'ok' : '') + '">' + (pick ? '✅' : '⬜') +
           ' 選一種<b>排序方式</b>' +
-          (pick ? '<span>' + planOf(pick).name + '</span>' : '') + '</li>',
+          (pick ? '<span>：' + planOf(pick).name + '</span>' : '') + '</li>',
           '<li class="' + (won.plain ? 'ok' : '') + '">' + (won.plain ? '✅' : '⬜') +
           ' 看到一次<b>不排序比較省</b>（查很少次的時候）</li>',
           '<li class="' + (won.sorted ? 'ok' : '') + '">' + (won.sorted ? '✅' : '⬜') +
@@ -847,9 +847,9 @@
       var be = breakEvenBy(n, pick, sizeKind);
       var left = Math.max(0, be - kk);
       var goalBar = won.sorted
-        ? '<div class="bc-goal done">🎯 目標達成！你已經看過<b>兩邊各贏一次</b> —— ' +
-          '下面最後一題就是問這個。</div>'
-        : '<div class="bc-goal">🎯 <b>目標：讓「先排序」那一張變便宜</b>' +
+        ? '<div class="bc-goal done"><span>🎯 目標達成！你已經看過<b>兩邊各贏一次</b> —— ' +
+          '下面最後一題就是問這個。</span></div>'
+        : '<div class="bc-goal"><span>🎯 <b>目標：讓「先排序」那一張變便宜</b></span>' +
           '<span class="left">還差 <b>' + comma(left) + '</b> 次</span></div>';
 
       /* ★ 建議按哪一顆：還差很多就推 ＋100，快到了就推 ＋1。
@@ -950,12 +950,15 @@
        ★ 只畫兩處：那句「看你要查幾次」，和它的前提「資料要先排好」。
           數字用藍筆。畫太多的話，這一段又會變成一片黃。 */
     function doneHTML() {
-      var be = breakEven(n);
+      /* ⚠️ 2026-12-24：這裡原本用 breakEven(n)（只算比較、沒算搬動，也不管他選哪一種排法）
+         → 上面寫 305 次、下面寫 306 次；選「接近排好」時更差到 305 對 2。
+         ⇒ 和最後一題用同一個算法。 */
+      var be = breakEvenBy(n, pick, sizeKind);
       return '<div class="bc-done">' +
         '🎉 <b>結完帳了。</b>' +
         '<br>這一章的結論<b>不是</b>「二元搜尋比較快」——' +
         '<br>而是 ' + hl('看你要查幾次') + '：' +
-        '<br>· 只查一兩次 → <b>不必排序</b>，直接循序找比較省' +
+        '<br>· 查得很少次 → <b>不必排序</b>，直接循序找比較省' +
         '<br>· 要查很多次 → <b>先排序划算</b>（' + comma(n) + ' 筆的話，查 ' +
         hlb(comma(be)) + ' 次以上就值得了）' +
         '<br>⚠️ 課本說「二元搜尋比較快」是有前提的：' + hl('資料要先排好') + '。' +
@@ -1071,15 +1074,16 @@
           /* ★ 每一個方案要回一句**它自己的**話 ——
              同一句「選好了」三種情況都適用的話，那個選擇就白選了。 */
           var why = {
-            sel: '★ 它最貴，但它是' + hl('保證價') + '：資料再亂也就是這個數。' +
-                 '<br>⚠️ 而插入排序運氣不好會到 ' + comma(selCompares(n)) + ' 次 —— 一樣貴。',
-            insRand: '★ 平均比選擇排序省一半，但這是' + hl('平均') + ' ——' +
+            sel: '★ 它最貴，但它是' + hl('保證價') + '：資料再亂，比較也就是 ' + comma(selCompares(n)) + ' 次，而且很少搬動。' +
+                 '<br>⚠️ 插入排序運氣不好，比較也會到 ' + comma(selCompares(n)) + ' 次，還要搬很多次。',
+            insRand: '★ 比較次數平均比選擇排序省一半，但這是' + hl('平均') + ' ——' +
                      '資料剛好完全相反的話會到 ' + comma(selCompares(n)) + ' 次。',
             insSorted: '★ 便宜得驚人 —— 但' + hl('前提是資料真的接近排好') + '。' +
                        '<br>這不是你挑的，是你剛好拿到這種資料。'
           }[pick];
+          /* ⚠️ 2026-12-24：這裡原本只報比較次數，和他剛按的那張卡片（比較＋搬動）對不起來 */
           say('good', '選好了：<b>' + planOf(pick).name + '</b>，排序費 ' +
-                      hlb(comma(feeOf(n, pick))) + ' 次（只付一次）。<br>' + why);
+                      hlb(comma(sortCost(n, pick, sizeKind))) + ' 次（只付一次）。<br>' + why);
         } else { msg = ''; render(); }
         return;
       }

@@ -69,7 +69,7 @@
    * pos = 要插到第幾格（0 ～ boundary）
    */
   function checkInsertion(arr, boundary, pos, order) {
-    if (pos > boundary) return { ok: false, msg: '新牌只能往<b>左邊已排好</b>的那一段插。' };
+    if (pos > boundary) return { ok: false, msg: '新牌只能插進<b>手上排好的牌</b>裡。' };
     var v = Number(arr[boundary]);
     var left = pos > 0 ? Number(arr[pos - 1]) : null;
     var right = pos < boundary ? Number(arr[pos]) : null;
@@ -406,7 +406,12 @@
               '總共要比幾次？',
     worstWhy: '選擇排序每一輪都要把剩下的全部看一遍：9＋8＋7＋…＋1 ＝ 45 次。' +
               '（也就是「10 個裡任兩個配對」的數目。）',
-    worstAns: function (n) { return n * (n - 1) / 2; }
+    worstAns: function (n) { return n * (n - 1) / 2; },
+    /* 2026-12-24：第 7 關（插入排序）的第 3 關原本也在問選擇排序 ⇒ 改問插入排序自己的最壞情況（次數一樣是 45） */
+    insAsk: '一組有 <b>10</b> 筆資料，剛好<b>由大到小</b>（最壞的情況）。用<b>插入排序法</b>排成由小到大，' +
+            '總共要比幾次？',
+    insHow: '想想最壞的時候，每一張新牌要和手上的幾張比過。',
+    insWhy: '由大到小的時候，每一張新牌都要和手上的每一張比過：1＋2＋3＋…＋9 ＝ 45 次。'
   };
 
   /* ── 補充教材：課本沒教、但畫面上看得到的東西 ──────────
@@ -529,7 +534,7 @@
     },
     insertion: {
       name: '插入排序法', icon: '🃏',
-      rule: '點<b>橘框</b>那張新牌，再點左邊已排好的那一段裡<b>該插進去的位置</b>。',
+      rule: '點<b>橘框</b>那張新牌，再點<b>下面手牌</b>裡<b>該插進去的縫</b>（虛線框）。',
       why: '逐一把新資料插進已排序好的資料中：<span class="hl">和前面已排好的一一比較</span>，'
          + '<span class="hl">找到對的位置插入</span>。',
       /* 課本 6-2 的理牌方法二 —— 和選擇排序同一副牌，差別才看得出來。 */
@@ -648,11 +653,12 @@
        ★ 訊息裡指名「橘框那一張」，畫面上就必須真的有一張是橘的 ——
          **文字說的和畫面看到的要是同一件事**。
        ⇒ 實心橘底、白字、加粗邊、微微浮起，而且掛一個「這張」的小標。 */
-    '.sl-cell.card{border-color:#c2410c;background:#f97316;color:#fff;',
+    /* 2026-12-24：原本叫 .card，和全站 theme.css 的 .card（白底細框 !important）撞名 ⇒ 說明寫「橘框」，畫面卻是白的 */
+    '.sl-cell.newc{border-color:#c2410c;background:#f97316;color:#fff;',
     '  box-shadow:0 3px 0 #c2410c;transform:translateY(-2px);position:relative}',
-    '.sl-cell.card:hover{background:#ea580c;border-color:#9a3412}',
+    '.sl-cell.newc:hover{background:#ea580c;border-color:#9a3412}',
     /* 小標：告訴他「就是這一張」—— 顏色再明顯，也要有字說清楚 */
-    '.sl-cell.card::after{content:"這張";position:absolute;top:-15px;left:50%;',
+    '.sl-cell.newc::after{content:"這張";position:absolute;top:-15px;left:50%;',
     '  transform:translateX(-50%);font-size:10px;font-weight:900;color:#c2410c;',
     '  background:#ffedd5;border-radius:9999px;padding:1px 6px;white-space:nowrap}',
     /* ⚠️ 這一條要把 .card 的橘色陰影也換掉 ——
@@ -962,6 +968,7 @@
       items = a;
       unsorted = items.slice(); done = []; arr = items.slice();
       boundary = 1; sel = null; round = 0;
+      if (pl) { stop(); pl = null; }        // 自動播放也跟著換（見 auto()）
     }
 
     function body() {
@@ -1513,7 +1520,8 @@
     }
 
     function selHtml() {
-      return '<div class="sl-round">第 ' + round + ' 回合</div>' +
+      /* 2026-12-24：原本印 round（只在整頁重畫時加 1），排到第 9 個還寫「第 1 回合」 */
+      return '<div class="sl-round">' + (unsorted.length ? '第 ' + (done.length + 1) + ' 回合' : '排好了，一共 ' + done.length + ' 回合') + '</div>' +
         row('未排序', unsorted, true) + row('已排序', done, false);
     }
     function row(tag, list, live) {
@@ -1565,12 +1573,12 @@
         pile += '<span class="sl-empty">（抽完了）</span>';
       } else {
         for (var k = boundary; k < arr.length; k++) {
-          var cls = 'sl-cell' + (k === boundary ? ' card' : '') + (sel === k ? ' sel' : '');
+          var cls = 'sl-cell' + (k === boundary ? ' newc' : '') + (sel === k ? ' sel' : '');
           pile += '<button class="' + cls + '" data-i="' + k + '">' + esc(arr[k]) + '</button>';
         }
       }
       pile += '</div>';
-      return '<div class="sl-round">第 ' + boundary + ' 張已經排好</div>' + pile + hand;
+      return '<div class="sl-round">手上 ' + boundary + ' 張已經排好</div>' + pile + hand;
     }
 
     /* 氣泡：一整排（它本來就是在同一排上兩兩交換，拆成兩排反而不對） */
@@ -1583,7 +1591,7 @@
         var cls = 'sl-cell';
         if (mode === 'insertion') {
           if (i < boundary) cls += ' done';
-          else if (i === boundary) cls += ' card';
+          else if (i === boundary) cls += ' newc';
         }
         if (sel === i) cls += ' sel';
         out += '<button class="' + cls + '" data-i="' + i + '">' + esc(v) + '</button>';
@@ -1652,7 +1660,7 @@
         return;
       }
       sel = i; body();
-      say(true, '選好了。現在點左邊要插進去的位置（虛線框）。');
+      say(true, '選好了。現在點下面手牌裡要插進去的縫（虛線框）。');
     }
 
     function slot(pos) {
@@ -1675,7 +1683,7 @@
       if (freePassed) return;
       freePassed = true;
       if (!global.LABTEST) { finishAll(); return; }
-      lvNow = 1;
+      lvNow = 1; stop(); pl = null;
       /* ⚠️⚠️ 開挑戰之前一定要換一組新的，有兩個理由：
          ① 第 1 關問「上面那 N 筆用這個排序法要比幾次」——
             但畫面上那一排是他**剛剛排好的結果**，不是原始順序。
@@ -1725,13 +1733,13 @@
           '<br>目前這一題已經錯了 <b>' + errs + '</b> 次。</div></div>';
       } else {
         box.innerHTML = head +
-          '<div class="q">' + TESTS.worstAsk +
+          '<div class="q">' + (mode === 'insertion' ? TESTS.insAsk : TESTS.worstAsk) +
           '<br><span style="font-size:12.5px">這一關<b>不必真的排</b> ——' +
-          '想想每一輪要看幾個。</span></div>' +
+          (mode === 'insertion' ? TESTS.insHow : '想想每一輪要看幾個。') + '</span></div>' +
           '<div class="row"><input id="sl-g" type="number" min="1" placeholder="次數">' +
           '<button data-g="3">送出答案</button></div></div>';
       }
-      box.innerHTML += '<div class="lt-say ' + testKind + '" id="sl-tsay">' +
+      box.innerHTML += '<div class="lt-say ' + testKind + '" id="sl-tsay"' + (testMsg ? '' : ' style="display:none"') + '>' +
                        (testMsg || '　') + '</div>';
       [].forEach.call(box.querySelectorAll('[data-g]'), function (el) {
         el.onclick = function () { submit(Number(el.dataset.g)); };
@@ -1759,14 +1767,14 @@
         }
         return;
       }
-      var want = TESTS.worstAns(TESTS.worstSize);
+      var want = TESTS.worstAns(TESTS.worstSize), why = mode === 'insertion' ? TESTS.insWhy : TESTS.worstWhy;
       if (v === want) {
         cleared[3] = true; lvNow = 4;
-        tsay('good', '對了 —— <b>' + want + '</b> 次。' + TESTS.worstWhy +
+        tsay('good', '對了 —— <b>' + want + '</b> 次。' + why +
                      '<br>三關全過，證書拿到了 ★★★');
         render(); finishAll();
       } else {
-        tsay('bad', '不是 ' + v + ' 次。' + TESTS.worstWhy + '<br>再想一次。');
+        tsay('bad', '不是 ' + v + ' 次。' + why + '<br>再想一次。');
       }
     }
     function tsay(kind, msg) { testKind = kind; testMsg = msg; render(); }
@@ -1829,13 +1837,19 @@
       var box = host.querySelector('#sl-auto');
       if (!box) return;
       if (opts.auto === false || !passed) { box.innerHTML = ''; return; }
-      if (!pl) { pl = plan(makeItems(opts.autoSize || 30, order), algo, order); at = 0; }
+      /* ★ 2026-12-24：第 1 關（預測次數）叫學生「用下面的自動播放數一遍」，下面播的卻是另外 30 筆，怎麼數都不會一樣
+           ⇒ 這一關就播題目那一組；過了再換回 30 筆。 */
+      var same = lvNow === 1;
+      if (!pl) { pl = plan(same ? items.slice() : makeItems(opts.autoSize || 30, order), algo, order); at = 0; }
       var f = pl.frames[at];
       box.className = 'sl-auto';
       var last = at >= pl.frames.length - 1;
       box.innerHTML =
-        '<h4>📺 換 ' + f.arr.length + ' 筆資料，一步一步看它怎麼排</h4>' +
-        '<div class="lead">你剛剛用手排六個。同樣的方法，' + f.arr.length + ' 筆要比幾次？' +
+        (same
+          ? '<h4>📺 就是上面那一組 ' + f.arr.length + ' 筆，一步一步看它怎麼排</h4>' +
+            '<div class="lead">先自己猜一個次數送出，再按「下一步」數數看。'
+          : '<h4>📺 換 ' + f.arr.length + ' 筆資料，一步一步看它怎麼排</h4>' +
+            '<div class="lead">你剛剛用手只排幾個。同樣的方法，' + f.arr.length + ' 筆要比幾次？') +
         '<br><b>看不懂就按「下一步」</b> —— 每一步下面都會告訴你它剛才做了什麼。' +
         '想快轉再按「自動播放」。</div>' +
         '<div class="sl-bars" id="sl-bars"></div>' +
@@ -1869,7 +1883,7 @@
         (last ? '<button data-again="1">↺ 再看一次</button>'
               : '<button data-step="1">⏭ 下一步</button>' +
                 '<button data-play="1">' + (timer ? '⏸ 暫停' : '▶ 自動播放') + '</button>') +
-        '<button data-new="1">🎲 換一組</button>' +
+        (same ? '' : '<button data-new="1">🎲 換一組</button>') +
         '<span class="num">第 ' + at + ' 步　比較次數 <b>' + f.n + '</b>' +
         (last ? '　✅ 排好了' : '') + '</span></div>';
       bars(f);

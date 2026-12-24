@@ -101,5 +101,26 @@ ok(/onScore: \(score\) => \{ if \(window\.saveQuiz\)/.test(LV), '   關卡頁接
   ok(p && !/saveQuiz/.test(p[0]), '   按「往下做」不再存第二次');
 }
 
+section('第二輪（第 2～10 關）');
+{
+  const SL = src('shared/searchlab.js'), BC = src('shared/bigcost.js'), FT = src('shared/finaltest.js'),
+        SO = src('shared/sortlab.js'), ML = src('shared/minlab.js'), WU = src('11502/warmup.html'), HB = src('11502/hub.html');
+  const num = (t, k) => Number((t.match(new RegExp('var ' + k + ' = ([0-9.]+)')) || [])[1]);
+  ok(num(SL, 'RACE_MAX') * num(SL, 'CELL_MS') / 1000 <= 20,
+     '★★★ 逐次賽跑最久不超過 20 秒（1,024 筆 × 240 毫秒要跑 4 分鐘，而且沒跑完不能過關）');
+  ok(/var be = breakEvenBy\(n, pick, sizeKind\);\s*return '<div class="bc-done">'/.test(BC), '★★ 結帳的結論和最後一題用同一個算法（原本一個寫 305、一個寫 306）');
+  ok(/排序費 ' \+\s*hlb\(comma\(sortCost\(n, pick, sizeKind\)\)\)/.test(BC), '   「選好了」報的排序費和卡片上一樣（比較＋搬動）');
+  ok((FT.match(/render\(\); toTop\(\);/g) || []).length === 2, '★ 期末檢核：交卷、重考後回到最上面（原本停在底部，看不到分數）');
+  ok(/dv-drnext/.test(DV), '★★ 推導做完先看結論，按了才往下（原本直接跳走）');
+  ok(/lab-go/.test(LV), '★ 動手試一次做完先看說明，按了才往下');
+  ok(/document\.body\.appendChild\(stageWrap\)|body\.appendChild\(/.test(BJ), '★★ 放大舞台要搬到最外層（原本被黑幕蓋住，點不到）');
+  ok(!/class="card"/.test(SO) && /newc/.test(SO), '★ 插入排序的新牌不用 .card（會被全站樣式蓋成白色）');
+  ok(/warmup\.html\?unit=/.test(LV) && /location\.replace\('warmup/.test(LV), '★★ 從學習地圖直接進關卡，也要先做新手訓練');
+  const c = LV.slice(LV.indexOf("console.error('讀進度失敗'") - 300, LV.indexOf("console.error('讀進度失敗'") + 100);
+  ok(!/warmup/.test(c), '   讀進度失敗時不擋人');
+  ok(/'level\.html\?unit=' \+ encodeURIComponent\(back\)/.test(WU) && /findIndex\(u => u\[0\] === back\)/.test(WU), '   做完回到原本那一關；網址亂填不理');
+  ok(/st !== 'lock' && href/.test(HB), '★ 學習地圖：做完的可以點回去複習，鎖住的不行');
+}
+
 console.log('\n通過 ' + pass + '／失敗 ' + fail);
 process.exit(fail ? 1 : 0);

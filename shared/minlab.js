@@ -339,6 +339,12 @@
         el.onclick = function () { if (justDragged) return; tap(Number(el.dataset.i)); };
         el.addEventListener('pointerdown', function (e) { dragDown(e, Number(el.dataset.i)); });
       });
+      /* 2026-12-24：人是拖到 ⚖️ 的，要拖回隊伍時大家會從 ⚖️ 那一格拉 —— 原本拉不動 */
+      var cz = host.querySelector('#ml-cmpz');
+      if (cz && pick !== null && !passed) {
+        cz.style.cursor = 'grab'; cz.style.touchAction = 'none'; cz.style.userSelect = 'none';
+        cz.addEventListener('pointerdown', function (e) { if (pick !== null) dragDown(e, pick); });
+      }
     }
 
     /* ── 拖曳（純幾何找目標：🧠、⚖️、隊伍）────────────── */
@@ -517,7 +523,7 @@
         '第一個人有比過嗎？</span></div>' +
         '<div class="row"><input id="ml-g" type="number" min="1" placeholder="次數">' +
         '<button data-g="1">送出答案</button></div></div>' +
-        '<div class="lt-say ' + testKind + '">' + (testMsg || '　') + '</div>';
+        (testMsg ? '<div class="lt-say ' + testKind + '">' + testMsg + '</div>' : '');
       [].forEach.call(box.querySelectorAll('[data-g]'), function (el) {
         el.onclick = function () { submit(); };
       });

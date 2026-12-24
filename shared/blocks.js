@@ -628,7 +628,7 @@
       '@keyframes bkpoke{0%,100%{filter:none}50%{filter:drop-shadow(0 0 8px #f59e0b) drop-shadow(0 0 3px #f59e0b)}}',
       '.bk-sprite.bk-poke{animation:bkpoke .5s ease-in-out 4}',
       '.bk-bubble{position:absolute;background:#fff;border:1px solid #c8cbd6;border-radius:12px;',
-      '           padding:5px 10px;font-size:12px;color:#1f2937;max-width:150px;z-index:3}',
+      '           padding:5px 10px;font-size:12px;color:#1f2937;max-width:150px;z-index:5}',   // 要在清單面板（z-index 4）上面：第 8、9 關的答案原本被清單蓋住一半
       /* ===== 2026-12-14 下學期全面升級 ===== */
       /* 正在跑的那一塊：整塊變亮黃（積木是 clip-path 切的，外框和陰影都會被切掉，只能換底色） */
       '.bk.bk-run{--c:#ffd500 !important;color:#3a2e00}',
@@ -1683,7 +1683,9 @@
       if (!list.length) {
         box.appendChild(el('div', 'bk-empty', box._isDef
           ? '把「定義…」積木拖到這裡'
-          : '把左邊的積木拖到這裡'));
+          : box._sp && !(box._sp.goal || []).some(function (n) { return !isDefine(n.id); })
+            ? '這一關只拼上面的「定義」，這裡不用放積木'
+            : '把左邊的積木拖到這裡'));
       }
       placeNotes(box);
       /* 下面留一大片空白可以放新的一疊；拖曳中不縮小（不然拿起一大塊積木，空白處就不見了） */
@@ -2950,7 +2952,19 @@
     var fullBack = el('div', 'bk-fullback');
     fullBack.style.display = 'none';
     document.body.appendChild(fullBack);
+    /* ★ 2026-12-24：放大時把舞台整個搬到 body 底下，縮回再搬回原位。
+         原本留在白卡裡：白卡有進場動畫（transform）⇒ fixed 對不準畫面中央，還被壓在黑色遮罩下面，
+         一點就變成點到遮罩、直接縮回去 —— 第 4 關放大了也玩不了。 */
+    var fullHome = null;
     function setFull(on) {
+      if (on && !fullHome) {
+        fullHome = document.createComment('bk-stage');
+        stageWrap.parentNode.insertBefore(fullHome, stageWrap);
+        document.body.appendChild(stageWrap);
+      } else if (!on && fullHome) {
+        if (fullHome.parentNode) fullHome.parentNode.replaceChild(stageWrap, fullHome);
+        fullHome = null;
+      }
       stageWrap.classList.toggle('bk-full', on);
       fullBack.style.display = on ? '' : 'none';
       fullBtn.textContent = on ? '✕' : '⛶';

@@ -432,9 +432,27 @@
              這種「模組叫 A、呼叫端傳 B」的錯完全不會報錯，
              畫面上看起來就是「我明明做完了，它沒反應」。
              shared/tests/stepflow.test.js 現在會比對兩邊的名字。 */
-        if (opts.onDone) opts.onDone();
-        if (opts.onPass) opts.onPass();
+        /* ★ 2026-12-24：原本一做完就直接跳到下一步，上面這句結論（例如「360 ÷ N 就是右轉那一格要放的」）
+             一眼都沒看到就不見了 ⇒ 留在畫面上，學生自己按下一步。 */
+        var go = document.createElement('button');
+        go.className = 'dv-btn'; go.id = 'dv-drnext'; go.style.cssText = 'display:block;margin-top:10px';
+        go.textContent = '看懂了，下一步 →';
+        go.onclick = function () {
+          go.disabled = true;
+          if (opts.onDone) opts.onDone();
+          if (opts.onPass) opts.onPass();
+        };
+        doneBox.appendChild(go);
+        near(doneBox);
+      } else {
+        near(list.lastElementChild);
       }
+    }
+    /** 不在畫面裡才捲過去（2026-12-24：1366×768 時圖和下一題都在畫面下面，看起來像沒反應） */
+    function near(el) {
+      if (!el || !el.getBoundingClientRect || !el.scrollIntoView) return;
+      var r = el.getBoundingClientRect(), H = window.innerHeight || 0;
+      if (r.top < 0 || r.bottom > H) el.scrollIntoView({ block: r.height > H * 0.8 ? 'start' : 'center', behavior: 'smooth' });
     }
 
     function render() {
@@ -513,10 +531,13 @@
       function say(ok, msg) {
         fb.style.display = '';
         fb.className = 'dv-fb ' + (ok ? 'good' : 'bad');
-        fb.textContent = (ok ? '✓ ' : '✗ ') + msg;
+        /* 2026-12-24：訊息裡有 <b> 粗體，原本用 textContent 會把「<b>隱藏</b>」整串印出來。只放行 <b>，其他照樣跳脫 */
+        fb.innerHTML = (ok ? '✓ ' : '✗ ') + esc(msg).replace(/&lt;(\/?b)&gt;/g, '<$1>');
+        near(fb);
       }
       function run(n, turn, after) {
         if (anim) anim.cancel();
+        near(cv);                 // 圖在畫面外的話捲進來 —— 不然按了「畫畫看」什麼都沒看到
         anim = draw(cv, n, turn, { onDone: after, color: closes(turn, n) ? '#10b981' : '#f59e0b' });
       }
 

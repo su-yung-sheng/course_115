@@ -102,15 +102,17 @@
     return n < (it.min || 8) && !(r.got || []).length;
   }
 
-  function grade(items, answers, unitId, student, lv) {
+  function grade(items, answers, unitId, student, lv, opened) {
     var A = global.ANSWER;
     /* ★ 把「這一題看得到的提示」一起交給判定當**抄襲來源**。
        提示裡本來就含有想聽到的說法 —— 不比對的話，
        整個流程會變成「按提示 → 複製 → 貼上 → 通過」。 */
     var base = items.map(function (it, i) {
       if (it.kind) return judgeDo(it, answers[i]);       // 動手題：本機判，不送 AI
+      /* ★ 2026-12-24：按過提示 ⇒ 照舊（連續 8 個字一樣就算抄）；沒按過 ⇒ 整段幾乎一樣才算（見 answer.js） */
+      var tips = [strip(it.hint), strip(refBox(lv, it.ref))], seen = !opened || opened[i];
       return A.judge(answers[i], Object.assign({}, it, {
-        src: [strip(it.q), strip(it.hint), strip(refBox(lv, it.ref))]
+        src: [strip(it.q)].concat(seen ? tips : []), peek: seen ? [] : tips
       }));
     });
 
@@ -341,9 +343,11 @@
 
     /* 提示：卡住的時候給方向，不是給答案。
        ★ 按了不扣分 —— 罰他求助的話，他就只會亂寫。 */
+    var opened = {};                     // 哪幾題按過提示（判「是不是抄提示」要用）
     host.querySelectorAll('.qz-hint').forEach(function (b) {
       b.onclick = function () {
         var i = +b.dataset.h;
+        opened[i] = true;
         host.querySelector('#qz-h' + i).innerHTML =
           esc(items[i].hint || '再讀一次情境那一段。') + refBox(lv, items[i].ref);
         b.style.display = 'none';
@@ -419,7 +423,7 @@
       Object.keys(doState).forEach(function (k) { doState[k].locked = true; });
       host.querySelectorAll('.qz-do button.qz-mv, .qz-do .qz-slide, .qz-do .qz-pm').forEach(function (b) { b.disabled = true; });
 
-      grade(items, answers, opts.unit, opts.student, lv).then(function (r) {
+      grade(items, answers, opts.unit, opts.student, lv, opened).then(function (r) {
         host.querySelectorAll('.qz-ta').forEach(function (t) { t.disabled = true; });
         host.querySelectorAll('.qz-hint').forEach(function (b) { b.style.display = 'none'; });
         show(host, items, r, opts);

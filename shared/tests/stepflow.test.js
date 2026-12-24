@@ -206,7 +206,7 @@ section('★ 推導完成時的回呼（釘死這次的修法）');
 {
   const src = read('shared/derive.js');
   const i = src.indexOf('doneBox.className');
-  const seg = src.slice(i, i + 900);
+  const seg = src.slice(i, i + 1600);
   ok(/opts\.onDone/.test(seg),
      '★★ 走完所有步驟時會叫 onDone（level.html 傳的就是這個）');
   ok(/opts\.onPass/.test(seg),

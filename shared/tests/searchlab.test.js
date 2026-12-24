@@ -1456,7 +1456,8 @@ section('★ level.html 接得上');
      突變測試證明：把 `if (labs.every(…)) advance();` 換成 `advance();`
      之後，兩個字仍然分別存在於別的地方，測試照樣綠。
      ★ 要比對的是**那一整句**：兩個都完成了才走。 */
-  ok(/labs\.every\([^;]{0,80}advance\(\)/.test(seg.replace(/\s+/g, ' ')),
+  /* 2026-12-24：驗收型的實驗室改成先留一顆「看完說明，按這裡下一步」（labAll），規矩不變：要每一個都過。 */
+  ok(/labs\.every\([^;]{0,80}(advance|labAll)\(/.test(seg.replace(/\s+/g, ' ')),
      '★★ 兩個實驗室都過了才 advance（不是第一個過就走）');
 
   /* ★ 操作要排在概念檢測前面 —— 題目問的就是他在實驗室看到的事。

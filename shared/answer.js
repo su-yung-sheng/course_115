@@ -84,6 +84,16 @@
       return longestRun(text, src) >= COPY_RUN;
     });
   }
+  /** 沒按過提示的人（2026-12-24）：只有「整段幾乎就是提示」才算抄。
+      ★ 實際作答時，沒按提示、自己寫的「遇到更矮的就換掉」「…改成 100、150、200」
+        剛好和提示有 8 個字一樣，就被說成抄的、這一題 0 分。 */
+  function mostlyCopied(text, sources) {
+    var t = String(text == null ? '' : text).replace(/\s/g, '');
+    return (sources || []).some(function (src) {
+      var r = longestRun(text, src);
+      return r >= COPY_RUN && r >= t.length * 0.6;
+    });
+  }
 
   /** 關鍵概念比對。★ 一律走 AIGUIDE.hitKeys，不在這裡另寫一套。 */
   function hit(text, groups) {
@@ -124,7 +134,7 @@
     /* ★ 抄提示的不算。
        ⚠️ 判在關鍵字比對**之前** —— 抄來的當然全中，
           先比對的話這一條永遠不會生效。 */
-    if (copied(t, spec.src)) {
+    if (copied(t, spec.src) || mostlyCopied(t, spec.peek)) {
       return out('none', [], need.map(nameOf), [],
                  '這一段和提示幾乎一樣。用你自己的話再說一次 —— ' +
                  '講得沒那麼漂亮沒關係，重點是那是你想的。');
@@ -225,6 +235,7 @@
     _meat: meat,
     _hit: hit,
     _copied: copied,
+    _mostlyCopied: mostlyCopied,
     _longestRun: longestRun,
     _COPY_RUN: COPY_RUN
   };

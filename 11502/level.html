@@ -88,7 +88,9 @@
        ⇒ 左右兩欄跟著畫面走，中間的程式區自己捲。 */
     body.wide-puz .bk-main > :first-child,
     body.wide-puz .bk-main > .bk-right{position:sticky;top:12px}
-    body.wide-puz .bk-palbox{max-height:min(640px,calc(100vh - 60px))}
+    /* 第 6～9 關右欄（舞台＋清單＋說明）比畫面高：讓它自己捲，舞台才不會在按「執行」時被推到畫面外 */
+    body.wide-puz .bk-main > .bk-right{max-height:calc(100vh - 150px);overflow-y:auto;scrollbar-width:thin}
+    body.wide-puz .bk-palbox{max-height:min(640px,calc(100vh - 180px))}
   }
   /* 左邊沒有空白可以放「← 闖關地圖」的寬度：這一步讓它留在頁首，不要跟著捲（會蓋住積木盒的分類圓點） */
   @media (min-width:1200px) and (max-width:1559px){
@@ -802,7 +804,7 @@ function draw(s) {
         onPass: (badge) => {
           labDone[i] = true;
           if (window.saveLab) window.saveLab(unit.id, badge, l.kind);
-          if (labs.every((_, k) => labDone[k])) advance();
+          if (labs.every((_, k) => labDone[k])) labAll(i, l.kind);
           else labLeft(i);
         }
       }));
@@ -814,6 +816,25 @@ function draw(s) {
           反過來先做第二個的話，也要提醒上面那一個還沒做。 */
     /* ⚠️ 寫成 function 宣告（會提升），放在 forEach 後面也叫得到；
           放在前面的話會把上面那句 onPass 擠出 searchlab.test 檢查的範圍。 */
+    /* ★ 2026-12-24：驗收挑戰型的實驗室（排序、搜尋、找最小值、條件判斷）答對最後一題就直接換頁，
+         「為什麼是這個答案」的說明一眼都沒看到 ⇒ 留一顆按鈕讓學生看完再走。
+         自己有「看懂了，下一步」的（拖曳型）照舊直接往下。 */
+    function labAll(i, kind) {
+      if (!/^(sort|search|min|logic)$/.test(kind)) { advance(); return; }
+      const h = $('lab-head' + i);
+      if (h) h.querySelector('.lab-ok').textContent = '　✅ 完成';
+      let b = $('lab-go');
+      if (!b) {
+        b = document.createElement('button');
+        b.id = 'lab-go'; b.type = 'button';
+        b.className = 'mt-4 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-xl px-4 py-3';
+        b.textContent = '✅ 動手試一次完成！看完說明，按這裡下一步 →';
+        b.onclick = () => { b.disabled = true; advance(); };
+        $('lab-host' + (labs.length - 1)).after(b);
+      }
+      const r = b.getBoundingClientRect();
+      if (r.bottom > innerHeight || r.top < 0) b.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
     function labLeft(i) {
       const h = $('lab-head' + i);
       if (h) h.querySelector('.lab-ok').textContent = '　✅ 完成';
@@ -1150,6 +1171,16 @@ render();
     try {
       const snap = await getDoc(doc(db, window.CONFIG.COLLECTIONS.PROGRESS, sid));
       const mods = (snap.exists() && snap.data().modules) || {};
+      /* ── 還沒做新手訓練 → 先去做（2026-12-24）──
+         scratch.html 本來就會擋，但從基地的「學習地圖」可以直接進關卡，一路做完都沒看過新手訓練；
+         之後按「← 闖關地圖」才突然被帶去做 ⇒ 兩個入口用同一條規則，做完會回到這一關（?unit=）。
+         ⚠️ 和 scratch.html 一樣的三道保險：這一節做過就放行、讀進度失敗（catch）不導向、用 replace。 */
+      let ranThisSession = false;
+      try { ranThisSession = sessionStorage.getItem('warmup' + window.CONFIG.TERM) === '1'; } catch (e) {}
+      if (!(mods.scratch && mods.scratch.warmup) && !ranThisSession) {
+        location.replace('warmup.html?unit=' + encodeURIComponent(new URLSearchParams(location.search).get('unit') || ''));
+        return;
+      }
       window.applyReadFails((mods.scratch && mods.scratch.readFails) || {});   // 先交次數，applyProgress 重畫時才算得對
       window.applyProgress((mods.scratch && mods.scratch.unitStars) || {},
                            (mods.scratch && mods.scratch.pre) || {},

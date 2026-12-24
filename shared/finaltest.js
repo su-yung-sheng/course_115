@@ -145,7 +145,8 @@
     '  border:2px solid #cbd5e1;border-radius:10px;padding:10px 13px;margin-bottom:7px;',
     '  font-size:13.5px;line-height:1.8;font-family:inherit;color:#334155;cursor:pointer}',
     '.ft-opt:hover{border-color:#6366f1;background:#eef2ff}',
-    '.ft-opt.on{border-color:#4f46e5;background:#e0e7ff;color:#3730a3;font-weight:800}',
+    /* 2026-12-24：選到的和「滑鼠停在上面」的原本長得幾乎一樣，看不出到底選了沒 ⇒ 加左邊粗條 */
+    '.ft-opt.on{border-color:#4f46e5;background:#e0e7ff;color:#3730a3;font-weight:800;box-shadow:inset 7px 0 0 #4f46e5}',
     '.ft-opt.right{border-color:#22c55e;background:#dcfce7;color:#166534;font-weight:800}',
     '.ft-opt.wrong{border-color:#ef4444;background:#fee2e2;color:#991b1b}',
     '.ft-opt:disabled{cursor:default}',
@@ -273,7 +274,7 @@
         (passed
           ? '十題全對 —— 第 6 章的四個演算法，你是真的懂了。'
           : (bad
-              ? '只對了 ' + s + ' 題。<br>照規則，<b>第 10 關的進度要重來一遍</b>（下面那一塊）。'
+              ? '只對了 ' + s + ' 題。<br>照規則，<b>第 10 關的進度要重來一遍</b>（最下面那一塊）。'
               : '錯 ' + (N - s) + ' 題。下面標紅的就是錯的那幾題，' +
                 '看完可以直接重考 —— 會換一組題目。')) +
         '</div>' + sumHTML() + '</div>';
@@ -355,20 +356,26 @@
       });
     }
 
+    /* 2026-12-24：交卷／重考的按鈕都在最下面，按完畫面還停在底部 ——
+       看不到自己考幾分，重考時也是從第 10 題開始看 ⇒ 帶回最上面。 */
+    function toTop() {
+      try { if (host.scrollIntoView) host.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {}
+    }
+
     function act(a) {
       if (a === 'start' || a === 'again') {
         tries++;
         paper = draw(bank, rnd);
         picked = new Array(paper.length);
         res = null; phase = 'test';
-        render();
+        render(); toTop();
         return;
       }
       if (a === 'send') {
         res = grade(paper, picked);
         phase = 'result';
         if (opts.onScore) opts.onScore(res.score, res);
-        render();
+        render(); toTop();
         if (res.score >= PASS && opts.onDone) opts.onDone(res.score);
         return;
       }
