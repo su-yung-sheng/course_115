@@ -37,7 +37,8 @@ async function boot(opts) {
   const dom = new JSDOM('<!DOCTYPE html><head></head><body></body>',
     { url: 'https://x/course_115/' + term + '/arena.html', runScripts: 'outside-only' });
   const w = dom.window;
-  w.CONFIG = { TERM: term, SERVER_URL: 'https://api.example' };
+  w.CONFIG = { TERM: term, SERVER_URL: 'https://api.example', ARENA_AUTH: !!opts.auth };
+  if (opts.auth) w.getIdTok = () => opts.auth;
   w.ARENA_CONTENT = CONTENT[term];
   w.SSO = { sid: () => '1410101' };
   w.confirm = () => true;
@@ -202,6 +203,23 @@ async function boot(opts) {
   ok(!!t5.$('start-msg').querySelector('a[href="social.html"]') && /媒體與社會議題/.test(t5.$('start-msg').textContent),
      '★ 11502 沒資格時「去闖關」連到 social.html');
   ok(t5.calls.some(c => /term=11502/.test(c.p)), '★★★ 11502 問的是 11502 的紀錄（排行、次數各學期分開）');
+
+  section('⑤-4 下學期要登入憑證（2026-12-28）');
+  ok(/ARENA_AUTH: true/.test(read('11502/config.js')) && !/ARENA_AUTH/.test(read('11501/config.js')), '★★ 只有 11502 開（上學期的後端照舊用學號）');
+  const t6 = await boot({ term: '11502', auth: 'TOK', route: (p, b) => p === '/api/arena/today' ? { ok: true, left: 2, best: null, eligible: true, passed: 10, need: 10 }
+    : p === '/api/arena/start' ? { ok: true, run_id: 'r', question: Q(1, 1, '題目一') } : p === '/api/arena/board' ? { ok: true, top: [], me: null, players: 0 } : { ok: false } });
+  await sleep(20);
+  t6.$('btn-start').click(); await sleep(30);
+  t6.$('btn-board0').click(); await sleep(30);
+  const C6 = t6.calls.filter(c => /today|start|board/.test(c.p));
+  ok(C6.length === 3 && C6.every(c => c.b && c.b.idToken === 'TOK' && c.b.student_id === '1410101'), '★★★ 查詢、開始、看排行都附上登入憑證');
+  ok(t6.calls.every(c => !/TOK|student_id|\?/.test(c.p)), '★★★ 憑證、學號都不放在網址');
+  const t7 = await boot({ term: '11502', auth: 'BAD', route: () => ({ ok: false, code: 'auth', error: '登入的帳號和學號對不上' }) });
+  await sleep(20);
+  ok(/對不上/.test(t7.$('start-msg').textContent) && t7.$('btn-start').disabled, '★★ 憑證不對 ⇒ 講清楚原因，不能開始');
+  const t8 = await boot({ term: '11502', auth: 'T', route: () => ({ ok: true, left: 2, best: null, eligible: true, demo: true }) });
+  await sleep(20);
+  ok(/測試帳號/.test(t8.$('start-msg').textContent) && !t8.$('btn-start').disabled, '　示範帳號：講明不列入排行');
 
   section('⑥ 題庫同步與入口');
   const exp = require(path.join(ROOT, 'shared', 'tools', 'export-arena-bank.js'));

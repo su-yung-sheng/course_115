@@ -861,5 +861,122 @@ pv = SRV[SRV.index('def puzzle_verify'):]
 ok(pv.index('core.check_identity(') < pv.index('core.puzzle_record(') and '}), 401' in pv[:700], '★★★ 先確認是本人，才判定、寫入')
 ok('env={"PATH"' in cell('%%writefile core11502.py'), '★ 金鑰不會傳給跑判定的 node')
 
+# ══════════════════════════════════════════════════════════════
+section('⑱ 闖關排行賽（2026-12-28 搬進下學期後端）')
+import random as _rnd
+CORE_SRC = cell('%%writefile core11502.py')
+_UP = ''.join(json.load(io.open(os.path.join(ROOT, 'shared', 'backend.ipynb'), encoding='utf-8'))['cells'][6]['source'])
+_cut = lambda s, a, b: s[s.index(a):s.index(b)].rstrip()
+ok(_cut(_UP, 'ARENA_TOTAL = 20\n', 'ARENA_BANK_URLS = {') == _cut(CORE_SRC, 'ARENA_TOTAL = 20\n', 'ARENA_BANK_URL = ')
+   and _cut(_UP, 'ARENA_SALT = ', '# ── Firestore（後端專用') == _cut(CORE_SRC, 'ARENA_SALT = ', '# ── 以下是下學期自己的'),
+   '★★★ 規則和計分（配分、升降級、限時、排名）和上學期逐字相同')
+RAWA = json.load(io.open(os.path.join(ROOT, '11502', 'content', 'social.arena.json'), encoding='utf-8'))
+core.FETCH_ARENA = lambda: RAWA
+DAY = ['2027-03-02']; core.arena_day_key = lambda: DAY[0]
+class FakeFS2(FakeFS):
+    def http(self, method, url, body=None):
+        path = url.split('/documents/')[1].split('?')[0]
+        if method == 'GET' and '/' not in path:            # 整個集合
+            self.calls.append((method, path, url.split('?', 1)[1], None))
+            return {'documents': [{'name': 'x/' + p, 'fields': f} for p, f in self.docs.items() if p.startswith(path + '/')]}
+        return FakeFS.http(self, method, url, body)
+def fresh():
+    global fs
+    fs = FakeFS2(); core.HTTP = fs.http; core._ROSTER_KNOWN.clear()
+    core._ARENA_TIERS.update(day='', tiers={}); core._ARENA_ROWS.update(rows=None, at=0.0)
+    for s in ('1420101', '1420199', '1420100'):
+        fs.docs['roster/' + s] = core.fs_encode({'name': 'x', 'cls': '801'})['mapValue']['fields']
+    passed('1420101', 10); passed('1420199', 9)
+def passed(s, n):
+    fs.docs['11502-progress/' + s] = core.fs_encode({'modules': {'ethics': {'units': {u: {'star': 1} for u in RAWA['units'][:n]}}}})['mapValue']['fields']
+scans = lambda: [c for c in fs.calls if c[0] == 'GET' and c[1] == '11502-progress']
+fresh(); BANK = core.arena_bank()
+ok(len(BANK) == RAWA['count'], '★ 題庫每一題都反查得到答案（%d 題）' % len(BANK))
+# 難度
+def perfect(tiers, seed=1):
+    rn = _rnd.Random(seed); run, _ = core.arena_new_run('1', BANK, tiers, rn, 0.0); t = 0
+    while not run['done']:
+        t += 5; c = run['cur']; core.arena_answer(run, BANK, c['options'].index(BANK[c['qid']]['right']), rn, t)
+    return run['score']
+t0 = core.arena_day_tiers(BANK)
+ok(sorted(set(t0.values())) == [1, 2, 3, 4, 5] and all(perfect(t0, s) == 1000 for s in range(20)), '★★★ 開學初沒有答對率 ⇒ 照題目長短先分五級，一路全對照樣 1000 分')
+ok(not scans(), '★★★ 學生按開始不會讀全班進度')
+qs = sorted(BANK)
+for m, name in ((40, '只有 40 題'), (150, '150 題')):
+    tr, n = core.arena_make_tiers(BANK, {k: {'n': 20, 'ok': i % 21} for i, k in enumerate(qs[:m])})
+    ok(n == m and set(tr) == set(BANK) and all(perfect(tr, s) == 1000 for s in range(10)), '★ %s有答對率 ⇒ 全對也是 1000 分' % name)
+fresh()
+fs.docs['11502-progress/1420102'] = core.fs_encode({'modules': {'ethics': {'qstat': {qs[0]: {'n': 30, 'ok': 3}}}}})['mapValue']['fields']
+fs.docs['11502-progress/1420100'] = core.fs_encode({'modules': {'ethics': {'qstat': {qs[1]: {'n': 99, 'ok': 99}}}}})['mapValue']['fields']
+core.arena_warm()
+ok(len(scans()) == 1 and 'mask.fieldPaths=modules.ethics.qstat' in scans()[0][2], '★★ 開 Colab 時讀一次全班，而且只要答對率那一格')
+dd = dec('11502-arena-days/2027-03-02')
+ok(set(dd['tiers']) == set(BANK) and dd['rated'] == 1 and dec('11502-arena-days/latest')['tiers'] == dd['tiers'], '★ 今天的難度存起來；示範帳號的作答不算')
+core.arena_warm(); ok(len(scans()) == 1, '★★ 同一天重開 Colab ⇒ 不再讀全班（難度一天內固定）')
+DAY[0] = '2027-03-03'; core._ARENA_TIERS.update(day='', tiers={})
+ok(core.arena_day_tiers(BANK) == dd['tiers'] and len(scans()) == 1, '★ Colab 跨過半夜沒重開 ⇒ 用最近一次的難度，不在上課時掃全班')
+DAY[0] = '2027-03-02'
+if HAVE_FLASK:
+    SRV_SRC = '\n'.join(SRV.split('\n')[1:]); sys.modules['core11502'] = core
+    s15 = types.ModuleType('server11502'); s15.__file__ = srv_path; exec(compile(SRV_SRC, srv_path, 'exec'), s15.__dict__)
+    ac = s15.app.test_client()
+    TOKENS['demo'] = {'email': 'qfm1420100@mail.qfm.kh.edu.tw', 'email_verified': True}
+    P = lambda ep, **k: ac.post('/api/arena/' + ep, json=k)
+    ME = dict(student_id='1420101', idToken='good')
+    fresh()
+    ok(all(P(ep, student_id='1420101', idToken=t).status_code == 401 for ep in ('today', 'start', 'board') for t in ('', 'other', 'forged', 'teacher')), '★★★ 沒憑證、別人的憑證、假憑證 ⇒ 全部 401（不能替別人用掉次數）')
+    ok(ac.get('/api/arena/board?student_id=1420101').status_code == 405, '★ 不收網址帶學號的問法')
+    j = P('today', **ME).get_json(); ok(j['ok'] and j['left'] == 2 and j['eligible'] and j['need'] == 10 and j['best'] is None, '開始畫面：剩 2 次、有資格')
+    r = P('start', student_id='1420199', idToken='other')
+    ok(r.status_code == 403 and '媒體與社會議題 10 個章節' in r.get_json()['error'] and '9 / 10' in r.get_json()['error'] and '11502-arena-board/1420199' not in fs.docs, '★★★ 9 / 10 ⇒ 不能開始，也不扣次數')
+    def play(how, who=ME, gap=5.0):
+        clock = [1000.0]; real = s15.time.time; s15.time = types.SimpleNamespace(time=lambda: clock[0])
+        try:
+            j = P('start', **who).get_json(); assert j['ok'], j
+            q, rid = j['question'], j['run_id']; seen = []
+            while True:
+                seen.append(q); clock[0] += gap
+                it = next(x for x in BANK.values() if x['q'] == q['q'])
+                k = q['options'].index(it['right']); h = how(len(seen))
+                if h == 'leave': r = P('leave', run_id=rid, student_id=who['student_id'])
+                elif h == 'timeout': r = P('answer', run_id=rid, student_id=who['student_id'], timeout=True)
+                else: r = P('answer', run_id=rid, student_id=who['student_id'], choice=k if h else (k + 1) % len(q['options']))
+                out = r.get_json(); assert out['ok'], out
+                if out['done']: return out, seen, rid
+                q = out['next']
+        finally:
+            s15.time = __import__('time')
+    out, seen, rid = play(lambda n: True)
+    ok(out['score'] == 1000 and out['best_updated'] and out['result']['seconds'] == 100.0, '★★★ 真的玩一場全對 ⇒ 1000 分、刷新最佳成績')
+    ok(all(set(q) == {'index', 'total', 'tier', 'points', 'score', 'limit', 'q', 'options'} for q in seen) and len({q['q'] for q in seen}) == 20, '★★★ 送到瀏覽器的題目沒有答案；20 題不重複')
+    ok(P('answer', run_id=rid, student_id='1420101', choice=0).status_code == 404, '★ 結束的那一場不能再送')
+    out2, _, _ = play(lambda n: {3: 'leave', 6: 'timeout'}.get(n, n % 4 != 0))
+    ok(out2['score'] < 1000 and not out2['best_updated'] and out2['best']['score'] == 1000 and out2['result']['swaps'] == 1, '★★ 第二場比較低 ⇒ 不蓋掉最佳成績，離開次數有記')
+    r = P('start', **ME); ok(r.status_code == 429 and '明天再來' in r.get_json()['error'], '★★★ 第 3 次 ⇒ 擋')
+    j = P('today', **ME).get_json(); ok(j['left'] == 0 and j['best']['score'] == 1000, '開始畫面：剩 0 次、最佳 1000')
+    passed('1420199', 10); O = dict(student_id='1420199', idToken='other')
+    lo, _, rid9 = play(lambda n: n % 2 == 0, O)
+    n0 = len([c for c in fs.calls if c[0] == 'GET' and c[1] == '11502-arena-board'])
+    b = P('board', **O).get_json(); P('board', **O); P('board', **ME)
+    ok([x['sid'] for x in b['top']] == ['1420101', '1420199'] and b['me']['rank'] == 2 and set(b['top'][0]) == {'sid', 'score', 'seconds', 'rank'}, '★★ 排行：兩人、自己第 2 名；只給學號、分數、用時、名次')
+    ok(len([c for c in fs.calls if c[0] == 'GET' and c[1] == '11502-arena-board']) <= n0 + 1, '★★ 看排行走記憶體，不是每個人看都整份重讀')
+    bot, _, _ = play(lambda n: True, O, gap=0.5)
+    ok(bot['result']['robot'] and not bot['best_updated'] and P('board', **O).get_json()['me']['score'] == lo['score'], '★★★ 每題都 1 秒內 ⇒ 有紀錄，但不進排行')
+    ok(len([k for k in fs.docs if k.startswith('11502-arena-runs/')]) == 4 and dec('11502-arena-runs/' + rid9)['sid'] == '1420199', '每一場的明細都留著（教師端排行賽頁讀這裡）')
+    D = dict(student_id='1420100', idToken='demo'); before = dict(fs.docs)
+    j = P('today', **D).get_json(); ok(j['demo'] and j['eligible'], '★ 示範帳號不看資格')
+    for _ in range(3): play(lambda n: True, D)
+    ok(before == fs.docs and P('board', **D).get_json()['players'] == 2, '★★★ 示範帳號玩 3 場 ⇒ 不限次數、什麼都不寫、不進排行')
+    DAY[0] = '2027-03-04'; ok(P('today', **ME).get_json()['left'] == 2, '★ 隔天重新計算')
+    ho = core._ARENA_BANK; ho.update(bank=None, at=0.0); fa = core.FETCH_ARENA
+    def boom(): raise OSError('x')
+    core.FETCH_ARENA = boom; r = P('start', **ME)
+    ok(r.status_code == 500 and P('start', **ME).status_code == 500 and 2 == 2 - int(((dec('11502-arena-board/1420101').get('days')) or {}).get('2027-03-04', 0)), '★★★ 題庫抓不到 ⇒ 不能開始，也不扣次數')
+    core.FETCH_ARENA = fa
+    fs.conflicts = 1; r = P('start', **ME); ok(r.get_json()['ok'] and r.get_json()['left'] == 1, '★ 兩個分頁同時按開始 ⇒ 重讀再扣，次數不會算錯')
+    k8 = P('today', student_id='1420101', idToken='good'); ok('Access-Control-Allow-Origin' not in k8.headers, '　別的網站呼叫拿不到回應')
+start_cell = cell('# 啟動伺服器'); ok(start_cell.index('if ROLE == "ocr"') < start_cell.index('arena_warm_async()') and 'else:\n    core11502.arena_warm_async()' in start_cell, '★ 只有批改那台先算難度')
+md0 = ''.join(NB['cells'][0]['source']); ok('還不能用' not in md0 and '⬜' not in md0, '　筆記本第一格的說明已更新')
+
 print('\n通過 %d／失敗 %d' % (_pass[0], _fail[0]))
 sys.exit(1 if _fail[0] else 0)

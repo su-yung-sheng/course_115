@@ -182,6 +182,28 @@
     });
   }
 
+  /* ── 登入憑證（2026-12-28，下學期起）──────────────────────────
+     config.js 有 ARENA_AUTH 的學期：查詢、開始、看排行都附上 Google 登入憑證，後端確認是本人
+     （上學期只看學號 ⇒ 知道別人學號就能替他把今天的次數用掉）。憑證放在 POST 內容，不放網址。
+     沒有這個設定的學期照舊用 GET。 */
+  var AUTHED = !!C.ARENA_AUTH, FV = 'https://www.gstatic.com/firebasejs/11.6.1/', authP = null;
+  function idToken() {
+    if (typeof window.getIdTok === 'function') return Promise.resolve(window.getIdTok());
+    if (!authP) {
+      authP = Promise.all([import(FV + 'firebase-app.js'), import(FV + 'firebase-auth.js')]).then(function (m) {
+        var app = m[0].getApps().length ? m[0].getApp() : m[0].initializeApp(C.FIREBASE), auth = m[1].getAuth(app);
+        return auth.authStateReady().then(function () { return auth; });
+      });
+      authP.catch(function () { authP = null; });
+    }
+    return authP.then(function (a) { return a.currentUser ? a.currentUser.getIdToken() : ''; });
+  }
+  /** 問後端「這個學生」的事 */
+  function ask(path, body) {
+    if (!AUTHED) return body ? api(path, body) : api(path + '?term=' + TERM + '&student_id=' + SID);
+    return idToken().then(function (t) { return api(path, Object.assign({ student_id: SID, idToken: t || '' }, body || {})); });
+  }
+
   /** 等待動畫的 HTML（text 後面會自己跑「…」） */
   function loader(text) {
     return '<span class="ld" role="status"><span class="ld-stars" aria-hidden="true"><i>★</i><i>★</i><i>★</i><i>★</i><i>★</i></span>'
@@ -251,7 +273,8 @@
     ladder($('ladder-demo'), 0);
     if (!BASE) { $('start-msg').textContent = '這一頁還沒設定後端網址（SERVER_URL），請告訴老師。'; return; }
     if (!SID) { $('start-msg').textContent = '找不到你的學號，請從闖關基地重新登入。'; return; }
-    api('/api/arena/today?term=' + TERM + '&student_id=' + SID).then(function (j) {
+    ask('/api/arena/today').then(function (j) {
+      if (j.code === 'auth') { $('start-msg').textContent = j.error; return; }
       if (!j.ok) throw new Error(j.error || '讀不到');
       $('left').textContent = j.left;
       $('best').textContent = j.best ? (j.best.score + ' 分（' + fmtSec(j.best.seconds) + '）') : '還沒有';
@@ -264,6 +287,7 @@
         return;
       }
       $('btn-start').disabled = !(j.left > 0);
+      if (j.demo) { $('start-msg').textContent = '測試帳號：不限次數、不看資格，成績不列入排行。'; return; }
       $('start-msg').textContent = j.left > 0 ? '準備好就按開始！' : '今天的 2 次都用完了，明天再來挑戰！';
     }).catch(function () {
       $('start-msg').textContent = '連不上批改伺服器（後端可能還沒開），請告訴老師。';
@@ -274,7 +298,7 @@
     if (!confirm('按下開始就會用掉今天的一次機會，確定要開始嗎？')) return;
     $('btn-start').disabled = true;
     startHints($('start-msg'));
-    api('/api/arena/start', { student_id: SID, term: TERM }).then(function (j) {
+    ask('/api/arena/start', { student_id: SID, term: TERM }).then(function (j) {
       stopHints();
       if (!j.ok) { $('start-msg').textContent = j.error || '開始失敗'; loadToday(); return; }
       state.run = j.run_id; state.pulled = false;
@@ -438,7 +462,7 @@
   }
   function loadBoard() {
     $('board').innerHTML = '<tr><td colspan="4" class="py-6 text-center">' + loader('讀取排行榜') + '</td></tr>';
-    api('/api/arena/board?term=' + TERM + '&student_id=' + SID).then(function (j) {
+    ask('/api/arena/board').then(function (j) {
       if (!j.ok) throw new Error(j.error);
       $('players').textContent = '共 ' + j.players + ' 人上榜';
       var html = (j.top || []).map(function (r) { return row(r, r.sid === SID); }).join('');

@@ -71,8 +71,8 @@ section('★★ 學生端：未開放要真的點不進去');
      + '學生看到「鎖住」只會來問老師');
 }
 
-section('★★ 專題卡還沒開放時，位置先借給排行賽（老師 2026-09-30；11502 同一個做法）');
-for (const TERM of ['11501', '11502']) {
+section('★★ 專題卡還沒開放時，位置先借給排行賽（老師 2026-09-30；11502 在 12-28 改成自己一張卡，見下一段）');
+for (const TERM of ['11501']) {
   console.log('  （' + TERM + '）');
   const hub = read(TERM + '/hub.html');
   const code = hub.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -111,6 +111,27 @@ for (const TERM of ['11501', '11502']) {
   ok(!w2.SCHEDULE.moduleOpen(sch, 'arduino', new Date('2026-11-24T15:00:00'))
      && w2.SCHEDULE.moduleOpen(sch, 'arduino', new Date('2026-11-25T08:00:00')),
      '★ 開放日 11/25 ⇒ 11/24 還是排行賽、11/25 當天換回專題');
+}
+
+section('★★ 11502：排行賽自己一張卡、專題照實顯示開放日（老師 2026-12-28）');
+{
+  const code = read('11502/hub.html').replace(/\/\*[\s\S]*?\*\//g, '');
+  ok(!/STAND_IN/.test(code), '★★ 不再借專題卡的位置');
+  const a = code.slice(code.indexOf('const arenaCard = '), code.indexOf('})();', code.indexOf('const arenaCard = ')) + 5);
+  const def = (code.match(/const ARENA_CARD = \{[\s\S]*?\n                 needUnits:[^\n]*\n/) || [''])[0];
+  const fn = (code.match(/function standInPassed\(s, mods\)\{[\s\S]*?\n    \}/) || [''])[0];
+  const draw = (sid, units, isDemo) => new Function('SZ', 'state', 'isDemo', 'mods', def + fn + a + ';return arenaCard;')({}, { studentId: sid }, !!isDemo, { ethics: { units } });
+  const all = n => ['5-1', '5-2', '5-3', '5-4', '5-5', '5-all', '6-1', '6-2', '6-3', '6-all'].slice(0, n).reduce((o, x) => (o[x] = { star: 1 }, o), {});
+  const h9 = draw('1410101', all(9)), h10 = draw('1410101', all(10));
+  ok(!/<a\s/.test(h9) && /aria-disabled="true"/.test(h9) && /媒體與社會議題 10 個章節全部通關才能挑戰（目前 9 \/ 10）/.test(h9), '★★★ 還沒 10 / 10：點不進去，寫明目前幾個章節（單元名稱是媒體與社會議題，不是資訊倫理）');
+  ok(/<a href="arena\.html"/.test(h10) && !/🔒/.test(h10), '★★★ 10 / 10 ⇒ 點得進去');
+  ok(/<a href="arena\.html"/.test(draw('1410700', {})) && !/<a\s/.test(draw('1410700', {}, true)), '★ 示範帳號（00 結尾）不看資格，老師才測得到；「範例畫面」照樣上鎖');
+  ok(/\$\{arenaCard\}\s*\$\{cards\}/.test(code), '　兩張卡並排在「延伸挑戰」');
+  const lock = code.slice(code.indexOf('if (!openOK) {'), code.indexOf('\n        return `', code.indexOf('if (!openOK) {')));
+  ok(lock.length > 100 && !/<a\s+href/.test(lock) && /openMsg/.test(lock), '★★★ 專題還沒開放 ⇒ 灰色卡，寫明「預計於 ○○ 開放」');
+  ok(/open_json:\s*d\.open_json/.test(code), '★★ loadSchedule 要把 open_json 帶進來（漏了就永遠是開放）');
+  const te = read('11502/teacher.html');
+  ok(/💡 智慧家居機電專題<\/label>/.test(te) && !/知道網址的人照樣打得開/.test(te), '★ 教師端：名稱和說明跟著更新');
 }
 
 section('★★★ 「👉 建議下一關」不可以指到還沒開放的模組（老師 2026-11-09，兩學期）');

@@ -210,6 +210,9 @@ window.CONFIG = {
   OPEN_ALL_UNITS: true,
   OPEN_ALL_UNTIL: '2027-01-25',      // ← 下學期開學前。請改成你自己的日期
 
+  /* 闖關排行賽：下學期後端要 Google 登入憑證才認得是本人（shared/arena.js；2026-12-28） */
+  ARENA_AUTH: true,
+
   /* ── 闖關路線：依進度解鎖（老師 2026-11-18 定案）─────────────
      一律從程式設計開始；判斷寫在 shared/route.js，闖關基地、程式關卡頁、閱讀測驗、
      運算思維、教師端都看這一份。上面的備課模式（OPEN_ALL_UNITS）開著時全部開放。
