@@ -1053,7 +1053,7 @@ function cloudState(st, why) {
 const goMap = () => { Promise.race([STORE ? STORE.flush() : 0, new Promise(x => setTimeout(x, 1500))]).then(() => { location.href = 'scratch.html'; }); };   // 先存完再走
 $('#bMap').onclick = e => { e.preventDefault(); goMap(); };
 function showOffline(why) { modal(`<p class="big">📡</p><h2>讀不到你的存檔</h2><p>遊戲進度存在你的帳號裡，要先連上雲端才能開始。請檢查網路再試一次，一直這樣請找老師。</p><p class="m"></p>`, [['重新整理', () => location.reload(), 1], ['回程式設計', goMap]]); $('#box .m').textContent = why ? '原因：' + why : ''; }
-function showLocked(g) { modal(`<p class="big">🔒</p><h2>守護晨星燈塔還沒開放</h2><p>程式設計十關都完成就會開放。目前 <b>${g.done}／${g.total}</b> 關。</p><p class="m">程式拼圖拼對（2⭐）就算完成；第 5、10 關做完實作體驗就算完成。</p>`, [['回程式設計', goMap, 1]]); }
+function showLocked(g) { modal(`<p class="big">🔒</p><h2>守護晨星燈塔還沒開放</h2><p>程式設計十關都完成就會開放。目前 <b>${g.done}／${g.total}</b> 關。</p><p class="m">積木拼圖基本題過關（2⭐）就算完成；第 5、10 關做完實作體驗就算完成。</p>`, [['回程式設計', goMap, 1]]); }
 /* 開機：先讀雲端存檔、確認十關都完成，才顯示首頁 */
 function boot() {
   sky(); requestAnimationFrame(loop); modal('<h2>正在讀取你的存檔…</h2>'); if (document.fonts) document.fonts.ready.then(() => { if (!G) sky(); });

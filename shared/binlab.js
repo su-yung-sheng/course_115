@@ -104,7 +104,7 @@
     s.id = 'bn-style'; s.textContent = CSS;
     document.head.appendChild(s);
   }
-  var NAME = { pos: '🔵 位置', lo: '🟢 開始位置', hi: '🟣 結束位置' };
+  var NAME = { pos: '🔵 正中間', lo: '🟢 左界', hi: '🟣 右界' };
 
   function mount(host, opts) {
     ensureStyle();
@@ -119,7 +119,7 @@
 
     function start(i) {
       R = rounds[i]; lo = 1; hi = R.data.length; pos = 0; phase = 'mid'; cmps = 0; midTry = 0;
-      msg = { t: '開始位置 ＝ 1、結束位置 ＝ ' + R.data.length + '（整列都還在範圍裡）。先算<b>中間</b>：把 🔵 位置拖到 無條件捨去((開始＋結束) ÷ 2) 那一格。', c: 'info' };
+      msg = { t: '左界 ＝ 1、右界 ＝ ' + R.data.length + '（整列都還在範圍裡）。先算<b>中間</b>：把 🔵 正中間拖到 (左界＋右界) ÷ 2 那一格（有小數就捨去）。', c: 'info' };
     }
     function L() { return R.data.length; }
     function render() {
@@ -136,9 +136,9 @@
       }
       var ended = phase === 'hit' || phase === 'miss';
       var tip = finished
-        ? '<div class="ph">✅ 兩輪都跑完了</div>每比一次就把範圍砍掉一半；找不到的時候，開始位置會跑到結束位置的右邊。'
+        ? '<div class="ph">✅ 兩輪都跑完了</div>每比一次就把範圍砍掉一半；找不到的時候，左界會跑到右界的右邊。'
         : '<div class="ph">✂️ 拖邊界：第 ' + (ri + 1) + ' 輪（共 2 輪）</div>' +
-          '要找的數字（答案）：<span class="bn-want">' + R.target + '</span>　資料已經由小排到大。<br>' +
+          '要找的數字：<span class="bn-want">' + R.target + '</span>　資料已經由小排到大。<br>' +
           '三支箭頭都要<b>拖</b>到格子上（拖不順：先點箭頭、再點格子）。找到了，或範圍空了，就按「🛑 停下來」。';
       var tokOn = { pos: phase === 'mid', lo: phase === 'cmp', hi: phase === 'cmp' };
       host.innerHTML =
@@ -147,19 +147,19 @@
           return '<span class="bn-tok ' + t + (held === t ? ' held' : '') + (tokOn[t] ? '' : ' off') + '" data-tok="' + t + '" role="button" tabindex="0">' + NAME[t] + '</span>';
         }).join('') + (ended ? '<button class="bn-stop" id="bn-go">下一輪 →</button>' : '<button class="bn-stop" id="bn-stop">🛑 停下來</button>') + '</div>') +
         '<div class="bn-row">' + cells + '</div>' +
-        '<div class="bn-vars"><span>開始位置 <b>' + lo + '</b></span><span>結束位置 <b>' + hi + '</b></span>' +
-          '<span>位置 <b>' + (phase === 'mid' ? '？' : pos) + '</b></span><span>比了 <b>' + cmps + '</b> 次</span></div>' +
-        (phase === 'cmp' ? '<div class="bn-msg info" style="margin-top:4px">比一次：答案 <b>' + R.target + '</b> 和第 ' + pos + ' 項（<b>' + R.data[pos - 1] + '</b>）—— ' +
-          '一樣就停；答案比較大 ⇒ 把 🟢 開始位置拖到 位置＋1；答案比較小 ⇒ 把 🟣 結束位置拖到 位置−1。</div>' : '') +
+        '<div class="bn-vars"><span>左界 <b>' + lo + '</b></span><span>右界 <b>' + hi + '</b></span>' +
+          '<span>正中間 <b>' + (phase === 'mid' ? '？' : pos) + '</b></span><span>比了 <b>' + cmps + '</b> 次</span></div>' +
+        (phase === 'cmp' ? '<div class="bn-msg info" style="margin-top:4px">比一次：要找的 <b>' + R.target + '</b> 和第 ' + pos + ' 項（<b>' + R.data[pos - 1] + '</b>）—— ' +
+          '一樣就停；要找的比較大 ⇒ 把 🟢 左界拖到 🔵 的右邊一格；比較小 ⇒ 把 🟣 右界拖到 🔵 的左邊一格。</div>' : '') +
         '<div class="bn-need"><span class="' + (results.indexOf('hit') >= 0 ? 'ok' : '') + '">' + (results.indexOf('hit') >= 0 ? '✅' : '⬜') + ' 找得到 ⇒ 停</span>' +
-          '<span class="' + (results.indexOf('miss') >= 0 ? 'ok' : '') + '">' + (results.indexOf('miss') >= 0 ? '✅' : '⬜') + ' 找不到 ⇒ 開始 > 結束才停</span></div>' +
+          '<span class="' + (results.indexOf('miss') >= 0 ? 'ok' : '') + '">' + (results.indexOf('miss') >= 0 ? '✅' : '⬜') + ' 找不到 ⇒ 範圍空了才停</span></div>' +
         (msg ? '<div class="bn-msg ' + msg.c + '" id="bn-msg">' + msg.t + '</div>' : '') +
-        (finished ? '<div class="bn-sum">★ 二元搜尋每比一次就<b>砍掉一半</b>：新的範圍<b>不包含</b>剛比過的那一格（位置＋1、位置−1），' +
-          '中間算出小數就<b>無條件捨去</b>。<br>找不到的時候不用一格一格看完 —— <b>開始位置跑到結束位置右邊</b>（範圍空了）就可以斷定根本不在。' +
+        (finished ? '<div class="bn-sum">★ 每比一次就<b>砍掉一半</b>：新的範圍<b>不包含</b>剛比過的那一格（從它的隔壁開始），' +
+          '中間算出小數就<b>小數去掉</b>。<br>找不到的時候不用一格一格看完 —— <b>左界跑到右界右邊</b>（範圍空了）就可以斷定根本不在。' +
           '<br>做錯 ' + wrong + ' 次。<div><button class="bn-next" id="bn-next">看懂了，下一步 →</button></div></div>' : '');
       bind();
     }
-    function say(t, c) { msg = { t: t, c: c || 'info' }; }
+    function say(t, c) { msg = { t: t, c: c || 'info' }; if (c === 'bad' && opts.onMiss) opts.onMiss(); }
 
     function put(tok, k) {
       if (finished || passed || phase === 'hit' || phase === 'miss') return;
@@ -167,45 +167,45 @@
         if (phase !== 'mid') {
           wrong++;
           return say(phase === 'empty'
-            ? '✋ 開始位置 ' + lo + ' 已經跑到結束位置 ' + hi + ' 的右邊 —— <b>範圍空了</b>，不用再算中間，按「🛑 停下來」。'
+            ? '✋ 左界 ' + lo + ' 已經跑到右界 ' + hi + ' 的右邊 —— <b>範圍空了</b>，不用再算中間，按「🛑 停下來」。'
             : '✋ 這一格已經比過了 —— 先決定要搬哪一條邊界（或找到了就停）。', 'bad'), render();
         }
         var m = midOf(lo, hi);
         if (k === m) {
           pos = m; phase = 'cmp'; cmps++;
-          say('位置 ＝ 無條件捨去((' + lo + ' ＋ ' + hi + ') ÷ 2) ＝ ' + m + ' ⇒ 拿答案和第 ' + m + ' 項（' + R.data[m - 1] + '）比。', 'info');
+          say('正中間 ＝ (' + lo + ' ＋ ' + hi + ') ÷ 2，小數捨去 ＝ ' + m + ' ⇒ 拿它和第 ' + m + ' 項（' + R.data[m - 1] + '）比。', 'info');
         } else {
           wrong++; midTry++;
           var x = (lo + hi) / 2;
-          say('✋ 不是第 ' + k + ' 格。中間要用算的：（開始 ' + lo + ' ＋ 結束 ' + hi + '）÷ 2 ＝ ' +
-              (midTry >= 2 ? x + (x % 1 ? '，小數<b>無條件捨去</b> ⇒ ' + m : '') : '？' + ((lo + hi) % 2 ? '（算出小數的話，<b>無條件捨去</b>）' : '')) + '。', 'bad');
+          say('✋ 不是第 ' + k + ' 格。中間要用算的：（左界 ' + lo + ' ＋ 右界 ' + hi + '）÷ 2 ＝ ' +
+              (midTry >= 2 ? x + (x % 1 ? '，小數<b>小數去掉</b> ⇒ ' + m : '') : '？' + ((lo + hi) % 2 ? '（算出小數的話，<b>小數去掉</b>）' : '')) + '。', 'bad');
         }
         return render();
       }
       /* 搬邊界 */
       if (phase !== 'cmp') {
         wrong++;
-        return say(phase === 'empty' ? '✋ 範圍已經空了，按「🛑 停下來」。' : '✋ 先算中間：把 🔵 位置拖到中間那一格。', 'bad'), render();
+        return say(phase === 'empty' ? '✋ 範圍已經空了，按「🛑 停下來」。' : '✋ 先算中間：把 🔵 正中間拖到中間那一格。', 'bad'), render();
       }
       var v = R.data[pos - 1], t = R.target;
       if (v === t) { wrong++; return say('✋ 第 ' + pos + ' 項就是 ' + t + ' —— 找到了，按「🛑 停下來」，不用再搬邊界。', 'bad'), render(); }
       var want = t > v ? 'lo' : 'hi';
       if (tok !== want) {
         wrong++;
-        return say('✋ 答案 ' + t + (t > v ? ' 比 ' + v + ' <b>大</b> ⇒ 只可能在<b>右半邊</b> ⇒ 要搬的是 🟢 <b>開始位置</b>（左邊那一半整個不要了）。'
-                                           : ' 比 ' + v + ' <b>小</b> ⇒ 只可能在<b>左半邊</b> ⇒ 要搬的是 🟣 <b>結束位置</b>（右邊那一半整個不要了）。'), 'bad'), render();
+        return say('✋ 要找的 ' + t + (t > v ? ' 比 ' + v + ' <b>大</b> ⇒ 只可能在<b>右半邊</b> ⇒ 要搬的是 🟢 <b>左界</b>（左邊那一半整個不要了）。'
+                                           : ' 比 ' + v + ' <b>小</b> ⇒ 只可能在<b>左半邊</b> ⇒ 要搬的是 🟣 <b>右界</b>（右邊那一半整個不要了）。'), 'bad'), render();
       }
       var to = tok === 'lo' ? pos + 1 : pos - 1;
       if (k !== to) {
         wrong++;
         return say(k === pos
-          ? '✋ 第 ' + pos + ' 項<b>已經比過了</b>，它不是答案 —— 新的範圍<b>不包含</b>它：' + (tok === 'lo' ? '開始位置 ＝ 位置 ＋ 1' : '結束位置 ＝ 位置 − 1') + '。'
-          : '✋ ' + NAME[tok] + '要搬到 ' + (tok === 'lo' ? '位置 ＋ 1' : '位置 − 1') + '（緊鄰剛比過的那一格）—— 搬太遠會把答案一起砍掉。', 'bad'), render();
+          ? '✋ 第 ' + pos + ' 項<b>已經比過了</b>，它不是要找的 —— 新的範圍<b>不包含</b>它：' + (tok === 'lo' ? '左界要放在 🔵 的右邊一格' : '右界要放在 🔵 的左邊一格') + '。'
+          : '✋ ' + NAME[tok] + '要搬到 ' + (tok === 'lo' ? '🔵 的右邊一格' : '🔵 的左邊一格') + '（緊鄰剛比過的那一格）—— 搬太遠會把答案一起砍掉。', 'bad'), render();
       }
       if (tok === 'lo') lo = to; else hi = to;
       if (lo > hi) {
         phase = 'empty';
-        say('開始位置 ' + lo + ' ＞ 結束位置 ' + hi + ' —— 範圍裡<b>一格都不剩</b>了。現在該怎麼做？', 'info');
+        say('左界 ' + lo + ' ＞ 右界 ' + hi + ' —— 範圍裡<b>一格都不剩</b>了。現在該怎麼做？', 'info');
       } else {
         phase = 'mid';
         say('砍掉一半，剩第 ' + lo + '～' + hi + ' 項（' + (hi - lo + 1) + ' 格）。再算一次中間。', 'info');
@@ -217,17 +217,17 @@
       if (phase === 'cmp' && R.data[pos - 1] === R.target) {
         phase = 'hit'; results.push('hit');
         var seqN = R.data.indexOf(R.target) + 1;
-        say('✅ 〈答案 = 第(位置)項〉成立 ⇒ 停！找到了，位於第 ' + pos + ' 個數字。二元搜尋比了 <b>' + cmps + '</b> 次（循序搜尋要比 ' + seqN + ' 次）。', 'good');
+        say('✅ 就是它 ⇒ 停！找到了，在第 ' + pos + ' 項。只比了 <b>' + cmps + '</b> 次（一個一個找要比 ' + seqN + ' 次）。', 'good');
         return render();
       }
       if (phase === 'empty') {
         phase = 'miss'; results.push('miss');
-        say('✅ 〈開始位置 > 結束位置〉成立 ⇒ 停！範圍空了 ⇒ 沒有符合的數字。只比了 <b>' + cmps + '</b> 次就能斷定（循序搜尋要把 ' + L() + ' 項全部比完）。', 'good');
+        say('✅ 左界跑到右界右邊了 ⇒ 停！範圍空了 ⇒ 沒有符合的數字。只比了 <b>' + cmps + '</b> 次就能斷定（一個一個找要把 ' + L() + ' 項全部比完）。', 'good');
         return render();
       }
       wrong++;
       say('✋ 還不能停：' + (phase === 'mid' ? '這一回合還沒比（先算中間）' : '第 ' + pos + ' 項是 ' + R.data[pos - 1] + '，不是 ' + R.target) +
-          '，範圍也還沒空（開始 ' + lo + ' ≤ 結束 ' + hi + '）。', 'bad');
+          '，範圍也還沒空（左界 ' + lo + '、右界 ' + hi + '）。', 'bad');
       render();
     }
     function nextRound() {
@@ -238,6 +238,7 @@
         else if (results.indexOf('miss') < 0) rounds.push(makeRound(n, false));
         else { finished = true; msg = null; return render(); }
       }
+      if (opts.onStage) opts.onStage();
       start(ri);
       render();
     }
@@ -303,6 +304,8 @@
 
     return {
       destroy: function () { host.innerHTML = ''; },
+      /* 愛心用完、離開回來：只換這一輪 */
+      again: function () { if (finished || phase === 'hit' || phase === 'miss') return false; rounds[ri] = makeRound(n, results.indexOf('hit') < 0 && (results.indexOf('miss') >= 0 || R.data.indexOf(R.target) >= 0)); held = null; start(ri); render(); return true; },
       _put: put, _stop: stop, _next: nextRound,
       _state: function () { return { ri: ri, lo: lo, hi: hi, pos: pos, phase: phase, cmps: cmps, wrong: wrong, results: results.slice(), finished: finished, passed: passed, R: R, msg: msg && msg.t }; }
     };
@@ -312,12 +315,13 @@
 
   function goal() {
     return {
-      why: '自己算中間、自己決定砍哪一半 —— 這一步把<b>邊界本身</b>拖過去，＋1／−1 和「範圍空了」都要你親手做出來。',
-      pass: '親手拖 🔵 位置、🟢 開始位置、🟣 結束位置，在對的時候按「🛑 停下來」—— 跑完 <b>2 輪</b>：一輪找得到、一輪找不到。'
+      why: '自己算中間、自己決定砍哪一半 —— 這一步把<b>邊界本身</b>拖過去，連「範圍空了」都要你親手做出來。',
+      pass: '親手拖 🔵 正中間、🟢 左界、🟣 右界，在對的時候按「🛑 停下來」—— 跑完 <b>2 輪</b>：一輪找得到、一輪找不到。'
     };
   }
 
   global.BINLAB = {
+    STAY: true, vary: function () { return { n: 11 + Math.floor(Math.random() * 5), seed: Math.random() }; },
     goal: goal,
     VERSION: VERSION,
     RULE: RULE,

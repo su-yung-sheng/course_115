@@ -24,13 +24,13 @@
 
   var VERSION = '2026-12-17-tracelab';
   var CODE = [
-    '定義 找出最小值位置',
-    '　變數 資料位置 設為 1',
-    '　變數 最小值位置 設為 1',
-    '　重複 清單 原始資料 的長度 次',
-    '　　如果 第(資料位置)項 < 第(最小值位置)項 那麼',
-    '　　　變數 最小值位置 設為 資料位置',
-    '　　變數 資料位置 改變 1'
+    '📋 做事的順序',
+    '　🔵 放在第 1 格',
+    '　🟠 也放在第 1 格（先當作它最小）',
+    '　每一格都做一次：',
+    '　　🔵 這一格，比 🟠 那一格小嗎？',
+    '　　　比較小 → 把 🟠 搬過來',
+    '　　🔵 往下一格'
   ];
 
   /* ── 規則（純函式）──────────────────────────────── */
@@ -115,8 +115,8 @@
     var a = opts.data ? opts.data.slice() : makeData(n);
     n = a.length;
     var dp = 1, mp = 1, phase = 'move', cmp = 0, wrong = 0, finished = false, passed = false;
-    var held = null, msg = { t: '程式先把<b>資料位置</b>和<b>最小值位置</b>都設成 1（先假設第 1 項最小）。第 1 項就是它自己，不必比 —— ' +
-                              '把 🔵 <b>資料位置</b>往下<b>拖一格</b>。', c: 'info' };
+    var held = null, msg = { t: '🔵 和 🟠 一開始都在第 1 格（先當作第 1 項最小）。它自己不必和自己比 —— ' +
+                              '把 🔵 <b>看到哪裡</b>往下<b>拖一格</b>。', c: 'info' };
 
     host.className = 'tr' + (opts.big ? ' tr-big' : '');
     render();
@@ -125,8 +125,8 @@
     function render() {
       var tip = finished
         ? '<div class="ph">✅ 跑完了！</div>每一項都看過了 —— 最小的在第 <b>' + mp + '</b> 項（' + a[mp - 1] + '）。'
-        : '<div class="ph">🤖 換你當電腦：一步一步跑「找出最小值位置」</div>' +
-          '兩支箭頭就是程式裡的兩個變數，<b>都要你親手拖</b>（拖不順：先點箭頭、再點那一格）。' +
+        : '<div class="ph">🤖 換你當電腦：找出最小的在第幾項</div>' +
+          '兩支箭頭<b>都要你親手拖</b>（拖不順：先點箭頭、再點那一格）。' +
           '電腦沒有眼睛 —— 它一次只能比兩個，而且要靠箭頭<b>記住</b>。';
       var cells = a.map(function (v, i) {
         var k = i + 1, cls = 'tr-cell' + (k === dp && !finished ? ' dp' : '') + (k === mp ? ' mp' : '') + (k < dp && !finished ? ' done' : '');
@@ -137,17 +137,17 @@
       var ask = '';
       if (!finished && phase === 'decide') {
         ask = '<div class="tr-ask">比一次：第 ' + dp + ' 項（<b>' + a[dp - 1] + '</b>）＜ 第 ' + mp + ' 項（<b>' + a[mp - 1] + '</b>）嗎？<br>' +
-              '比較小 ⇒ 把 🟠 <b>最小值位置</b>拖到第 ' + dp + ' 項；沒有比較小 ⇒ ' +
+              '比較小 ⇒ 把 🟠 <b>目前最小</b>拖到第 ' + dp + ' 項；沒有比較小 ⇒ ' +
               '<button class="tr-btn" id="tr-keep">不用換 →</button></div>';
       }
       host.innerHTML =
         '<div class="tr-tip">' + tip + '</div>' +
         (finished ? '' : '<div class="tr-toks">' +
-          '<span class="tr-tok dp' + (held === 'dp' ? ' held' : '') + (phase !== 'move' ? ' off' : '') + '" data-tok="dp">🔵 資料位置</span>' +
-          '<span class="tr-tok mp' + (held === 'mp' ? ' held' : '') + (phase !== 'decide' ? ' off' : '') + '" data-tok="mp">🟠 最小值位置</span>' +
+          '<span class="tr-tok dp' + (held === 'dp' ? ' held' : '') + (phase !== 'move' ? ' off' : '') + '" data-tok="dp">🔵 看到哪裡</span>' +
+          '<span class="tr-tok mp' + (held === 'mp' ? ' held' : '') + (phase !== 'decide' ? ' off' : '') + '" data-tok="mp">🟠 目前最小</span>' +
           '<span style="color:#64748b;font-weight:700">' + (held ? '👉 現在點一格' : (phase === 'move' ? '← 這一步拖 🔵' : '← 這一步決定 🟠')) + '</span></div>') +
         '<div class="tr-row">' + cells + '</div>' +
-        '<div class="tr-vars"><span>資料位置 <b>' + (finished ? n + 1 : dp) + '</b></span><span>最小值位置 <b>' + mp + '</b></span>' +
+        '<div class="tr-vars"><span>看到哪裡 <b>' + (finished ? n + 1 : dp) + '</b></span><span>目前最小 <b>' + mp + '</b></span>' +
           '<span>比了 <b>' + cmp + '</b> 次</span></div>' +
         ask +
         (msg ? '<div class="tr-msg ' + msg.c + '" id="tr-msg">' + msg.t + '</div>' : '') +
@@ -155,61 +155,61 @@
           return '<div' + (i === line() ? ' class="now"' : '') + '>' + t.replace(/</g, '&lt;') + '</div>';
         }).join('') + '</div>' +
         (finished ? '<div class="tr-sum">★ ' + n + ' 個數字，比了 <b>' + cmp + ' 次</b>（第 1 項不必和自己比）。' +
-          '電腦記的是<b>第幾項</b>（最小值位置），不是那個數字 —— 等一下要把它<b>搬走、刪掉</b>，要知道它在哪裡。' +
+          '🟠 記的是<b>第幾項</b>，不是那個數字 —— 等一下要把它<b>搬走、刪掉</b>，要知道它在哪裡。' +
           '<br>拖錯 ' + wrong + ' 次。' +
           '<div><button class="tr-next" id="tr-next">看懂了，下一步 →</button></div></div>' : '');
       bind();
     }
-    function say(t, c) { msg = { t: t, c: c || 'info' }; }
+    function say(t, c) { msg = { t: t, c: c || 'info' }; if (c === 'bad' && opts.onMiss) opts.onMiss(); }
 
     /* 把某一支箭頭放到第 k 格 */
     function put(tok, k) {
       if (finished || passed || !tok || !k) return;
       if (tok === 'dp') {
-        if (phase !== 'move') { say('這一步要決定的是 🟠 <b>最小值位置</b>（換不換）—— 資料位置等比完再往下。', 'info'); return render(); }
+        if (phase !== 'move') { say('這一步要決定的是 🟠 <b>目前最小</b>（換不換）—— 看到哪裡等比完再往下。', 'info'); return render(); }
         var want = expect(a, dp, mp, 'move').dp;
         if (k === want) {
           dp = k; phase = 'decide';
-          say('資料位置 改變 1 ⇒ 現在看第 ' + dp + ' 項。', 'info');
+          say('往下一格 ⇒ 現在看第 ' + dp + ' 項。', 'info');
         } else if (k === dp) {
-          wrong++; say('✋ 資料位置還停在第 ' + dp + ' 項 —— <b>忘了往下一格</b>的話，電腦會一直比同一個，永遠停不下來。', 'bad');
+          wrong++; say('✋ 看到哪裡還停在第 ' + dp + ' 項 —— <b>忘了往下一格</b>的話，電腦會一直比同一個，永遠停不下來。', 'bad');
         } else if (k > want) {
-          wrong++; say('✋ 資料位置一次只能 <b>改變 1</b>（往下 1 格）—— 跳過的那一項就沒比到了，萬一最小的就在那裡呢？', 'bad');
+          wrong++; say('✋ 看到哪裡一次只能往下 <b>1 格</b>—— 跳過的那一項就沒比到了，萬一最小的就在那裡呢？', 'bad');
         } else {
-          wrong++; say('✋ 資料位置只會<b>往下</b>走（改變 1），不會回頭 —— 前面比過的不用再比。', 'bad');
+          wrong++; say('✋ 看到哪裡只會<b>往下</b>走，不會回頭 —— 前面比過的不用再比。', 'bad');
         }
         return render();
       }
       /* tok === 'mp' */
-      if (phase !== 'decide') { say('這一步要先把 🔵 <b>資料位置</b>往下一格。', 'info'); return render(); }
+      if (phase !== 'decide') { say('這一步要先把 🔵 <b>看到哪裡</b>往下一格。', 'info'); return render(); }
       if (k !== dp) {
-        wrong++; say('✋ 最小值位置只能換成<b>現在正在看的這一項</b>（第 ' + dp + ' 項，也就是資料位置）—— 程式寫的是「最小值位置 設為 資料位置」。', 'bad');
+        wrong++; say('✋ 目前最小只能換成<b>現在正在看的這一項</b>（第 ' + dp + ' 項，也就是 🔵 停的地方）。', 'bad');
         return render();
       }
       if (expect(a, dp, mp, 'decide').swap) {
         cmp++; mp = dp;
-        say('✅ ' + a[dp - 1] + ' 比較小 ⇒ 最小值位置換成第 ' + dp + ' 項。', 'good');
+        say('✅ ' + a[dp - 1] + ' 比較小 ⇒ 目前最小換成第 ' + dp + ' 項。', 'good');
         step();
       } else {
-        wrong++; say('✋ 第 ' + dp + ' 項是 ' + a[dp - 1] + '，<b>沒有</b>比目前最小的 ' + a[mp - 1] + ' 小 —— 最小值位置<b>不用換</b>。', 'bad');
+        wrong++; say('✋ 第 ' + dp + ' 項是 ' + a[dp - 1] + '，<b>沒有</b>比目前最小的 ' + a[mp - 1] + ' 小 —— 目前最小<b>不用換</b>。', 'bad');
         render();
       }
     }
     function keep() {
       if (finished || passed || phase !== 'decide') return;
       if (expect(a, dp, mp, 'decide').swap) {
-        wrong++; say('✋ 第 ' + dp + ' 項是 ' + a[dp - 1] + '，<b>比</b>目前最小的 ' + a[mp - 1] + ' 還小 —— 要把 🟠 最小值位置<b>搬過來</b>。' +
+        wrong++; say('✋ 第 ' + dp + ' 項是 ' + a[dp - 1] + '，<b>比</b>目前最小的 ' + a[mp - 1] + ' 還小 —— 要把 🟠 目前最小<b>搬過來</b>。' +
                      '<br>（不搬的話，比完了也記不住它。）', 'bad');
         return render();
       }
       cmp++;
-      say('對 —— ' + a[dp - 1] + ' 沒有比 ' + a[mp - 1] + ' 小，最小值位置維持第 ' + mp + ' 項。', 'good');
+      say('對 —— ' + a[dp - 1] + ' 沒有比 ' + a[mp - 1] + ' 小，目前最小維持第 ' + mp + ' 項。', 'good');
       step();
     }
     /* 這一項比完了：還有下一項就回到「往下一格」，不然結束 */
     function step() {
       if (dp >= n) { finished = true; msg = null; }
-      else { phase = 'move'; msg.t += '<br>接著把 🔵 資料位置往下一格。'; }
+      else { phase = 'move'; msg.t += '<br>接著把 🔵 看到哪裡往下一格。'; }
       render();
     }
 
@@ -236,7 +236,7 @@
         drag.moved = true;
         drag.ghost = document.createElement('div');
         drag.ghost.className = 'tr-ghost';
-        drag.ghost.textContent = drag.t === 'dp' ? '🔵 資料位置' : '🟠 最小值位置';
+        drag.ghost.textContent = drag.t === 'dp' ? '🔵 看到哪裡' : '🟠 目前最小';
         document.body.appendChild(drag.ghost);
       }
       drag.ghost.style.left = (e.clientX - 50) + 'px'; drag.ghost.style.top = (e.clientY - 16) + 'px';
@@ -287,12 +287,13 @@
 
   function goal() {
     return {
-      why: '你一眼就看得出誰最小，電腦不行 —— 它一次只能比兩個，要靠兩個變數記著。這一步<b>換你當電腦</b>，一步一步跑一次。',
+      why: '你一眼就看得出誰最小，電腦不行 —— 它一次只能比兩個，要靠兩支箭頭記著。這一步<b>換你當電腦</b>，一步一步跑一次。',
       pass: '親手拖 🔵 <b>資料位置</b>（每次往下 1 格）和 🟠 <b>最小值位置</b>（比較小才換），把一組資料<b>全部比完</b>，找到最小的在第幾項。'
     };
   }
 
   global.TRACELAB = {
+    STAY: true, vary: function () { return { n: 5 + Math.floor(Math.random() * 3), seed: Math.random() }; },
     goal: goal,
     VERSION: VERSION,
     RULE: RULE,

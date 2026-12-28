@@ -27,14 +27,14 @@
 
   var VERSION = '2026-12-18-seqlab';
   var CODE = [
-    '當角色被點擊',
-    '　詢問 請輸入要搜尋的數字（1-100）： 並等待',
-    '　變數 位置 設為 1',
-    '　重複直到 〈位置 > 清單 原始資料 的長度〉 或 〈答案 = 第(位置)項〉',
-    '　　說出 目前比對的數字是…',
-    '　　變數 位置 改變 1',
-    '　如果 位置 > 清單 原始資料 的長度 那麼 說出 沒有符合的數字',
-    '　否則 說出 找到了，位於第(位置)個數字'
+    '📋 做事的順序',
+    '　先問要找哪個數字',
+    '　🔵 手指放在第 1 項',
+    '　一直往下看，直到「就是它」或者「走出去了」：',
+    '　　看看這一項是多少',
+    '　　🔵 往下一格',
+    '　走出去了 → 說「沒有」',
+    '　就是它 → 說它在第幾項'
   ];
 
   /* ── 規則（純函式）──────────────────────────────── */
@@ -115,7 +115,7 @@
     var rounds = opts.rounds ? opts.rounds.slice() : [makeRound(n, true), makeRound(n, false)];
     var ri = 0, R = rounds[0], pos = 1, cmps = 0, wrong = 0, held = false, passed = false;
     var finished = false, roundEnd = null, results = [];
-    var msg = { t: '程式先把<b>位置</b>設為 1 —— 從第 1 項開始看。', c: 'info' };
+    var msg = { t: '🔵 <b>手指</b>先放在第 1 項，從這裡開始看。', c: 'info' };
 
     host.className = 'sq' + (opts.big ? ' sq-big' : '');
     render();
@@ -131,42 +131,42 @@
           '<span class="sq-num">' + v + '</span><span class="sq-idx">第 ' + k + ' 項</span></div>';
       }).join('') +
         '<div class="sq-cell end' + (pos === L + 1 ? ' at' : '') + '" data-cell="' + (L + 1) + '"><span class="sq-mk">' + (pos === L + 1 ? '🔵' : '') + '</span>' +
-        '<span class="sq-num">超過<br>長度</span><span class="sq-idx">第 ' + (L + 1) + ' 格</span></div>';
+        '<span class="sq-num">走出<br>去了</span><span class="sq-idx">第 ' + (L + 1) + ' 格</span></div>';
       var tip = finished
-        ? '<div class="ph">✅ 兩輪都跑完了</div>找得到 —— 停在那一格；找不到 —— 一路走到<b>超過長度</b>才停。'
+        ? '<div class="ph">✅ 兩輪都跑完了</div>找得到 —— 停在那一格；找不到 —— 一路走到<b>最後面的外面</b>才停。'
         : '<div class="ph">🤖 換你當電腦：第 ' + (ri + 1) + ' 輪（共 2 輪）</div>' +
           '要找的數字（答案）：<span class="sq-want">' + R.target + '</span><br>' +
-          '把 🔵 <b>位置</b>一格一格<b>拖</b>下去（不能跳）。兩個停止條件<b>有一個成立</b>，就按「🛑 停下來」。（拖不順：先點 🔵、再點那一格）';
+          '把 🔵 <b>手指</b>一格一格<b>拖</b>下去（不能跳）。<b>找到了</b>，或者<b>走出去了</b>，就按「🛑 停下來」。（拖不順：先點 🔵、再點那一格）';
       host.innerHTML =
         '<div class="sq-tip">' + tip + '</div>' +
-        (finished ? '' : '<div class="sq-bar"><span class="sq-tok' + (held ? ' held' : '') + '" id="sq-tok" role="button" tabindex="0">🔵 位置</span>' +
+        (finished ? '' : '<div class="sq-bar"><span class="sq-tok' + (held ? ' held' : '') + '" id="sq-tok" role="button" tabindex="0">🔵 手指</span>' +
           (roundEnd ? '<button class="sq-stop" id="sq-go">下一輪 →</button>' : '<button class="sq-stop" id="sq-stop">🛑 停下來</button>') + '</div>') +
         '<div class="sq-row">' + cells + '</div>' +
-        '<div class="sq-vars"><span>位置 <b>' + pos + '</b></span><span>長度 <b>' + L + '</b></span><span>比了 <b>' + cmps + '</b> 次</span></div>' +
+        '<div class="sq-vars"><span>手指在第 <b>' + pos + '</b> 格</span><span>一共 <b>' + L + '</b> 項</span><span>比了 <b>' + cmps + '</b> 次</span></div>' +
         '<div class="sq-need"><span class="' + (results.indexOf('hit') >= 0 ? 'ok' : '') + '">' + (results.indexOf('hit') >= 0 ? '✅' : '⬜') + ' 找得到 ⇒ 停</span>' +
-          '<span class="' + (results.indexOf('end') >= 0 ? 'ok' : '') + '">' + (results.indexOf('end') >= 0 ? '✅' : '⬜') + ' 找不到 ⇒ 走到超過長度才停</span></div>' +
+          '<span class="' + (results.indexOf('end') >= 0 ? 'ok' : '') + '">' + (results.indexOf('end') >= 0 ? '✅' : '⬜') + ' 找不到 ⇒ 走出去才停</span></div>' +
         (msg ? '<div class="sq-msg ' + msg.c + '" id="sq-msg">' + msg.t + '</div>' : '') +
         '<div class="sq-code">' + CODE.map(function (t, i) { return '<div' + (i === line() ? ' class="now"' : '') + '>' + esc(t) + '</div>'; }).join('') + '</div>' +
-        (finished ? '<div class="sq-sum">★ 循序搜尋的迴圈有<b>兩個</b>停止條件，用「或」接起來：<b>找到了</b>，或<b>位置超過長度</b>（全部看完都沒有）。' +
-          '少了後面那一個，找不到的時候程式會一直往下、永遠停不下來。<br>' +
+        (finished ? '<div class="sq-sum">★ 停下來的原因有<b>兩種</b>：<b>找到了</b>，或者<b>走出去了</b>（全部看完都沒有）。' +
+          '少了後面那一個，找不到的時候會一直往下、永遠停不下來。<br>' +
           '這一輪 ' + len() + ' 筆資料：最少比 1 次（第 1 項就是），最多比 ' + len() + ' 次（找不到，或在最後一項）。做錯 ' + wrong + ' 次。' +
           '<div><button class="sq-next" id="sq-next">看懂了，下一步 →</button></div></div>' : '');
       bind();
     }
-    function say(t, c) { msg = { t: t, c: c || 'info' }; }
+    function say(t, c) { msg = { t: t, c: c || 'info' }; if (c === 'bad' && opts.onMiss) opts.onMiss(); }
 
     function move(k) {
       if (finished || passed || roundEnd) return;
       var s = stopOf(R.data, R.target, pos);
-      if (s === 'hit') { wrong++; say('✋ 第 ' + pos + ' 項就是 ' + R.target + ' —— 〈答案 = 第(位置)項〉<b>成立了</b>，要<b>停下來</b>。再往下走就是白比。', 'bad'); return render(); }
-      if (s === 'end') { wrong++; say('✋ 位置已經<b>超過長度</b>了（' + pos + ' > ' + len() + '）—— 〈位置 > 長度〉成立，要<b>停下來</b>。', 'bad'); return render(); }
+      if (s === 'hit') { wrong++; say('✋ 第 ' + pos + ' 項就是 ' + R.target + ' —— <b>就是它</b>，要<b>停下來</b>。再往下走就是白比。', 'bad'); return render(); }
+      if (s === 'end') { wrong++; say('✋ 手指已經<b>走出去</b>了（只有 ' + len() + ' 項）—— 後面沒有了，要<b>停下來</b>。', 'bad'); return render(); }
       if (k === pos + 1) {
         cmps++; pos = k;
-        say('第 ' + (pos - 1) + ' 項不是 ' + R.target + ' ⇒ 位置 改變 1，現在看' + (pos > len() ? '「超過長度」那一格' : '第 ' + pos + ' 項') + '。', 'info');
+        say('第 ' + (pos - 1) + ' 項不是 ' + R.target + ' ⇒ 往下一格，現在看' + (pos > len() ? '「走出去了」那一格' : '第 ' + pos + ' 項') + '。', 'info');
       } else if (k === pos) {
-        wrong++; say('✋ 位置還停在第 ' + pos + ' 項 —— 不是目標就要<b>往下一格</b>（位置 改變 1）。', 'bad');
+        wrong++; say('✋ 手指還停在第 ' + pos + ' 項 —— 不是它，就要<b>往下一格</b>。', 'bad');
       } else if (k > pos + 1) {
-        wrong++; say('✋ <b>不能跳</b>：位置一次只改變 1。跳過的那一項沒比到 —— 萬一要找的就在那裡呢？', 'bad');
+        wrong++; say('✋ <b>不能跳</b>：一次只能往下 1 格。跳過的那一項沒比到 —— 萬一要找的就在那裡呢？', 'bad');
       } else {
         wrong++; say('✋ 循序搜尋<b>不會回頭</b>，比過的就不用再比。', 'bad');
       }
@@ -177,15 +177,14 @@
       var s = stopOf(R.data, R.target, pos);
       if (!s) {
         wrong++;
-        say('✋ 還不能停：第 ' + pos + ' 項是 ' + R.data[pos - 1] + '，不是 ' + R.target + '（〈答案 = 第(位置)項〉不成立），' +
-            '位置 ' + pos + ' 也沒有超過長度 ' + len() + '（〈位置 > 長度〉不成立）—— 兩個都不成立，要繼續往下。', 'bad');
+        say('✋ 還不能停：第 ' + pos + ' 項是 ' + R.data[pos - 1] + '，不是 ' + R.target + '；手指也還沒走出去（一共 ' + len() + ' 項）—— 兩種原因都沒有，要繼續往下。', 'bad');
         return render();
       }
       if (s === 'hit') cmps++;                     // 停在這一格之前，它和答案比過一次
       roundEnd = s; results.push(s);
       say(s === 'hit'
-        ? '✅ 〈答案 = 第(位置)項〉成立 ⇒ 停！找到了，位於第 ' + pos + ' 個數字。比了 ' + cmps + ' 次 —— 後面的不用再看。'
-        : '✅ 〈位置 > 長度〉成立 ⇒ 停！' + len() + ' 項全部比過都沒有 ⇒「沒有符合的數字」。比了 ' + cmps + ' 次。', 'good');
+        ? '✅ 就是它 ⇒ 停！找到了，在第 ' + pos + ' 項。比了 ' + cmps + ' 次 —— 後面的不用再看。'
+        : '✅ 走出去了 ⇒ 停！' + len() + ' 項全部比過都沒有 ⇒「沒有符合的數字」。比了 ' + cmps + ' 次。', 'good');
       render();
     }
     function nextRound() {
@@ -197,8 +196,9 @@
         else if (results.indexOf('end') < 0) rounds.push(makeRound(n, false));
         else { finished = true; msg = null; return render(); }
       }
+      if (opts.onStage) opts.onStage();
       R = rounds[ri]; pos = 1; cmps = 0; roundEnd = null;
-      say('第 ' + (ri + 1) + ' 輪：換一組資料、換一個要找的數字。位置又從 1 開始。', 'info');
+      say('第 ' + (ri + 1) + ' 輪：換一組資料、換一個要找的數字。手指又從第 1 項開始。', 'info');
       render();
     }
 
@@ -224,7 +224,7 @@
       if (!drag.moved) {
         drag.moved = true;
         drag.ghost = document.createElement('div');
-        drag.ghost.className = 'sq-ghost'; drag.ghost.textContent = '🔵 位置';
+        drag.ghost.className = 'sq-ghost'; drag.ghost.textContent = '🔵 手指';
         document.body.appendChild(drag.ghost);
       }
       drag.ghost.style.left = (e.clientX - 34) + 'px'; drag.ghost.style.top = (e.clientY - 16) + 'px';
@@ -267,6 +267,8 @@
 
     return {
       destroy: function () { host.innerHTML = ''; },
+      /* 愛心用完、離開回來：只換這一輪，做完的那一輪留著 */
+      again: function () { if (finished || roundEnd) return false; R = rounds[ri] = makeRound(n, results.indexOf('hit') < 0 && (results.indexOf('end') >= 0 || rounds[ri].data.indexOf(rounds[ri].target) >= 0)); pos = 1; cmps = 0; held = false; say('換了一組新的，手指從第 1 項開始。', 'info'); render(); return true; },
       _move: move, _stop: stop, _next: nextRound,
       _state: function () { return { ri: ri, pos: pos, cmps: cmps, wrong: wrong, roundEnd: roundEnd, results: results.slice(), finished: finished, passed: passed, R: R, msg: msg && msg.t }; }
     };
@@ -276,12 +278,13 @@
 
   function goal() {
     return {
-      why: '這一關的任務是「找得到要停，找不到也要停」。這一步<b>換你當電腦</b>：照程式一格一格跑，看懂它<b>為什麼會停</b>。',
-      pass: '親手拖 🔵 <b>位置</b>（每次往下 1 格），在對的時候按「🛑 停下來」—— 跑完 <b>2 輪</b>：一輪找得到、一輪找不到。'
+      why: '這一關的任務是「找得到要停，找不到也要停」。這一步<b>換你當電腦</b>：一格一格看，看懂<b>為什麼會停</b>。',
+      pass: '親手拖 🔵 <b>手指</b>（每次往下 1 格），在對的時候按「🛑 停下來」—— 跑完 <b>2 輪</b>：一輪找得到、一輪找不到。'
     };
   }
 
   global.SEQLAB = {
+    STAY: true, vary: function () { return { n: 7 + Math.floor(Math.random() * 3), seed: Math.random() }; },
     goal: goal,
     VERSION: VERSION,
     RULE: RULE,

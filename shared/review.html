@@ -56,7 +56,7 @@
     <a href="#" id="back-teacher" class="text-sm font-bold text-slate-400 hover:text-slate-700">← 回教師端</a>
     <h1 class="text-2xl sm:text-3xl font-black mt-2">📥 繳交審核與加分</h1>
     <p class="text-slate-500 text-sm mt-2 leading-relaxed">
-      學生把<b>流程圖圖片</b>與<b>程式執行錄影</b>交到 Google Classroom，
+      學生把<b>流程圖圖片（新版是自己畫的「生活流程圖」）</b>與<b>程式執行錄影</b>交到 Google Classroom，
       你在這裡確認之後按一下給分：圖片 <b>+1⭐</b>、影片 <b>+1⭐</b>（每一關各算各的）。<br>
       <span class="text-slate-400 text-xs">給分一律一個一個給 —— 系統只幫你把名單、繳交狀態和目前星數
       排在一起，點開看過再決定的還是你。</span><br>
@@ -121,6 +121,12 @@ const KINDS = {
   vid: { key: 'vid', label: '程式錄影',   icon: '🎬', units: PROG, mod: 'scratch',   field: 'vidUnits', rfield: 'vidReview',
          reasons: ['影片沒有展示程式執行的過程', '不是這一關的作品', '影片沒有畫面或太短', '檔案打不開'] }
 };
+/* 積木拼圖新制（2026-12-25）：程式設計由後端重新執行給星（2＋1＋1），沒有錄影加分 ⇒ 不列出來 */
+if (C.PUZZLE && C.NEW !== false) KINDS.vid.units = [];
+/* 11501 新版（config.js 的 NEW_SCHEME）：流程圖的加分改交「生活流程圖」（自己畫、拍照），存的欄位不變。
+   ⚠️ 換版之後才審到以前交的圖片，一樣照給。 */
+if (C.NEW) Object.assign(KINDS.img, { label: '生活流程圖',
+  reasons: ['圖片看不清楚', '和關卡裡的流程圖一樣，換一件自己生活裡的事', '少了開始、結束，或箭頭沒有接好', '看不出用到這一關的方法', '檔案打不開'] });
 /* ★ 2026-09-22 老師：「附檔不符合加分條件，要如何讓學生知道並重新補件？
      否則會認為教師都沒批改。」
    ⇒ 退件存在 modules.{flowchart|scratch}.{imgReview|vidReview}[單元] =
@@ -528,7 +534,7 @@ function students() {
          ★ 為什麼放在這一頁：這裡本來就選好了班級和關卡、也已經讀出全班名冊，
            要看「這一關全班怎麼想」不必再做一頁。
          ⚠️ 這不是成績，沒有加分按鈕。它的用途是下一節課挑兩三句出來討論。 */
-      const noteUnit = unitIdOf('vid');
+      const noteUnit = (PROG.find(u => u.no === state.no) || {}).id || '';
       const note = noteUnit
         ? String((((p.modules || {}).scratch || {}).notes || {})[noteUnit] || '')
         : '';
@@ -612,8 +618,8 @@ function render() {
         ${esc(state.klass || '—')} 班 ${list.length} 人｜第 ${state.no} 關
         ${FLOW.length ? `　🖼️ ${esc((FLOW.find(u => u.no === state.no) || {}).title || '')}` : ''}
         ${PROG.length ? `　🎬 ${esc((PROG.find(u => u.no === state.no) || {}).title || '')}` : ''}
-        <br>已給分：流程圖 <b class="text-emerald-600">${cnt('img')}</b>、程式 <b class="text-emerald-600">${cnt('vid')}</b>
-        ${state.cr.on ? `｜未評分：流程圖 <b class="text-blue-600">${todo('img')}</b>、程式 <b class="text-blue-600">${todo('vid')}</b>` : ''}
+        <br>已給分：流程圖 <b class="text-emerald-600">${cnt('img')}</b>${KINDS.vid.units.length ? `、程式 <b class="text-emerald-600">${cnt('vid')}</b>` : ''}
+        ${state.cr.on ? `｜未評分：流程圖 <b class="text-blue-600">${todo('img')}</b>${KINDS.vid.units.length ? `、程式 <b class="text-blue-600">${todo('vid')}</b>` : ''}` : ''}
         ${state.cr.on ? `｜Classroom 顯示已繳交 <b class="text-indigo-600">${inCnt}</b>` : ''}
       </div>
     </div>
@@ -644,7 +650,7 @@ function card(s) {
       </div>
       <div class="grid grid-cols-2 gap-2">
         ${block(s, 'img')}
-        ${block(s, 'vid')}
+        ${KINDS.vid.units.length ? block(s, 'vid') : ''}
       </div>
       ${s.other.length ? `<div class="mt-2 text-[11px] text-slate-400">
         其他附件（看不出類型）：${s.other.map(a => link(a, s.sid, '')).join('、')}</div>` : ''}
@@ -691,7 +697,7 @@ function block(s, kk) {
            : 'bg-slate-50 border-dashed border-slate-300');
   return `
     <div class="border-2 ${box} rounded-xl p-2 text-center">
-      <div class="text-xs font-black text-slate-600 mb-1">${k.icon} ${esc(k.label.replace('流程圖圖片', '流程圖').replace('程式錄影', '程式'))}</div>
+      <div class="text-xs font-black text-slate-600 mb-1">${k.icon} ${esc(k.label.replace('流程圖圖片', '流程圖').replace('生活流程圖', '流程圖').replace('程式錄影', '程式'))}</div>
       <div class="text-[10px] mb-1 ${p.base.done ? 'text-slate-400' : 'text-amber-700 font-bold'}">${esc(p.base.label || '')}</div>
       <div class="flex items-center justify-center gap-1.5 flex-wrap mb-2 min-h-[2.2em]">
         ${has ? p.atts.map(a => link(a, s.sid, kk)).join('')

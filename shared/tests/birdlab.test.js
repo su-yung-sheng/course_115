@@ -44,7 +44,7 @@ section('★★ 規則和這一關的程式一樣');
   const s3 = B._senseOf({ x: 200, y: 112, pressed: true }, worm);
   ok(s3.body && !s3.mouth && !s3.eat && B._isCounter(s3), '★★ 從下面用身體碰 ⇒ 身體碰到、嘴巴沒碰到 ⇒ 反例做得出來');
   ok(B._caseOf(s1) === 'yy' && B._caseOf(s2) === 'ny' && B._caseOf(s3) === 'yn', '四種情況分得出來');
-  ok(/且/.test(B._whyOf('ny')) && /兩邊/.test(B._whyOf('ny')) && /嘴巴沒碰到/.test(B._whyOf('yn')), '★ 預測錯時講為什麼（且要兩邊都成立）');
+  ok(/都做到/.test(B._whyOf('ny')) && /都做到/.test(B._whyOf('yy', true)) && B._whyOf('ny', true) !== B._whyOf('ny') && /嘴巴沒碰到/.test(B._whyOf('yn')), '★ 預測錯時講為什麼（兩件事都要做到；規則反過來時，說明也跟著反）');
   ok(B._badgeOf(4) === 3 && B._badgeOf(3) === 2 && B._badgeOf(1) === 1, '   徽章看預測對幾個（只給老師看）');
 }
 
@@ -82,7 +82,7 @@ section('★★ 走一遍：預測 → 親手做出四種 → 找反例 → 下�
   predict(h, 'yn', 'no'); predict(h, 'yy', 'eat');
   ok(L._state().phase === 2 && !/lock/.test($(h, '#bd-stage').className), '★★ 四種都預測 ⇒ 舞台打開');
   ok(Object.keys(L._state().done).length === 0, '★★ 打開舞台的當下不會自己打勾（要真的動過）');
-  ok(!!$(h, '.bd-cond') && /碰到顏色/.test($(h, '.bd-cond').textContent), '★ 條件兩邊現場亮出來');
+  ok(!!$(h, '.bd-cond') && /嘴巴碰到蟲/.test($(h, '.bd-cond').textContent) && /按著滑鼠/.test($(h, '.bd-cond').textContent), '★ 條件兩邊現場亮出來');
 
   const st0 = $(h, '#bd-stage');
   L._moveTo(120, 200); L._moveTo(60, 210);               // 走遠一點 ⇒ 沒按、沒碰到
@@ -91,7 +91,7 @@ section('★★ 走一遍：預測 → 親手做出四種 → 找反例 → 下�
   const w = L._worm();
   L._moveTo(w.x + 24, w.y - 2);                           // 嘴巴對準蟲、沒按
   ok(L._state().done.ny && !L._state().done.ny.ok, '★★ 做出「沒按、嘴巴碰到」—— 和預測不一樣');
-  ok(/且/.test($(h, '[data-case="ny"]').textContent) && /兩邊/.test($(h, '[data-case="ny"]').textContent), '★★ 那一張卡片講為什麼');
+  ok(/都做到/.test($(h, '[data-case="ny"]').textContent), '★★ 那一張卡片講為什麼');
   L._moveTo(330, 200); L._press(true);                    // 按著、沒碰到
   ok(L._state().done.yn && L._state().done.yn.ok, '★ 做出「按著、沒碰到」');
   L._press(false);
@@ -103,7 +103,7 @@ section('★★ 走一遍：預測 → 親手做出四種 → 找反例 → 下�
   L._press(false);
   const w3 = L._worm();
   L._moveTo(w3.x, w3.y + 32); L._press(true);              // 從下面用身體碰
-  ok(L._state().counter && /碰到顏色 橘/.test($(h, '.bd-goal').textContent), '★★ 身體碰到、嘴巴沒碰到 ⇒ 找到反例，講出「只有嘴巴算數」');
+  ok(L._state().counter && /規則說的是嘴巴/.test($(h, '.bd-goal').textContent), '★★ 身體碰到、嘴巴沒碰到 ⇒ 找到反例，講出「只有嘴巴算數」');
   ok(got === null, '★ 還沒按「下一步」不 onPass');
   click($(h, '#bd-next'));
   ok(got === 2, '★ 按下一步 ⇒ onPass（預測對 3 個 ⇒ 徽章 2）');
@@ -113,11 +113,11 @@ section('★★ 第 4 關掛兩個實驗室');
 {
   const lab = LV['4-3-1'].lab;
   ok(Array.isArray(lab) && lab[0].kind === 'logic' && lab[1].kind === 'bird', '條件判斷實驗室在前、小鳥試驗場在後');
-  ok(!!LV['4-3-1'].labIntro && /兩個/.test(LV['4-3-1'].labIntro), '★ 有自己的說明（不會出現第 10 關的「排序、搜尋」）');
+  ok(!LV['4-3-1'].labIntro, '說明統一寫在 labshell.js');
   const box = W.QUIZ._refBox(LV['4-3-1'], 'lab');
   ok(/「且」|「或」/.test(box), '★★ 概念檢測引「動手試一次」還引得到「且／或」');
   const lvl = read('11502/level.html');
-  ok(/lv\.labIntro \? lv\.labIntro/.test(lvl) && /l\.title \|\|/.test(lvl), '   關卡頁認得 labIntro、title');
+  ok(/l\.title \|\|/.test(lvl), '   關卡頁認得 title');
   ok(/birdlab\.js/.test(lvl) && /kind === 'bird'/.test(lvl), '   關卡頁載入、認得 bird');
 }
 

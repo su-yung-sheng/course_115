@@ -38,7 +38,7 @@ section('★★ 和這一關的程式一致');
      '★ 找位置：第一張比它大的前面；都沒有 ⇒ 最後');
   const lab = LV['6-2-2'].lab;
   ok(Array.isArray(lab) && lab[0].kind === 'sort' && lab[1].kind === 'insert', '排序實驗室在前、拖牌插入在後');
-  ok(/兩個/.test(LV['6-2-2'].labIntro), '★ 有自己的說明');
+  ok(!LV['6-2-2'].labIntro, '說明統一寫在 labshell.js');
   ok(/插/.test(W.QUIZ._refBox(LV['6-2-2'], 'lab')), '★ 概念檢測引「動手試一次」還引得到');
 }
 
@@ -82,7 +82,7 @@ section('★★ 走一遍（7、3、9、5、12）');
   put(h, 0);
   ok(JSON.stringify(L._state().hand) === '[3,7]' && L._state().seen.big && /往後讓一格/.test($(h, '#in-msg').textContent), '★ 3 插在 7 前面；7 往後讓一格；原因①');
   ok(!!$(h, '.in-card.moved'), '   讓位的那張亮起來');
-  ok(/重複直到/.test($(h, '.in-cond').textContent) && /比了 1 次/.test($(h, '.in-cond').textContent), '★ 對照程式：在哪個條件停、比了幾次');
+  ok(/停下來的原因/.test($(h, '.in-cond').textContent) && /比了 1 次/.test($(h, '.in-cond').textContent), '★ 每一張都講為什麼停下來、比了幾次');
   put(h, 1);                                   // 9 放到 3、7 中間 ⇒ 錯
   ok(/比 9 小/.test($(h, '#in-msg').textContent) && /往右/.test($(h, '#in-msg').textContent), '★★ 9 放太左 ⇒ 「7 比 9 小，再往右」');
   put(h, 2);

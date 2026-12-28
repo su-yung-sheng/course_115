@@ -112,7 +112,7 @@ section('第二輪（第 2～10 關）');
   ok(/排序費 ' \+\s*hlb\(comma\(sortCost\(n, pick, sizeKind\)\)\)/.test(BC), '   「選好了」報的排序費和卡片上一樣（比較＋搬動）');
   ok((FT.match(/render\(\); toTop\(\);/g) || []).length === 2, '★ 期末檢核：交卷、重考後回到最上面（原本停在底部，看不到分數）');
   ok(/dv-drnext/.test(DV), '★★ 推導做完先看結論，按了才往下（原本直接跳走）');
-  ok(/lab-go/.test(LV), '★ 動手試一次做完先看說明，按了才往下');
+  ok(/看完下面的說明，再往下/.test(src('shared/labshell.js')) && /LABSHELL\.mount/.test(LV), '★ 動手試一次做完先看說明，按了才往下');
   ok(/document\.body\.appendChild\(stageWrap\)|body\.appendChild\(/.test(BJ), '★★ 放大舞台要搬到最外層（原本被黑幕蓋住，點不到）');
   ok(!/class="card"/.test(SO) && /newc/.test(SO), '★ 插入排序的新牌不用 .card（會被全站樣式蓋成白色）');
   ok(/warmup\.html\?unit=/.test(LV) && /location\.replace\('warmup/.test(LV), '★★ 從學習地圖直接進關卡，也要先做新手訓練');

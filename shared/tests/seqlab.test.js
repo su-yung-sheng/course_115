@@ -33,12 +33,12 @@ section('★★ 和這一關的程式一致');
   ok(/"data.setvar","args":\["位置",1\]/.test(g) && /"control.repeatuntil","args":\[\{"id":"op.or"/.test(g) &&
      /"op.gt","args":\[\{"id":"data.var","args":\["位置"\]\},\{"id":"list.length"/.test(g) && /"data.changevar","args":\["位置",1\]/.test(g),
      '★★ 答案真的是：位置設 1、重複直到〈位置 > 長度〉或〈答案 = 第(位置)項〉、位置改變 1');
-  ok(Q.CODE.some(t => /重複直到/.test(t) && /位置 > /.test(t) && /答案 = /.test(t)), '   畫面上的程式寫著兩個停止條件');
+  ok(Q.CODE.some(t => /就是它/.test(t) && /走出去了/.test(t)) && !/變數|重複|清單|長度/.test(Q.CODE.join('')), '   畫面上寫著兩種停下來的原因，用白話寫');
   const lab = LV['6-3-1'].lab;
   /* 2026-12-18 走查：當一次電腦在前（親手走過），搜尋實驗室只留驗收挑戰、在後 */
   ok(Array.isArray(lab) && lab[0].kind === 'seq' && lab[1].kind === 'search' && lab[1].testOnly === true,
      '當一次電腦在前、搜尋實驗室（只剩驗收挑戰）在後');
-  ok(/兩個/.test(LV['6-3-1'].labIntro), '★ 有自己的說明');
+  ok(!LV['6-3-1'].labIntro, '說明統一寫在 labshell.js');
   ok(/停/.test(W.QUIZ._refBox(LV['6-3-1'], 'lab')), '★ 概念檢測引「動手試一次」還引得到');
 }
 
@@ -71,9 +71,9 @@ section('★★ 走一遍（課本 8、5、10、1、7 找 10；再找 9）');
   let got = null;
   const L = Q.mount(h, { rounds: [{ data: [8, 5, 10, 1, 7], target: 10 }, { data: [8, 5, 10, 1, 7], target: 9 }], big: true, onPass: b => { got = b; } });
   ok(/sq-big/.test(h.className) && !$(h, 'input,textarea,select'), '★★ 沒有輸入框；認得 big');
-  ok(!!$(h, '[data-cell="6"]') && /超過/.test($(h, '[data-cell="6"]').textContent), '★ 「超過長度」那一格畫出來了');
+  ok(!!$(h, '[data-cell="6"]') && /走出去了/.test($(h, '[data-cell="6"]').textContent), '★ 「走出去了」那一格畫出來了');
   click($(h, '#sq-stop'));
-  ok(L._state().wrong === 1 && /兩個都不成立/.test($(h, '#sq-msg').textContent), '★★ 8 不是 10 就按停 ⇒ 講「兩個條件都不成立」');
+  ok(L._state().wrong === 1 && /兩種原因都沒有/.test($(h, '#sq-msg').textContent), '★★ 8 不是 10 就按停 ⇒ 講「兩個條件都不成立」');
   put(h, 3);
   ok(L._state().wrong === 2 && /不能跳/.test($(h, '#sq-msg').textContent), '★★ 跳格 ⇒ 講不能跳');
   put(h, 2); put(h, 3);
@@ -88,11 +88,11 @@ section('★★ 走一遍（課本 8、5、10、1、7 找 10；再找 9）');
   click($(h, '#sq-stop'));
   ok(L._state().wrong === 4 && !L._state().roundEnd, '★ 停在最後一項（7 不是 9）⇒ 還不能停');
   put(h, 6);
-  ok(L._state().pos === 6 && /超過長度/.test($(h, '#sq-msg').textContent), '★ 位置走到「超過長度」那一格');
+  ok(L._state().pos === 6 && /走出去了/.test($(h, '#sq-msg').textContent), '★ 位置走到「超過長度」那一格');
   click($(h, '#sq-stop'));
   ok(L._state().roundEnd === 'end' && /沒有符合的數字/.test($(h, '#sq-msg').textContent) && /比了 5 次/.test($(h, '#sq-msg').textContent), '★★ 〈位置 > 長度〉⇒ 停：沒有符合的數字，比了 5 次');
   click($(h, '#sq-go'));
-  ok(L._state().finished && /兩個/.test($(h, '.sq-sum').textContent), '★ 兩輪都跑完 ⇒ 總結兩個停止條件');
+  ok(L._state().finished && /兩種/.test($(h, '.sq-sum').textContent), '★ 兩輪都跑完 ⇒ 總結兩個停止條件');
   ok(got === null, '★ 還沒按「下一步」不 onPass');
   click($(h, '#sq-next'));
   ok(got === 1, '★ onPass（做錯 4 次 ⇒ 徽章 1）');

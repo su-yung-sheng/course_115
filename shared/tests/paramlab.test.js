@@ -76,7 +76,7 @@ section('★★ 走一遍');
   ok(!$(h, '#pm-next'), '★★ 最小、最大還沒拉到 ⇒ 還不能下一步');
   slide(h, 10); slide(h, 200);
   ok(L._state().touched.lo && L._state().touched.hi, '★ 最小、最大都拉到');
-  ok(!!$(h, '#pm-next') && /四個/.test($(h, '.pm-sum').textContent), '★★ 三件都做到 ⇒ 總結（沒有參數要寫四個副程式）＋下一步');
+  ok(!!$(h, '#pm-next') && /四張/.test($(h, '.pm-sum').textContent), '★★ 三件都做到 ⇒ 總結（沒有參數要寫四個副程式）＋下一步');
   click($(h, '#pm-next'));
   ok(got === 1, '★ onPass（預測差 40 ⇒ 徽章 1）');
 }

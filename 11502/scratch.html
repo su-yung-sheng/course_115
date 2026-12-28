@@ -52,6 +52,12 @@
 <script src="../shared/ai-guide.js"></script>
 <script src="../shared/askai.js"></script>
 <script src="content/blocks.js"></script>
+<!-- 積木拼圖新制（2026-12-25）：開關卡要重跑一次學生存著的程式、後端當時沒開的要補送 -->
+<script src="../shared/drawjudge.js"></script>
+<script src="../shared/algojudge.js"></script>
+<script src="../shared/puzzle-levels.js"></script>
+<script src="../shared/puzzlejudge.js"></script>
+<script src="../shared/puzzlestore.js"></script>
   <!-- 全站主題樣式（單一來源，見 shared/theme.css）-->
   <link rel="stylesheet" href="../shared/theme.css">
 </head>
@@ -116,8 +122,8 @@ if(window.self!==window.top){var b=document.getElementById('back-to-hub');if(b)b
       <!-- ⚠️ 2026-12-21 改：原本寫「上傳作品拿到 2⭐ 才開下一關」「最多 3⭐、再交錄影 +1⭐」——
            那是上學期的制度。下學期（老師 2026-11-18）：模擬器拼對＝通關＝2⭐，
            Scratch 作品改成加分（AI 批改 75 分 +1⭐、90 分 +2⭐），一關最多 4⭐，錄影加分取消。 -->
-      關卡<b class="text-orange-600">依序開放</b>：關卡裡的<b>程式拼圖拼對</b>就通關（<b>2⭐</b>），下一關跟著打開。<br>
-      <b class="text-amber-600">🧩 作品星</b> 每關最多 <b>4⭐</b> ＝ 拼圖 2⭐ ＋ 在 Scratch 做出來上傳的<b>加分</b>（75 分 +1⭐、90 分 +2⭐）；
+      關卡<b class="text-orange-600">依序開放</b>：關卡裡的<b>積木拼圖基本題</b>過關就通關（<b>2⭐</b>），下一關跟著打開。<br>
+      <b class="text-amber-600">🧩 作品星</b> 每關最多 <b>4⭐</b> ＝ 基本題 2⭐ ＋ <b>變化題①、②</b>各 1⭐（可以晚點再回來做）；
       <b class="text-indigo-600">🧠 概念星</b> 每關最多 3⭐（十關滿 30）。
       <span class="block mt-1">⚠️ <b>第 5、10 關沒有程式作品要交</b> ——
         第 5 關（排隊比高矮）是觀念導入，它的程式就是第 6、7 關；
@@ -148,7 +154,7 @@ if(window.self!==window.top){var b=document.getElementById('back-to-hub');if(b)b
     <div class="flex items-baseline justify-between mb-4">
       <h2 class="font-black text-xl">🗺️ 闖關地圖</h2>
       <!-- 這裡只講 🧩 作品星（卡片上顯示的就是它）——完整的兩組寫在上面那段。 -->
-      <span class="text-xs font-bold text-slate-400">🧩 作品星：拼圖拼對 2⭐ 過關，Scratch 加分最多再 +2⭐</span>
+      <span class="text-xs font-bold text-slate-400">🧩 作品星：基本題 2⭐ 過關，變化題①② 各再 +1⭐</span>
     </div>
     <!-- 備課模式的橫幅。開著的時候一定要看得到 —— 見 config.js 的 OPEN_ALL_UNITS -->
     <div id="openall" class="hidden mb-4 rounded-2xl px-4 py-3 text-sm leading-relaxed"
@@ -161,6 +167,7 @@ if(window.self!==window.top){var b=document.getElementById('back-to-hub');if(b)b
     </div>
     <!-- ★ 2026-09-22：老師在「繳交審核」退件的，要在這裡講出來 —— 不然學生會以為老師沒批改 -->
     <div id="review-note" class="hidden bg-rose-50 border-2 border-rose-300 rounded-2xl px-4 py-3 mb-4 text-sm text-rose-800 leading-relaxed"></div>
+    <div id="wait-note" class="hidden bg-amber-50 border-2 border-amber-200 rounded-2xl px-4 py-3 mb-4 text-sm font-bold text-amber-800 leading-relaxed"></div>
     <div id="route-note" class="hidden bg-indigo-50 border-2 border-indigo-200 rounded-2xl px-4 py-3 mb-4 text-sm text-indigo-800 leading-relaxed"></div>
     <div id="stage-grid" class="grid gap-4 sm:grid-cols-2"></div>
     <!-- 🗼 十關完成後的獎勵遊戲（老師 2026-12-22：比照上學期的晨星勇者），由 renderTower() 畫 -->
@@ -176,8 +183,7 @@ if(window.self!==window.top){var b=document.getElementById('back-to-hub');if(b)b
       <!-- 2026-12-21 改：步驟換成現在的樣子（「確認理解」早就併進問題分析；多了動手試一次、概念檢測），
            上傳改成加分（拼圖拼對就已經通關）。 -->
       🧩 <b>點上面的卡片進去</b>，一關一頁：
-      <span class="hl">情境解說 → 問題分析／推導 → 動手試一次 → 概念檢測 → 程式拼圖</span>（拼對就通關）
-      → 想再加分，最後一步把 Scratch 作品<b>上傳</b>。
+      <span class="hl">情境解說 → 問題分析／推導 → 動手試一次 → 概念檢測 → 拼流程圖 → 積木拼圖</span>（基本題過關就通關，變化題再加分）。
     </p>
   </section>
 
@@ -241,15 +247,30 @@ function routeCap(){
   if (!RT) return (window.CONFIG.ROUTE && !OPEN_ALL) ? window.CONFIG.ROUTE.stages[0].units.length : Infinity;
   return (window.ROUTE && ROUTE.unitCap) ? ROUTE.unitCap(RT, UNITS) : Infinity;
 }
-function seqUpTo(){ return GATE.openUpTo(UNITS, true, null, unitStars, playDone, RT && RT.assumeCleared); }
+/* 積木拼圖新制：後端還沒確認、但存著的基本題現在重跑是對的 ⇒ 也先開下一關（不是給星；和 level.html 同一條規則） */
+let puzMap = {}, puzVer = {};
+const PSTORE = (window.CONFIG.PUZZLE && window.PUZZLESTORE && window.PUZZLEJUDGE) ? PUZZLESTORE.make({
+  term: window.CONFIG.TERM, sid: (() => { try { return sessionStorage.getItem('sid' + window.CONFIG.TERM) || ''; } catch (e) { return ''; } })(),
+  map: () => puzMap, verified: () => puzVer, write: async () => false, getToken: () => (window.getIdTok ? window.getIdTok() : '') }) : null;
+['PUZZLELEVELS', 'FLOWLEVELS', 'PUZZLEJUDGE', 'PUZZLESTORE'].forEach(k => { try { delete window[k]; } catch (e) {} });     // 題目收走，Console 打名字拿不到
+function gateStars(s){
+  if (!PSTORE) return s;
+  const o = Object.assign({}, s);
+  UNITS.forEach(u => { if ((Number(o[u.id]) || 0) < 2 && PSTORE.opened(u.id)) o[u.id] = 2; });
+  return o;
+}
+function seqUpTo(){ return GATE.openUpTo(UNITS, true, null, gateStars(unitStars), playDone, RT && RT.assumeCleared); }
 function openUpTo(){ return OPEN_ALL ? UNITS.length : Math.min(seqUpTo(), routeCap()); }
-function unitOpen(no){ return OPEN_ALL ? true : GATE.isOpen(no, UNITS, true, null, unitStars, playDone, RT && RT.assumeCleared) && no <= routeCap(); }
+function unitOpen(no){ return OPEN_ALL ? true : GATE.isOpen(no, UNITS, true, null, gateStars(unitStars), playDone, RT && RT.assumeCleared) && no <= routeCap(); }
 function lockReason(no){
   if (OPEN_ALL) return '';
   if (no <= seqUpTo() && no > routeCap()) return ROUTE.lockText(RT);
-  return GATE.reason(no, UNITS, true, null, unitStars, playDone, RT && RT.assumeCleared);
+  const why = GATE.reason(no, UNITS, true, null, gateStars(unitStars), playDone, RT && RT.assumeCleared);
+  return PSTORE ? why.replace(/上傳程式作品並拿到.*?）/, '完成「積木拼圖」的基本題') : why;
 }
 window.applyRoute = function (docData, roster) {
+  const sc0 = ((docData || {}).modules || {}).scratch;
+  if (PSTORE && sc0) docData = Object.assign({}, docData, { modules: Object.assign({}, docData.modules, { scratch: Object.assign({}, sc0, { unitStars: gateStars(sc0.unitStars || {}) }) }) });
   RT = (window.ROUTE && ROUTE.forDoc) ? ROUTE.forDoc(docData, roster, window.CONFIG) : null;
   repaint();
 };
@@ -337,7 +358,7 @@ function renderStages(){
           <span class="text-right whitespace-nowrap leading-tight">
             <span class="block text-base font-black ${needUp ? (s > 0 ? 'text-amber-500' : 'text-slate-300')
                                                              : (done ? 'text-amber-500' : 'text-slate-300')}"
-                  title="${needUp ? '作品星：前 2 顆＝程式拼圖拼對（通關），後 2 顆＝Scratch 作品加分（75 分 +1、90 分 +2）'
+                  title="${needUp ? '作品星：前 2 顆＝積木拼圖基本題（通關），後 2 顆＝變化題①、②'
                                   : '這一關沒有程式作品要交，做完最後的實作體驗就算完成'}">
               ${needUp
                 /* ⚠️⚠️ 2026-12-21 修：原本是 '☆'.repeat(3 - s)。下學期一關最多 4⭐（拼圖 2＋加分 2，
@@ -438,7 +459,7 @@ function renderTower(){
         <div class="flex-1">
           <div class="text-xs font-black tracking-widest">獎勵關卡</div>
           <div class="text-lg font-black text-slate-600">🗼 守護晨星燈塔</div>
-          <div class="text-sm leading-relaxed">十關都完成（拼圖拼對；第 5、10 關做完實作體驗）就會開放。目前 <b>${g.done} / ${g.total}</b> 關。</div>
+          <div class="text-sm leading-relaxed">十關都完成（積木拼圖基本題過關；第 5、10 關做完實作體驗）就會開放。目前 <b>${g.done} / ${g.total}</b> 關。</div>
         </div>
       </div>
     </div>`;
@@ -462,6 +483,13 @@ function repaint(){ renderStages(); renderTotal(); renderTower(); }
    也讓「拿到新星數就一定重畫」變成沒辦法忘記的事。 */
 /* @param vid  繳交加分 modules.scratch.vidUnits（老師審核給的，可省略） */
 /* @param rev  退件 modules.scratch.vidReview（老師審核寫的，可省略） */
+window.applyPuzzle = function (map, verified) { puzMap = map || {}; puzVer = verified || {}; waitNote(); };
+/* 拼好了但批改伺服器還沒確認（通常是老師還沒開）：星星晚點才進來，要講出來 */
+function waitNote() {
+  const box = document.getElementById('wait-note'), w = PSTORE ? UNITS.filter(u => PSTORE.waiting().includes(u.id)).map(u => u.no) : [];
+  box.classList.toggle('hidden', !w.length);
+  box.textContent = w.length ? '⏳ 第 ' + w.join('、') + ' 關的積木拼圖已經存好了，批改伺服器開了之後會自動補送，星星那時候才會進來。不用重做。' : '';
+}
 window.applyStars = function (obj, pre, quiz, play, vid, rev) {
   /* ⚠️ 作品星和概念星分開放，不要合成一個數字。
      依序開放只看 unitStars（作品星）—— 概念檢測可以一直重寫到過為止，
@@ -517,6 +545,7 @@ repaint();
       const doneWarmup = !!(mods.scratch && mods.scratch.warmup) || ranThisSession;
       if (!doneWarmup) { location.replace('warmup.html'); return; }
 
+      window.applyPuzzle((mods.scratch && mods.scratch.puzzle) || {}, ((snap.exists() && snap.data().scratchVerified) || {}).puzzle || {});
       window.applyStars((mods.scratch && mods.scratch.unitStars) || {},
                         (mods.scratch && mods.scratch.pre) || {},
                         (mods.scratch && mods.scratch.quiz) || {},
@@ -532,12 +561,15 @@ repaint();
       } catch (e) {
         if (window.applyRoute) window.applyRoute(snap.exists() ? snap.data() : {}, null);
       }
-      /* 模擬器通關（2026-11-18）：拼對時後端沒開、先記下來的，打開地圖時補送；成功就重新讀一次星數 */
-      if (window.SIMSUBMIT && snap.exists() && SIMSUBMIT.pendingOf(snap.data()).length) {
-        const res = await SIMSUBMIT.retryPending(snap.data(), { sid, getToken: () => (auth.currentUser ? auth.currentUser.getIdToken() : '') });
+      /* 拼對時後端沒開、先存著的，打開地圖時補送；成功就重新讀一次星數（積木拼圖新制＋舊的模擬器通關） */
+      window.getIdTok = () => (auth.currentUser ? auth.currentUser.getIdToken() : '');
+      const oldPend = window.SIMSUBMIT && snap.exists() && SIMSUBMIT.pendingOf(snap.data()).length;
+      if (PSTORE || oldPend) {
+        const res = (PSTORE ? await PSTORE.retry() : []).concat(oldPend ? await SIMSUBMIT.retryPending(snap.data(), { sid, getToken: window.getIdTok }) : []);
         if (res.some(x => x.r && x.r.ok)) {
           const s2 = await getDoc(doc(db, window.CONFIG.COLLECTIONS.PROGRESS, sid));
           const m2 = (s2.exists() && s2.data().modules) || {};
+          window.applyPuzzle((m2.scratch && m2.scratch.puzzle) || {}, ((s2.exists() && s2.data().scratchVerified) || {}).puzzle || {});
           window.applyStars((m2.scratch && m2.scratch.unitStars) || {}, (m2.scratch && m2.scratch.pre) || {},
                             (m2.scratch && m2.scratch.quiz) || {}, (m2.scratch && m2.scratch.play) || {},
                             (m2.scratch && m2.scratch.vidUnits) || {}, (m2.scratch && m2.scratch.vidReview) || {});

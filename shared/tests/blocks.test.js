@@ -693,6 +693,34 @@ const onStage = s => s.x0 >= 0 && s.x1 <= 480 && s.y0 >= 0 && s.y1 <= 360;
        `   ${id} 的 mustDerive 沒有和說明打架` + (both.length ? `　←　${both.join('、')}` : ''));
   });
 
+  /* ── ★ 每一種積木都接得起來（老師 2026-12-28：「重複積木無缺角，拼接的時候不順」） ──
+     當時線上版的 C 型積木上緣是平的；補了缺角之後，同色的上下兩塊又糊在一起看不出接縫。
+     jsdom 量不到像素，這裡守住「每一種積木都套到缺角和邊線」；像素和拖曳另外用真的瀏覽器量過。 */
+  section('★ 每一種積木都有缺角和邊線');
+  {
+    const host = W.document.createElement('div'); W.document.body.appendChild(host);
+    const ids = Object.keys(B.DEFS).filter(k => B.DEFS[k].shape !== 'reporter');
+    B.mount(host, { palette: ids, goal: [], defArea: false });
+    const css = W.document.getElementById('blocks-style').textContent;
+    const rule = sel => { const i = css.indexOf(sel + '{'); return i < 0 ? '' : css.slice(i, css.indexOf('}', i)); };
+    const NOTCH = /9px 0,\s*15px 5\.4px,\s*30px 5\.4px,\s*36px 0/;
+    is(NOTCH.test(rule('.bk')), true, '一般積木的上緣有缺角');
+    is(NOTCH.test(rule('.bk-c')), true, '★★ 重複、如果這一類（C 型）的上緣也有缺角');
+    is(NOTCH.test(rule('.bk.bk-cap:not(.bk-c)')), true, '分身刪除（底是平的）上緣有缺角');
+    is(NOTCH.test(rule('.bk:not(.hat):not(.bk-def)::after')), true, '★ 沿著缺角有一條深色邊線：同色的積木接在一起也看得出接縫');
+    is(/(^|[^>])\.bk-slot::before\{content:""[^}]*clip-path/m.test(css), true, '嘴巴上緣有凸榫');
+    const bad = [], el = {};
+    host.querySelectorAll('.bk').forEach(e => { if (!el[e.dataset.id]) el[e.dataset.id] = e; });
+    ids.forEach(id => {
+      const e = el[id], sh = B.DEFS[id].shape; if (!e) { bad.push(id + ' 沒畫出來'); return; }
+      const c = e.style.getPropertyValue('--c'), d = e.style.getPropertyValue('--d');
+      if (!d || d === c) bad.push(id + ' 沒有邊線的顏色');
+      if ((sh === 'c' || sh === 'c2') !== e.classList.contains('bk-c')) bad.push(id + ' 形狀不對');
+    });
+    is(bad, [], `★★ ${ids.length} 種積木逐一檢查`);
+    host.remove();
+  }
+
   console.log(`\n通過 ${pass}／失敗 ${fail}`);
   process.exit(fail ? 1 : 0);
 })();

@@ -203,6 +203,17 @@
 
     host.className = 'ft' + (opts.big ? ' ft-big' : '');
     render();
+    /* ★ 2026-12-25（老師：上下學期都用相同限制）：作答中離開畫面 ⇒ 題目蓋起來，
+         回來時**還沒選的**題目換成同一種題型的另一題、選項重新洗牌；選好的不動。 */
+    if (global.AWAYGUARD) global.AWAYGUARD.watch(host, { text: '點一下這裡回來，還沒作答的題目會換一題', when: function () { return phase === 'test'; }, back: function () { swapLeft(); render(); } });
+    function swapLeft() {
+      paper = paper.map(function (it, i) {
+        if (picked[i] != null) return it;
+        var t = (bank.types || []).filter(function (x) { return x.key === it.type; })[0], used = paper.map(function (x) { return x.q; });
+        var c = shuffle((t && t.questions) || [], rnd).filter(function (q) { return used.indexOf(q.q) < 0; })[0];
+        return c ? { type: it.type, typeName: it.typeName, icon: it.icon, q: c.q, a: c.a, options: shuffle(c.options || [], rnd) } : Object.assign({}, it, { options: shuffle(it.options, rnd) });
+      });
+    }
 
     /* ⚠️ 和選擇題模組同一條規則：擋複製。
        右鍵選單的「複製」一樣會觸發 copy，所以攔出口就夠 ——

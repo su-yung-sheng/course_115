@@ -92,7 +92,7 @@ section('★ 慢動作：一步一步推');
   is(st[0].ans, false, '   距離 5 → 「距離 < 3」不成立');
   is(st[1].ans, true,  '   按住 5 秒 → 「按住 > 0」成立');
   is(st[2].ans, q.met, '★ 最後一步的答案就是整個條件的答案');
-  ok(/兩邊都成立/.test(st[2].why), '   合起來那一步要講規則（且＝兩邊都要）');
+  ok(/兩件都做到/.test(st[2].why), '   合起來那一步要講規則（且＝兩邊都要）');
 
   const qn = L._makeQuest({ type: 'not', arch: 'advanced' }, () => 0.5);
   is(L._traceSteps(qn).length, 2, '「不成立」只有兩步（先算原本的，再反過來）');
@@ -140,7 +140,7 @@ section('★ 掛起來玩一局');
   let passed = 0;
   const sim = L.mount(host, { need: 3, onPass: () => { passed++; } });
 
-  ok(/如果/.test(host.querySelector('.lg-code').textContent), '程式碼畫出來了');
+  ok(/規則/.test(host.querySelector('.lg-code').textContent) && !/如果|否則|條件|程式/.test(host.textContent), '規則用白話寫，玩的時候不出現程式用語');
   ok(host.querySelectorAll('[data-pick]').length === 2, '兩個動作可以選');
   ok(host.querySelectorAll('.lg-book div').length === 3, '邏輯寶典三格（且／或／不成立）');
   ok(host.querySelectorAll('.lg-book div.on').length === 1,
@@ -151,7 +151,7 @@ section('★ 掛起來玩一局');
   host.querySelector('[data-pick="' + (met0 ? 'no' : 'yes') + '"]').onclick();
   is(sim._state().hp, 4, '★ 猜錯 → 體力 −1');
   is(sim._state().worms, 0, '   沒有吃到蟲');
-  ok(/條件其實/.test(host.querySelector('.lg-msg').textContent), '   而且講出正確答案');
+  ok(/其實/.test(host.querySelector('.lg-msg').textContent), '   而且講出正確答案');
 
   /* 一路答對到過關 */
   let g = 0;

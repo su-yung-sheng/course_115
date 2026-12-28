@@ -119,9 +119,9 @@
 
     function condHtml() {
       if (!last) return '';
-      var yn = function (v) { return v ? '<span class="y">✔ 成立</span>' : '<span class="n">✘</span>'; };
-      return '<div class="in-cond">上一張（' + last.x + '）：插入位置從 1 開始往右找 —— <b>重複直到</b> ' +
-        '〈第(插入位置)項 &gt; ' + last.x + '〉' + yn(last.why === 'big') + ' <b>或</b> 〈插入位置 &gt; 長度〉' + yn(last.why === 'end') +
+      var yn = function (v) { return v ? '<span class="y">✔ 就是它</span>' : '<span class="n">✘</span>'; };
+      return '<div class="in-cond">上一張（' + last.x + '）從左邊開始往右找，停下來的原因：' +
+        '遇到比 ' + last.x + ' 大的 ' + yn(last.why === 'big') + '　<b>或者</b>　看到底了都沒有 ' + yn(last.why === 'end') +
         '<br>⇒ 停在第 ' + (last.slot + 1) + ' 格，比了 ' + last.cmps + ' 次。</div>';
     }
     function needHtml() {
@@ -143,7 +143,7 @@
         '<div class="in-tip">' + (done()
           ? '<div class="ph">✅ 牌拿完了，排好了！</div>每一張都是「拿一張、插進去」—— 已經排好的那幾張從來沒有重排過。'
           : '<div class="ph">🃏 拖牌插入：把橘框的新牌<b>拖進</b>手上的牌裡該去的縫</div>' +
-            '照程式的規則：<b>從左往右</b>找，<b>遇到比自己大的就插在它前面</b>；一路都沒有，就插在<b>最後面</b>。' +
+            '規則：<b>從左往右</b>找，<b>遇到比自己大的就插在它前面</b>；一路都沒有，就插在<b>最後面</b>。' +
             '（拖不順：先點新牌、再點那一條縫）') + '</div>' +
         '<div class="in-lab">原始資料（還沒排的）</div>' +
         '<div class="in-row" id="in-deck">' + (deck.length ? deck.map(function (v, k) {
@@ -154,12 +154,12 @@
         condHtml() + needHtml() +
         (msg ? '<div class="in-msg ' + msg.c + '" id="in-msg">' + msg.t + '</div>' : '') +
         (done() ? '<div class="in-sum">★ 插入排序每一輪只做一件事：<b>拿一張、找到位置、插進去</b>。' +
-          '找位置的時候停下來有<b>兩種</b>情況 —— 遇到比自己大的，或一路找到底（插入位置超過長度）。' +
-          '程式裡那個「或」少了任何一邊，就會插錯位置或停不下來。<br>拖錯 ' + wrong + ' 次。' +
+          '找位置的時候停下來有<b>兩種</b>情況 —— 遇到比自己大的，或一路找到底都沒有。' +
+          '少想到其中一種，就會放錯地方，或一直找個不停。<br>拖錯 ' + wrong + ' 次。' +
           '<div><button class="in-next" id="in-next">看懂了，下一步 →</button></div></div>' : '');
       bind();
     }
-    function say(t, c) { msg = { t: t, c: c || 'info' }; }
+    function say(t, c) { msg = { t: t, c: c || 'info' }; if (c === 'bad' && opts.onMiss) opts.onMiss(); }
 
     function drop(g) {
       if (passed || done() || g == null) return;
@@ -178,7 +178,7 @@
       say(r.len === 0 ? '✅ 第一張直接放進去。接著拿下一張。'
         : r.why === 'big'
           ? '✅ 第 ' + (c + 1) + ' 張（' + hand[c + 1] + '）比 ' + x + ' 大 —— 停下來，插在它前面；它和後面的牌<b>往後讓一格</b>（綠色的）。'
-          : '✅ 一路都沒有比 ' + x + ' 大的 —— 插入位置超過長度，<b>插在最後面</b>。', 'good');
+          : '✅ 一路都沒有比 ' + x + ' 大的 —— 看到底了，<b>插在最後面</b>。', 'good');
       if (done() && !(seen.big && seen.end)) say(msg.t + '<br>⚠️ 兩種停下來的原因還沒都遇到 —— 再來一副牌。', 'info');
       if (done() && !(seen.big && seen.end)) { deck = makeDeck(opts.n || 5); hand = []; last = null; }
       render();
@@ -269,12 +269,13 @@
     var n = (lab && lab.n) || 5;
     return {
       why: '課本的理牌方法二：拿一張新牌，<b>直接插進</b>已經排好的牌裡。這一步親手插，' +
-           '而且每一張都對照程式：它是在<b>哪一個條件</b>停下來的。',
+           '而且每一張都想一想：它是<b>為什麼</b>停下來的。',
       pass: '把 <b>' + n + ' 張</b>牌一張一張<b>拖進</b>對的縫，排好；而且兩種停下來的原因（遇到比自己大的、插在最後）<b>都要遇過</b>。'
     };
   }
 
   global.INSERTLAB = {
+    STAY: true, vary: function () { return { n: 5 + Math.floor(Math.random() * 2), seed: Math.random() }; },
     goal: goal,
     VERSION: VERSION,
     RULE: RULE,

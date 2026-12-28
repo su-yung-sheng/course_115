@@ -38,7 +38,7 @@ function makeBox(opts) {
   const bank = [0, 1, 2, 3, 4].map(k => ({ q: '題目' + k, o: ['甲', '乙', '丙', '丁'], a: k % 4 }));
   const box = { innerHTML: '' };
   const ctx = {
-    Math,
+    Math, PUZ: false,                          // 積木拼圖關著的樣子（打開時的文字在 puzzlepage.test.js）
     state: Object.assign({ status: 'program', unit: { id: 'U' }, quizSet: [bank[0], bank[1], bank[2]],
                            qIdx: 0, qPicked: null, qScore: 0, qPulled: false }, opts || {}),
     PROG: { U: { quiz: bank } },
@@ -149,7 +149,7 @@ section('★★★ 作答不整頁重繪（影片、評分站 iframe 不被換�
   const bank = [0, 1, 2, 3, 4].map(k => ({ q: '題目' + k, o: ['甲', '乙', '丙', '丁'], a: 1 }));
   const box = { innerHTML: '' }, imgs = { innerHTML: '' };
   const ctx = {
-    Math, QUIZ_PICK: 3,
+    Math, PUZ: false, QUIZ_PICK: 3,
     state: { status: 'program', unit: { id: 'U' }, quizSet: bank.slice(0, 3), qIdx: 0, qPicked: null,
              qScore: 0, qPulled: false, quizPassed: false },
     PROG: { U: { quiz: bank, imgs: ['a.png', 'b.png'] } },

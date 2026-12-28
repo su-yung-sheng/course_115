@@ -73,6 +73,7 @@ class FakeFS(object):
 fs = FakeFS()
 core.HTTP = fs.http
 core.FETCH_JUDGE = lambda: JUDGE
+core.FETCH_TEXT = lambda u: io.open(os.path.join(ROOT, 'shared', u.split('/')[-1]), encoding='utf-8').read()
 TOKENS = {'good': {'email': 'qfm1420101@mail.qfm.kh.edu.tw', 'email_verified': True},
           'other': {'email': 'qfm1420199@mail.qfm.kh.edu.tw', 'email_verified': True},
           'unverified': {'email': 'qfm1420101@mail.qfm.kh.edu.tw', 'email_verified': False},
@@ -807,6 +808,48 @@ ok(cell('# 安裝②') == next(''.join(c['source']) for c in OLD_NB['cells']
 ok(TE2.count('await gdTok()') == 6, '教師端六個功能（四個 AI、取消通關、徽章開關）都附老師的憑證')
 
 ok("ocrBase + '/api/teacher/badge-check'" in TE2, '★ 徽章開關打到 OCR 那台（打到批改那台不會生效）')
+
+
+# ══════════════════════════════════════════════════════════════
+section('⑫ 積木拼圖通關（上下學期共用，2026-12-25：基本題 2⭐、變化題各 +1⭐）')
+# 判定本身（真的用 node 重跑）在 puzzleverify.test.py；這裡用假的判定，只看寫入規則
+fs.docs.clear()
+fs.docs['roster/1420101'] = {'name': core.fs_encode('甲')}
+real_ask, asked = core._puzzle_ask, []
+def fake(q):
+    asked.append(q)
+    return {'ok': q['programs'] == [[{'id': 'good'}]], 'code': 'x', 'msg': '還差一點'}
+core._puzzle_ask = fake
+G, B = [[{'id': 'good'}]], [[{'id': 'bad'}]]
+def doc(t='11502'):
+    return {k: core.fs_decode(v) for k, v in fs.docs.get(t + '-progress/1420101', {}).items()}
+R = lambda part, p=G, term='11502', ver=7, log=None, now=1000: core.puzzle_record(term, '1420101', '4-2-1', part, ver, p, log or {}, now_ms=now)
+ok(R(1)['code'] == 'order' and not asked, '★ 基本題還沒過 ⇒ 變化題不收（連判定都不必跑）')
+r = R(0, B); ok(r['code'] == 'wrong' and '還差一點' in r['msg'] and '11502-progress/1420101' not in fs.docs, '★ 後端重跑結果不對 ⇒ 不寫')
+r = R(0, log={'tries': 3, 'runs': 5, 'secs': 80, 'away': 2})
+ok(r['ok'] and r['star'] == 2 and r['gain'] == 2 and r['done'] == 1, '基本題 ⇒ 2⭐，算通關')
+sv = doc()['scratchVerified']
+ok(sv['puzzle']['4-2-1'] == {'v': 7, 'p0': {'at': 1000, 'tries': 3, 'runs': 5, 'secs': 80, 'away': 2}}, '★ 記下版本和過程（試幾次、離開幾次）')
+ok(R(0, now=2000)['already'] and doc()['scratchVerified']['puzzle']['4-2-1']['p0']['at'] == 1000 and len(doc()['scratchVerified']['gains']) == 1, '★ 重送同一題 ⇒ 不重複加星')
+r = R(2, ver=99, now=3000)
+ok(r['ok'] and r['star'] == 3 and asked[-1]['ver'] == 7, '★ 變化題一律用基本題那個版本，不看送來的')
+r = R(1, now=4000); ok(r['star'] == 4 and r['total'] == 4 and doc()['modules']['scratch']['unitStars']['4-2-1'] == 4, '三題都過 ⇒ 4⭐，學生頁面讀的那一格也是 4')
+ok([g['stars'] for g in doc()['scratchVerified']['gains']] == [2, 1, 1], '得星紀錄記的是「這一次新增幾顆」（每週評分加總用）')
+fs.docs['11501-progress/1420101'] = {'scratchVerified': core.fs_encode({'unitStars': {'2-1-1A': 3}, 'gains': []})}
+r = core.puzzle_record('11501', '1420101', '2-1-1A', 0, 0, G, {}, now_ms=5000)
+ok(r['star'] == 3 and r['gain'] == 0 and doc('11501')['scratchVerified']['unitStars']['2-1-1A'] == 3, '★ 上學期：以前上傳作品拿到的 3⭐ 不會變少')
+ok(doc()['scratchVerified']['unitStars'] == {'4-2-1': 4}, '兩學期各寫各的文件')
+ok(core.puzzle_record('11401', '1420101', '4-2-1', 0, 0, G)['code'] == 'bad_request' and R(3)['code'] == 'bad_request' and R(0, 'abc')['code'] == 'bad_request'
+   and core.puzzle_record('11502', '1420101', '../x', 0, 0, G)['code'] == 'bad_request' and R('x')['code'] == 'bad_request', '★ 亂送的學期、題號、關卡、程式 ⇒ 不收')
+ok(core.puzzle_record('11502', '1420102', '4-2-1', 0, 0, G)['code'] == 'no_roster', '名冊沒有的學號 ⇒ 不寫')
+fs.conflicts = 1; n0 = len(asked); r = core.puzzle_record('11502', '1420101', '4-2-2', 0, 0, G, {}, now_ms=6000)
+ok(r['ok'] and len(asked) == n0 + 1, '★ 兩個分頁同時寫 ⇒ 重讀重算，但判定只跑一次')
+core._puzzle_ask = lambda q: None
+ok(R(0)['code'] == 'no_judge', '★ 判定不能用 ⇒ 回 no_judge（學生頁面會先存著，下次補送），不亂給星')
+core._puzzle_ask = real_ask
+pv = SRV[SRV.index('def puzzle_verify'):]
+ok(pv.index('core.check_identity(') < pv.index('core.puzzle_record(') and '}), 401' in pv[:700], '★★★ 先確認是本人，才判定、寫入')
+ok('env={"PATH"' in cell('%%writefile core11502.py'), '★ 金鑰不會傳給跑判定的 node')
 
 print('\n通過 %d／失敗 %d' % (_pass[0], _fail[0]))
 sys.exit(1 if _fail[0] else 0)

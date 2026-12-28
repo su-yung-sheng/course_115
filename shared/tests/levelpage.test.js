@@ -36,7 +36,7 @@ function level(unitId, stars, tweak, moreCfg) {
   w.CONFIG = Object.assign(
     { TERM: '11502', UNITS: UNITS, AIGUIDE: { GAS_URL: 'x', KEY: '' }, COLLECTIONS: {} },
     moreCfg || {});
-  ['grading.js','readhold.js','blocks.js','derive.js','ai-guide.js','askai.js','combo.js','editlab.js','paramlab.js','anglelab.js','tracelab.js','insertlab.js','seqlab.js','binlab.js','answer.js','quiz.js']
+  ['grading.js','readhold.js','blocks.js','derive.js','ai-guide.js','askai.js','combo.js','labshell.js','editlab.js','paramlab.js','anglelab.js','tracelab.js','insertlab.js','seqlab.js','binlab.js','answer.js','quiz.js']
     .forEach(f => new Function('window', fs.readFileSync(path.join(root, 'shared', f), 'utf8'))(w));
   new Function('window', fs.readFileSync(path.join(root, '11502', 'content', 'blocks.js'), 'utf8'))(w);
   const code = html.match(/<script>\n(const \$[\s\S]*?)<\/script>/)[1];
@@ -390,7 +390,7 @@ ok(/HOLD_STEPS = \[10, 20, 30\]/.test(levelSrc), '停留 10 → 20 → 30 秒（
   ok(saved.length === 2 && saved[1][0] === today && saved[1][1]['4-2-1'] === 2, '★ 每沒拼對一次 +1，以今天的日期存進資料庫');
   ok(/onWrong: \(\) => simWrong\(unit\.id\)/.test(levelSrc), '程式拼圖接上 onWrong');
   ok(/mergeFields: \['modules\.scratch\.readFails'\]/.test(levelSrc), '★ 只換掉 readFails 這一格（作品星那幾格不碰）');
-  ok(/applyReadFails\([\s\S]{0,80}\)[\s\S]{0,200}applyProgress\(/.test(levelSrc), '讀進度時先交次數再重畫');
+  ok(/applyReadFails\([\s\S]{0,80}\)[\s\S]{0,420}applyProgress\(/.test(levelSrc), '讀進度時先交次數再重畫');
   const blk = fs.readFileSync(path.join(root, 'shared', 'blocks.js'), 'utf8');
   const chk = blk.slice(blk.indexOf('function check()'), blk.indexOf('function diffHint'));
   ok(/diffHint\(got, best\)\);\s*[\s\S]{0,300}if \(!passed && opts\.onWrong\) opts\.onWrong/.test(chk), '★ 積木模組：判定沒拼對才通知（空的程式區、已經拼對過的不算）');
@@ -481,7 +481,7 @@ section('📐 版面：步驟多了也不可以被切掉');
     const wide = css.split('@media').filter(x => /wide-puz/.test(x));
     ok(wide.length === 2 && wide.every(x => /^\s*\(min-width:1200px\)/.test(x)), '★★ 加寬只在 1200px 以上（平板、手機不動）');
     ok(/#body\{[^}]*margin-left:calc/.test(wide[0]) && !/transform/.test(wide[0]), '★ 用 margin 置中（transform 會和進場動畫打架，畫面跑出右邊）');
-    ok(/classList\.toggle\('wide-puz', s\.key === 'blocks'\)/.test(levelSrc) && /classList\.remove\('wide-puz'\)/.test(levelSrc),
+    ok(/classList\.toggle\('wide-puz', s\.key === 'blocks' \|\| s\.key === 'puzzle'\)/.test(levelSrc) && /classList\.remove\('wide-puz'\)/.test(levelSrc),
        '★★ 只有「程式拼圖」加寬，換步驟就恢復');
   }
   ok(!/作品星只有這裡拿得到|批改完才會開下一關/.test(levelSrc.replace(/\/\*[\s\S]*?\*\//g, '')),

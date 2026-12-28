@@ -162,7 +162,7 @@ function loadDef(api, goal) { api.restore([{ d: clone(goal).filter(n => /^my\.de
   flag(); await sleep(40);
   ok(host().querySelector('.bk-ask').style.display === 'none' && !bubbles().length, '★★★ 主程式接在「當角色被點擊」⇒ 按綠旗不會動');
   ok(/點舞台上的角色/.test(say()), '★★ 而且告訴學生「點舞台上的角色才會開始」', say());
-  ok(/小貓/.test(host().querySelector('.bk-lists').textContent), '　清單下面的說明改成「點舞台上的小貓」');
+  ok(/機器人/.test(host().querySelector('.bk-lists').textContent), '　清單下面的說明改成「點舞台上的機器人」');
   const decoy = clone(L['6-3-1'].goal); decoy[0] = { id: 'events.whenflag', args: [] };
   load(api, decoy); flag(); await sleep(40);
   ok(host().querySelector('.bk-ask').style.display !== 'none', '★ 學生拿綠旗當開頭 ⇒ 按綠旗照樣會跑（和 Scratch 一樣；判分另外會說不對）');

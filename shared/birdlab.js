@@ -45,11 +45,11 @@
   }
   function dist(a, b) { return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)); }
   /** 現在這一刻：條件兩邊各成不成立 */
-  function senseOf(b, worm) {
+  function senseOf(b, worm, up) {
     var m = mouthOf(b);
     var mouth = dist(m, worm) < MOUTH.r + WORM_R;
     var body = dist(b, worm) < BODY_R + WORM_R;
-    return { mouth: mouth, body: body || mouth, press: !!b.pressed, eat: mouth && !!b.pressed };
+    return { mouth: mouth, body: body || mouth, press: !!b.pressed, eat: mouth && !!b.pressed === !up };
   }
   /* 四種情況。⚠️ 判斷用的是「嘴巴」—— 和這一關的程式一樣（碰到顏色 橘）。 */
   var CASES = [
@@ -62,18 +62,25 @@
     for (var i = 0; i < CASES.length; i++) if (CASES[i].press === s.press && CASES[i].mouth === s.mouth) return CASES[i].key;
     return '';
   }
-  function eatOf(key) { return key === 'yy'; }
+  /* up＝這一次的規則是「放開滑鼠」才吃得到（每次打開不一定，不能背答案） */
+  function eatOf(key, up) { return key === (up ? 'ny' : 'yy'); }
   /** 預測錯的時候講為什麼 */
-  function whyOf(key) {
+  function whyOf(key, up) {
+    if (up) return {
+      nn: '滑鼠放開了，但<b>嘴巴沒碰到</b>。兩件事要<b>都做到</b>才算 —— 所以吃不到。',
+      ny: '嘴巴碰到<b>而且</b>放開滑鼠 —— 兩件都做到，吃得到。',
+      yn: '兩件都沒做到 —— 當然吃不到。',
+      yy: '嘴巴碰到了，但<b>還按著滑鼠</b>。兩件事要<b>都做到</b>才算 —— 所以吃不到。'
+    }[key];
     return {
-      nn: '兩邊都不成立 —— 當然吃不到。',
-      ny: '嘴巴碰到了（左邊成立），但<b>沒按滑鼠</b>（右邊不成立）。「且」要<b>兩邊都成立</b>才算 —— 所以吃不到。',
-      yn: '按著滑鼠（右邊成立），但<b>嘴巴沒碰到</b>（左邊不成立）。「且」少一邊就不成立 —— 所以吃不到。',
-      yy: '嘴巴碰到<b>而且</b>按著滑鼠 —— 兩邊都成立，吃得到。'
+      nn: '兩件都沒做到 —— 當然吃不到。',
+      ny: '嘴巴碰到了，但<b>沒按滑鼠</b>。兩件事要<b>都做到</b>才算 —— 所以吃不到。',
+      yn: '按著滑鼠，但<b>嘴巴沒碰到</b>。少一件就不算 —— 所以吃不到。',
+      yy: '嘴巴碰到<b>而且</b>按著滑鼠 —— 兩件都做到，吃得到。'
     }[key];
   }
   /** 反例：按著、身體碰到、嘴巴沒碰到 */
-  function isCounter(s) { return s.press && s.body && !s.mouth; }
+  function isCounter(s, up) { return s.press === !up && s.body && !s.mouth; }
   function badgeOf(right) { return right >= 4 ? 3 : (right >= 3 ? 2 : 1); }
 
   /* ── 畫面 ─────────────────────────────────────── */
@@ -135,6 +142,8 @@
   function mount(host, opts) {
     ensureStyle();
     opts = opts || {};
+    var up = !!opts.up, CS = opts.shell ? CASES.slice().sort(function () { return Math.random() - 0.5; }) : CASES;       // 四張卡的排法也換
+    var HOLD = up ? '放開滑鼠' : '按著滑鼠';
     var bird = { x: 200, y: 205, pressed: false };
     var worm = { x: 200, y: 80 };
     var pred = {}, done = {}, right = 0, eaten = 0, moved = 0;
@@ -146,20 +155,20 @@
 
     function tok(k) { return k === 'eat' ? '🍽️ 吃得到' : '❌ 吃不到'; }
     function casesHtml() {
-      return '<div class="bd-cases">' + CASES.map(function (c) {
+      return '<div class="bd-cases">' + CS.map(function (c) {
         var d = done[c.key], p = pred[c.key];
         var cls = d ? (d.ok ? ' done' : ' miss') : '';
         return '<div class="bd-case' + cls + '" data-case="' + c.key + '">' + c.t +
           '<span class="pred">' + (p ? '我預測：' + tok(p) : '（拖一張卡片到這裡）') + '</span>' +
-          (d ? '<span class="res">' + (d.ok ? '✅ 預測對了 —— ' : '❗ 實際是<b>' + tok(eatOf(c.key) ? 'eat' : 'no') + '</b>：') + whyOf(c.key) + '</span>'
+          (d ? '<span class="res">' + (d.ok ? '✅ 預測對了 —— ' : '❗ 實際是<b>' + tok(eatOf(c.key, up) ? 'eat' : 'no') + '</b>：') + whyOf(c.key, up) + '</span>'
              : (phase() === 2 ? '<span class="res" style="color:#64748b">⬜ 到舞台上親手做出這個情況</span>' : '')) +
           '</div>';
       }).join('') + '</div>';
     }
     function condHtml(s) {
-      var yn = function (v) { return v ? '<span class="y">✔ 成立</span>' : '<span class="n">✘ 不成立</span>'; };
-      return '<div class="bd-cond"><span class="c">如果</span> 〈碰到顏色 🟠橘？ ' + yn(s.mouth) + '〉 <span class="c">且</span> ' +
-        '〈滑鼠鍵被按下？ ' + yn(s.press) + '〉 <span class="c">那麼</span> ⇒ ' +
+      var yn = function (v) { return v ? '<span class="y">✔ 做到了</span>' : '<span class="n">✘ 還沒</span>'; };
+      return '<div class="bd-cond">📜 <span class="c">🟠 嘴巴碰到蟲</span> ' + yn(s.mouth) + '　<span class="c">而且</span>　<span class="c">' + HOLD + '</span> ' +
+        yn(s.press === !up) + ' ⇒ ' +
         (s.eat ? '<span class="y">吃掉！</span>' : '<span class="n">吃不到</span>') +
         (s.body && !s.mouth ? '　<span style="color:#fde68a">（身體碰到了，但嘴巴沒有）</span>' : '') + '</div>';
     }
@@ -172,16 +181,17 @@
         '<div class="bd-o bd-mouth" style="left:' + pc(m.x, W) + ';top:' + pc(m.y, H) + '"></div>';
     }
     function render() {
-      var ph = phase(), s = senseOf(bird, worm);
+      var ph = phase(), s = senseOf(bird, worm, up);
       var tip = ph === 1
         ? '<div class="ph">① 先預測：這四種情況，小鳥吃不吃得到蟲？</div>' +
+          '📜 這一次的規則：<b>🟠 嘴巴碰到蟲，而且' + HOLD + '</b>，才吃得到。<br>' +
           '把 <b>🍽️ 吃得到</b> 或 <b>❌ 吃不到</b> 卡片<b>拖到</b>每一種情況上（拖不順：先點卡片、再點情況）。四種都預測了，舞台才會打開。'
         : ph === 2
         ? '<div class="ph">② 到舞台上親手做出這四種情況</div>' +
           '滑鼠：在舞台上<b>移動</b>＝小鳥跟著跑，在舞台上<b>按住</b>＝滑鼠鍵被按下。' +
           '手指：<b>拖</b>小鳥移動，用下面的「滑鼠鍵」按鈕切換按住／放開。橘色小點是<b>嘴巴</b>。'
         : '<div class="ph">③ 最後一關：找反例</div>' +
-          '做出這個情況：<b>按著滑鼠、小鳥的身體碰到蟲，卻吃不到</b>。';
+          '做出這個情況：<b>' + HOLD + '、小鳥的身體碰到蟲，卻吃不到</b>。';
       /* ⚠️ 第 2、3 段：舞台排在卡片**上面**。
          卡片做到時會多一段說明、變高 —— 舞台在下面的話會被往下推，
          正在移動的小鳥就從滑鼠底下跑掉了（用 Playwright 實際移動時抓到的）。 */
@@ -193,10 +203,10 @@
         '<div class="bd-row"><button class="bd-press' + (bird.pressed ? ' on' : '') + '" id="bd-press"' + (ph === 1 ? ' disabled' : '') + '>🖱️ 滑鼠鍵：' +
           (bird.pressed ? '按住中' : '放開') + '</button><span style="font-weight:700;color:#475569">🐛 吃掉 ' + eaten + ' 隻</span></div>';
       var goalBox = ph === 3 ? '<div class="bd-goal' + (counter ? ' done' : '') + '">' + (counter
-          ? '✅ 找到了！按著滑鼠、身體也碰到了，但嘴巴沒碰到 —— <b>吃不到</b>。<br>' +
-            '★ 程式問的是「碰到顏色 橘？」（嘴巴的顏色），不是「碰到小鳥？」—— 所以只有嘴巴算數。' +
+          ? '✅ 找到了！' + HOLD + '、身體也碰到了，但嘴巴沒碰到 —— <b>吃不到</b>。<br>' +
+            '★ 規則說的是<b>嘴巴</b>，不是<b>身體</b> —— 要把話說清楚，才不會算錯。' +
             '<br><button class="bd-next" id="bd-next">看懂了，下一步 →</button>'
-          : '🎯 按著滑鼠、用<b>身體</b>（不是嘴巴）去碰蟲 —— 例如從蟲的<b>下面</b>或<b>左邊</b>靠過去（嘴巴在小鳥的左邊，從右邊過去會先被嘴巴碰到）。') + '</div>' : '';
+          : '🎯 ' + HOLD + '、用<b>身體</b>（不是嘴巴）去碰蟲 —— 例如從蟲的<b>下面</b>或<b>左邊</b>靠過去（嘴巴在小鳥的左邊，從右邊過去會先被嘴巴碰到）。') + '</div>' : '';
       var msgBox = msg ? '<div class="bd-msg ' + msg.c + '" id="bd-msg">' + msg.t + '</div>' : '';
       /* ⚠️ 舞台元素**沿用舊的那一個**：手指拖曳時瀏覽器把後續的觸控事件綁在原本那個元素上，
          整頁重畫把它換掉的話，每做到一種情況拖曳就斷一次（要放開再重按）。 */
@@ -211,21 +221,21 @@
     function paintStage() {
       var st = host.querySelector('#bd-stage'); if (st) st.innerHTML = stageInner();
       var c = host.querySelector('.bd-cond');
-      if (c) c.outerHTML = condHtml(senseOf(bird, worm));
+      if (c) c.outerHTML = condHtml(senseOf(bird, worm, up));
       var b = host.querySelector('#bd-press');
       if (b) { b.className = 'bd-press' + (bird.pressed ? ' on' : ''); b.textContent = '🖱️ 滑鼠鍵：' + (bird.pressed ? '按住中' : '放開'); }
     }
-    function say(t, c) { msg = { t: t, c: c || 'info' }; }
+    function say(t, c) { msg = { t: t, c: c || 'info' }; if (c === 'bad' && opts.onMiss) opts.onMiss(); }
 
     /* 每一次位置或按鍵改變之後：看做到了哪一種情況、有沒有吃到、有沒有找到反例 */
     function update() {
       if (phase() === 1 || passed) return paintStage();
-      var s = senseOf(bird, worm), ph = phase(), changed = false;
+      var s = senseOf(bird, worm, up), ph = phase(), changed = false;
       /* ⚠️ 至少要真的動過一段 —— 不然一打開舞台，「沒按、沒碰到」就自己打勾了 */
       if (ph === 2 && moved > 40) {
         var k = caseOf(s);
         if (k && !done[k]) {
-          var okp = (pred[k] === 'eat') === eatOf(k);
+          var okp = (pred[k] === 'eat') === eatOf(k, up);
           done[k] = { ok: okp };
           if (okp) right++;
           say(okp ? '✅ 做出了一種情況，和你預測的一樣。' : '❗ 和你預測的不一樣 —— 看那一張卡片上的說明。', okp ? 'good' : 'bad');
@@ -240,7 +250,7 @@
         worm = spots[Math.floor(Math.random() * 2)];
         changed = true;
       }
-      if (ph === 3 && !counter && isCounter(s)) { counter = true; msg = null; changed = true; }
+      if (ph === 3 && !counter && isCounter(s, up)) { counter = true; msg = null; changed = true; }
       if (changed) render(); else paintStage();
     }
     function moveTo(x, y) {
@@ -377,11 +387,12 @@
       why: '把「且」放回這一關自己的遊戲：條件的<b>兩邊</b>各成不成立，舞台上即時亮給你看。' +
            '先預測、再親手做出來，猜錯的地方就是要學的地方。',
       pass: '① 四種情況都<b>拖卡片預測</b> ② 在舞台上<b>親手做出全部 4 種</b> ' +
-            '③ 找到反例：按著滑鼠、<b>身體</b>碰到蟲卻吃不到。'
+            '③ 找到反例：規則要的滑鼠動作有做、<b>身體</b>碰到蟲，卻吃不到。'
     };
   }
 
   global.BIRDLAB = {
+    vary: function () { return { up: Math.random() < 0.5, seed: Math.random() }; }, STAY: true, LIVES: 2,
     goal: goal,
     VERSION: VERSION,
     RULE: RULE,

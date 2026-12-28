@@ -292,7 +292,7 @@
       if (passed) {
         return '<div class="ml-tip">✅ 找到了 —— 最矮的是 <b>' + items[keep].name + '</b>。' +
                '<div class="ml-sub">身高現在公開了。你剛才做的事，' +
-               '就是第 6 關要用積木拼出來的<b>「找出最小值」</b>。</div></div>';
+               '第 6 關會再用到：<b>找出最小的那一個</b>。</div></div>';
       }
       return '<div class="ml-tip">' +
         '這幾個人的身高<b>看不到</b> —— 電腦也看不到。' +
@@ -314,7 +314,7 @@
           (cmpOn ? '：<b>' + esc(items[pick].name) + '</b>' : '<br><span style="font-size:11.5px;font-weight:700">（把人拖到這裡）</span>') + '</span>' : '') +
         '<span class="hint">' +
         (on
-          ? '這一格就是<b>變數</b>。電腦比完就忘，只有放進這裡的才留得住。'
+          ? '電腦比完就忘，只有<b>放進這一格</b>的才留得住。'
           : '還是空的。<b>先點一個人</b>放進來 —— 沒有這一格，比出來的結果沒地方放。') +
         '</span></div>';
     }
@@ -460,7 +460,7 @@
       if (pick === null || keep === null) return;
       var r = judge(items, keep, pick, swap);
       if (!r.ok) {
-        errs++;
+        errs++; if (opts.onMiss) opts.onMiss();
         badFlash = pick;
         say('bad', r.msg);
         global.setTimeout(function () { badFlash = null; render(); }, 550);
@@ -499,7 +499,7 @@
        ⚠️ 第 5 關是前導關，只給一關；三個難度留給第 6～10 關。 */
     function openTest() {
       if (!global.LABTEST) { finishAll(); return; }
-      lvNow = 1;
+      lvNow = 1; if (opts.onStage) opts.onStage();
       render();
     }
     function finishAll() { if (opts.onPass) opts.onPass(stars()); }
@@ -554,7 +554,7 @@
       }
       tsay('bad', '不是 ' + v + ' 次。再想一次：有幾個人<b>需要</b>跟記住的那個比？');
     }
-    function tsay(kind, m) { testKind = kind; testMsg = m; render(); }
+    function tsay(kind, m) { testKind = kind; testMsg = m; render(); if (kind === 'bad' && opts.onMiss) opts.onMiss(); }
 
     /* ── 逐步示範（通關才開）───────────────────── */
     function demoHTML() {
@@ -563,10 +563,9 @@
       var s = dAt >= 0 ? dSteps[dAt] : null;
       return '<div class="ml-demo">' +
         '<div class="c">記住的 ← 第 1 個</div>' +
-        '<div class="c">重複（剩下的每一個）</div>' +
-        '<div style="padding-left:16px"><span class="c">如果</span> ' +
-          '<span class="k">這一個</span> &lt; <span class="k">記住的</span> <span class="c">那麼</span></div>' +
-        '<div style="padding-left:32px" class="a">記住的 ← 這一個</div>' +
+        '<div class="c">剩下的，每一個都做：</div>' +
+        '<div style="padding-left:16px"><span class="k">這一個</span> 比 <span class="k">記住的</span> 矮嗎？</div>' +
+        '<div style="padding-left:32px" class="a">矮 → 記住的 ← 這一個</div>' +
         '</div>' +
         (s ? '<div class="ml-note"><b>第 ' + (dAt + 1) + ' 步／' + dSteps.length + '</b>　' +
              s.note + (s.at >= 0 ? '　（記住的：<b>' + esc(items[s.keep].name) + '</b>）' : '') +
@@ -613,6 +612,8 @@
     render();
 
     return {
+      fresh: function () { if (passed || lvNow) return false; nextCase(); return true; },
+      again: function () { if (lvNow) { testMsg = ''; n = 5 + Math.floor(Math.random() * 3); items = makeCase({ n: n }, opts.rnd); keep = 0; seen = {}; for (var i = 0; i < n; i++) seen[i] = true; keep = minOf(items); passed = true; dSteps = null; dAt = -1; render(); return true; } nextCase(); return true; },      // 離開畫面再回來（level.html）：換一組人
       destroy: function () { host.innerHTML = ''; },
       /* 測試用的窗口（畫面之外看不到的狀態）。 */
       _drop: dropTo,
@@ -630,7 +631,7 @@
       why: '你一眼就看得出誰最矮 —— 但電腦沒有眼睛。' +
            '這一步把身高<b>全部蓋起來</b>，你只能一次比兩個。' +
            '你會親身撞到一件事：比完之後，結果要放哪裡？' +
-           '那一格「記住的最矮」就是<b>變數</b>，也就是下一關要拼的那塊積木。',
+           '那一格「記住的最矮」，就是這一關要學的東西。',
       pass: '① <b>' + n + ' 個人全部都比過</b>（跳過任何一個都可能漏掉最矮的）<br>' +
             '② 驗收挑戰 <b>一關</b>：最少要比幾次' +
             '<br>（這一關是前導關，挑戰只有一題，不是三關。）'
@@ -638,6 +639,7 @@
   }
 
   global.MINLAB = {
+    vary: function () { return { n: 5 + Math.floor(Math.random() * 2), seed: Math.random() }; },
     goal: goal,
     VERSION: VERSION,
     mount: mount,

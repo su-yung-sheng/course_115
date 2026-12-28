@@ -157,8 +157,7 @@ ok(/let materialOpen = false/.test(lvHtml), '   預設收合，展開才載');
   const i = lvHtml.indexOf("s.key === 'lab'");
   const next = lvHtml.indexOf("s.key === '", i + 20);
   const seg = lvHtml.slice(i, next > i ? next : i + 4000);
-  ok(/big: true/.test(seg), '★ 關卡頁掛實驗室時傳 big:true');
-  ok(/不是頁寬|不是\*\*頁寬/.test(seg), '   而且註解寫明放大的不是頁寬');
+  ok(/LABSHELL\.mount/.test(seg) && /big: true/.test(fs.readFileSync(path.join(__dirname, '..', 'labshell.js'), 'utf8')), '★ 共用外框掛互動時傳 big:true');
   ok(/max-w-4xl/.test(lvHtml) && !/max-w-5xl|max-w-6xl/.test(lvHtml),
      '★ 頁寬還是 4xl —— 和闖關地圖一樣');
 

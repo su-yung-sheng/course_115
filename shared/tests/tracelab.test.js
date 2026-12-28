@@ -31,14 +31,14 @@ const T = W.TRACELAB, LV = W.BLOCK_LEVELS;
 
 section('★★ 和這一關的程式一致');
 {
-  ok(JSON.stringify(T.CODE) === JSON.stringify(W.SORTLAB.TRACE_CODE), '★★ 程式文字和排序實驗室的「🔬 電腦是怎麼看出最小的」同一份');
+  ok(!/變數|重複|清單|設為|改變/.test(T.CODE.join('')) && T.CODE.length === W.SORTLAB.TRACE_CODE.length, '★★ 做事的順序用白話寫，步數和這一關的程式一樣');
   const g = JSON.stringify(LV['6-2-1'].goal);
   ok(/"data.setvar","args":\["資料位置",1\]/.test(g) && /"data.setvar","args":\["最小值位置",1\]/.test(g) &&
      /"data.changevar","args":\["資料位置",1\]/.test(g) && /"op.lt"/.test(g),
      '★ 這一關的答案真的是：兩個變數設 1、比「小於」、資料位置改變 1（箭頭照它走）');
   const lab = LV['6-2-1'].lab;
   ok(Array.isArray(lab) && lab[0].kind === 'sort' && lab[1].kind === 'trace', '排序實驗室在前、當一次電腦在後');
-  ok(/兩個/.test(LV['6-2-1'].labIntro), '★ 有自己的說明（不會出現第 10 關的「排序、搜尋」）');
+  ok(!LV['6-2-1'].labIntro, '說明統一寫在 labshell.js');
   const box = W.QUIZ._refBox(LV['6-2-1'], 'lab');
   ok(/最小/.test(box), '★ 概念檢測引「動手試一次」還引得到');
 }
@@ -73,11 +73,11 @@ section('★★ 走一遍（課本那一組 8、5、10、1、7、3）');
   const L = T.mount(h, { data: [8, 5, 10, 1, 7, 3], big: true, onPass: b => { got = b; } });
   ok(/tr-big/.test(h.className), '   認得 big');
   ok(!$(h, 'input,textarea,select'), '★★ 沒有輸入框');
-  ok(L._state().dp === 1 && L._state().mp === 1 && /先假設第 1 項最小/.test($(h, '#tr-msg').textContent), '★ 一開始兩個都在 1（先假設第 1 項最小）');
+  ok(L._state().dp === 1 && L._state().mp === 1 && /先當作第 1 項最小/.test($(h, '#tr-msg').textContent), '★ 一開始兩個都在 1（先假設第 1 項最小）');
   put(h, 'mp', 2);
-  ok(L._state().mp === 1 && /資料位置/.test($(h, '#tr-msg').textContent), '★ 這一步要先拖資料位置');
+  ok(L._state().mp === 1 && /看到哪裡/.test($(h, '#tr-msg').textContent), '★ 這一步要先拖資料位置');
   put(h, 'dp', 3);
-  ok(L._state().wrong === 1 && /改變 1/.test($(h, '#tr-msg').textContent) && /跳過/.test($(h, '#tr-msg').textContent), '★★ 跳格 ⇒ 講「一次只能改變 1，跳過的沒比到」');
+  ok(L._state().wrong === 1 && /1 格/.test($(h, '#tr-msg').textContent) && /跳過/.test($(h, '#tr-msg').textContent), '★★ 跳格 ⇒ 講「一次只能改變 1，跳過的沒比到」');
   put(h, 'dp', 1);
   ok(L._state().wrong === 2 && /忘了往下一格/.test($(h, '#tr-msg').textContent), '★★ 原地 ⇒ 講「忘了往下，永遠停不下來」');
   put(h, 'dp', 2);

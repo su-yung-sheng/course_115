@@ -49,7 +49,7 @@ for (const [label, [p, want]] of Object.entries(cases)) {
 ok(ctx.needsReview(null) === false, '沒有這一關（per 為空）⇒ 不算');
 
 const sum = R.slice(R.indexOf('已給分：流程圖'), R.indexOf('Classroom 顯示已繳交'));
-ok(/未評分：流程圖 <b[^>]*>\$\{todo\('img'\)\}<\/b>、程式 <b[^>]*>\$\{todo\('vid'\)\}<\/b>/.test(sum),
+ok(/未評分：流程圖 <b[^>]*>\$\{todo\('img'\)\}<\/b>.{0,40}、程式 <b[^>]*>\$\{todo\('vid'\)\}<\/b>/.test(sum),
    '★★★ 「已給分」那一行後面接「未評分：流程圖 n、程式 n」');
 ok(/state\.cr\.on \? `｜未評分/.test(sum), '★ 沒讀 Classroom 時不顯示（不然永遠是 0，看起來像都評完了）');
 ok(/const todo = k => list\.filter\(s => needsReview\(s\.per\[k\]\)\)\.length;/.test(R), '★★ 只數目前這一班、這一關');

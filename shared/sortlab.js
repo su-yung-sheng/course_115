@@ -517,7 +517,7 @@
          課本這一段寫「未排序數列／已排序數列」—— 意思一樣，
          但學生在 Scratch 裡看到的清單是前者。 */
       why: '反覆從原始資料中找出<span class="hl">「最小值」</span>，把它加到已排序資料的最後一項，' +
-           '再從原始資料裡刪掉。<span class="hl">重複到原始資料清空為止。</span>',
+           '再從原始資料裡刪掉。<span class="hl">一直做到原始資料空了為止。</span>',
       /* ⚠️ 生活案例照課本 6-2（華森向麗娜學理牌的兩種方法）。
          原本這裡寫的是「整理書箱」—— 我自己編的，課本沒有。
          ★ 兩種排序法要用**同一個情境**才看得出差別，
@@ -881,6 +881,7 @@
          他能不能在動手之前說出「這一組要比幾次」。
        三個難度的定義在 shared/labtest.js（三支實驗室共用）。 */
     var freePassed = false, lvNow = 0, cleared = {}, guess = null, errs = 0;
+    var WS = opts.shell ? 8 + Math.floor(Math.random() * 6) : TESTS.worstSize;        // 「最壞情況」那一題的資料量：關卡頁裡每次不一樣
     var testMsg = '', testKind = 'info';
     /* 自動播放的狀態。
        ⚠️ 一定要在 render() 之前宣告 —— render() 會叫 auto()，
@@ -1608,7 +1609,7 @@
       m.innerHTML = (ok ? '✓ ' : '✗ ') + msg;
     }
     function flash(el) {
-      errs++;                     // 零失誤那一關要數
+      errs++; if (opts.onMiss) opts.onMiss();                     // 零失誤那一關要數
       if (!el) return;
       el.classList.add('bad');
       setTimeout(function () { el.classList.remove('bad'); }, 650);
@@ -1667,7 +1668,7 @@
       if (mode !== 'insertion') return;
       if (sel === null) { say(false, '先點橘框那張新牌。'); return; }
       var r = checkInsertion(arr, boundary, pos, order);
-      if (!r.ok) { say(false, r.msg); return; }
+      if (!r.ok) { flash(null); say(false, r.msg); return; }            // 插錯縫也算錯一次（零失誤那一關原本沒數到）
       arr = doInsert(arr, boundary, pos);
       sel = null; boundary++;
       body();
@@ -1733,7 +1734,7 @@
           '<br>目前這一題已經錯了 <b>' + errs + '</b> 次。</div></div>';
       } else {
         box.innerHTML = head +
-          '<div class="q">' + (mode === 'insertion' ? TESTS.insAsk : TESTS.worstAsk) +
+          '<div class="q">' + (mode === 'insertion' ? TESTS.insAsk : TESTS.worstAsk).replace('<b>10</b>', '<b>' + WS + '</b>') +
           '<br><span style="font-size:12.5px">這一關<b>不必真的排</b> ——' +
           (mode === 'insertion' ? TESTS.insHow : '想想每一輪要看幾個。') + '</span></div>' +
           '<div class="row"><input id="sl-g" type="number" min="1" placeholder="次數">' +
@@ -1767,7 +1768,8 @@
         }
         return;
       }
-      var want = TESTS.worstAns(TESTS.worstSize), why = mode === 'insertion' ? TESTS.insWhy : TESTS.worstWhy;
+      var want = TESTS.worstAns(WS), why = mode === 'insertion' ? TESTS.insWhy : TESTS.worstWhy;
+      if (WS !== TESTS.worstSize) why = why.replace('9＋8＋7＋…＋1 ＝ 45', (WS - 1) + '＋' + (WS - 2) + '＋…＋1 ＝ ' + want).replace('1＋2＋3＋…＋9 ＝ 45', '1＋2＋3＋…＋' + (WS - 1) + ' ＝ ' + want).replace('10 個裡', WS + ' 個裡');
       if (v === want) {
         cleared[3] = true; lvNow = 4;
         tsay('good', '對了 —— <b>' + want + '</b> 次。' + why +
@@ -1777,7 +1779,7 @@
         tsay('bad', '不是 ' + v + ' 次。' + why + '<br>再想一次。');
       }
     }
-    function tsay(kind, msg) { testKind = kind; testMsg = msg; render(); }
+    function tsay(kind, msg) { testKind = kind; testMsg = msg; render(); if (kind === 'bad' && opts.onMiss && lvNow !== 2) opts.onMiss(); if (kind === 'good' && opts.onStage) opts.onStage(); }
 
     /* ── 變數追蹤區（只有第 6 關開）─────────────────
        ★ 位置在「手動」和「自動」中間，順序是刻意的：
@@ -1789,7 +1791,7 @@
     function trace() {
       var box = host.querySelector('#sl-trace');
       if (!box) return;
-      if (!opts.trace || !passed) { box.innerHTML = ''; return; }
+      if (!opts.trace || opts.shell || !passed) { box.innerHTML = ''; return; }          // 下學期關卡頁：下一題「當一次電腦」就是親手做這一段
       /* 用課本的那一組（8、5、10、1、7）—— 學生對得回課本 p.193 的表。 */
       if (!tr) { tr = traceMin(opts.traceItems || [8, 5, 10, 1, 7], order); tAt = 0; }
       var s = tr.steps[tAt], vals = opts.traceItems || [8, 5, 10, 1, 7];
@@ -1978,7 +1980,14 @@
     }
     function stop() { if (timer) { clearInterval(timer); timer = null; } }
 
-    return { destroy: function () { stop(); host.innerHTML = ''; },
+    return { /* 離開畫面再回來（level.html）：手排、第 1、2 關換一組新資料；回 false＝不用換 */
+             /* 愛心用完、離開回來：只換這一小關的題目，前面過的留著（大比拼：跑過的紀錄留著） */
+             again: function () {
+               if (mode === 'compare') { if (cmpOn === 1) return true; if (cmpShape) startShape(cmpShape); return true; }
+               if (lvNow > 3 || (passed && !lvNow)) return false;
+               WS = 8 + Math.floor(Math.random() * 6); newItems(); errs = 0; testMsg = ''; if (!lvNow) passed = false; render(); return true; },
+             fresh: function () { if (mode === 'compare' || lvNow > 2 || (passed && !lvNow)) return false; newItems(); errs = 0; if (!lvNow) passed = false; render(); return true; },
+             destroy: function () { stop(); host.innerHTML = ''; },
              /* 測試用：jsdom 沒有 PointerEvent，拖曳那一段由 Playwright 驗 */
              _predict: function (v) { setPred(v); },
              _pred: function () { return cmpPred; },
@@ -2019,6 +2028,7 @@
   }
 
   global.SORTLAB = {
+    vary: function () { return { seed: Math.random() }; },
     goal: goal,
     VERSION: VERSION,
     INFO: INFO,

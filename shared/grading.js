@@ -16,6 +16,11 @@ window.GRADING = {
     return 1;
   },
 
+  /* 積木拼圖（2026-12-25，上下學期同一套，後端 puzzle_star 同一條規則）：
+     基本題 2⭐（＝通關）、變化題① +1⭐、變化題② +1⭐ ⇒ 一關最多 4⭐ */
+  PUZZLE_STARS: [2, 1, 1],
+  PUZZLE_MAX: 4,
+
   // 運算思維：每完成一小關 +2 星（10 關滿 20 星）
   thinkingStars: function (completedCount) {
     return (Number(completedCount) || 0) * 2;
@@ -158,7 +163,7 @@ window.GRADING = {
   STAR_MODULES: ['ethics', 'thinking', 'flowchart', 'scratch'],
 
   /** 某一科的星數（含繳交加分）。mods＝progress.modules；history＝progress.history（可省略）
-      ⛔ 2026-11-10 老師：「學生端全部完成，但總計只顯示 114？」（1410202：教師端各科關卡進度
+      ⛔ 2026-11-10 老師：「學生端全部完成，但總計只顯示 114？」（某位學生：教師端各科關卡進度
          30/30、20/20、30/30、40/40 加起來 120，總計卻是 114/120）
          原因：「各科關卡進度」是逐關算的（教師端 unitStarOf），總計卻讀各科的匯總欄位 stars；
          匯總欄位是頁面「當下」算好寫進去的（例如流程圖用這台電腦記得的完成數 × 2），
@@ -204,12 +209,14 @@ window.GRADING = {
       sum = 0; n = 0;
       for (k in d.unitStars) {
         if (!own.call(d.unitStars, k)) continue;
-        v = Number(d.unitStars[k]) || 0;
+        v = Math.min(this.PUZZLE_MAX, Number(d.unitStars[k]) || 0);
         if (v > 0) { sum += v; n++; }
       }
       if (n) st = sum;
     }
-    var cap = { ethics: 30, thinking: 20, flowchart: 20, scratch: 30 }[key];
+    /* 2026-12-25：程式設計一關最多 4⭐（積木拼圖 2＋1＋1；舊制是 AI 批改 3＋錄影 1）⇒ 逐關加總的上限 40。
+       沒有逐關資料、只有匯總欄位的舊紀錄照舊夾在 30。 */
+    var cap = { ethics: 30, thinking: 20, flowchart: 20, scratch: n ? 40 : 30 }[key];
     if (cap != null) st = Math.min(st, cap);
     /* 加分：有逐關資料時，只算「這關有原始星數」的加分 —— 和 unitStar（教師端各科關卡進度）同一條規則：
        加分不會自己長出星星（交錯關、還沒排對、還沒批改到的那關，交了也不算）。
@@ -224,7 +231,8 @@ window.GRADING = {
     }
     if (key === 'scratch') {
       if (d.unitStars && typeof d.unitStars === 'object' && Object.keys(d.unitStars).length) {
-        st += Object.keys(d.vidUnits || {}).filter(function (id) { return d.vidUnits[id] && (Number(d.unitStars[id]) || 0) > 0; }).length * self.BONUS.vid;
+        /* 錄影加分（舊制）：一關含加分最多 4⭐，整科最多 40 */
+        st = Math.min(40, st + Object.keys(d.vidUnits || {}).reduce(function (a, id) { var raw = Number(d.unitStars[id]) || 0; return a + (d.vidUnits[id] && raw > 0 ? Math.max(0, Math.min(self.PUZZLE_MAX, raw + self.BONUS.vid) - raw) : 0); }, 0));
       } else st += b.scratchBonus || 0;
     }
     return st;
@@ -271,7 +279,7 @@ window.GRADING = {
       var st = Number((m.unitStars || {})[unitId]) || 0;
       /* 加分是附加在原始星數上的：這關 0 星（沒批改到／交錯關）就不算加分（matrix.test 守） */
       var vb = (m.vidUnits || {})[unitId] ? this.BONUS.vid : 0;
-      return st + (st > 0 ? vb : 0);
+      return Math.min(this.PUZZLE_MAX, st + (st > 0 ? vb : 0));
     }
     return 0;
   },

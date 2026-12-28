@@ -351,7 +351,7 @@
       }
       out.push({ lo: lo, hi: hi, mid: 0, n: n, done: true, found: false,
                  note: '開始位置（' + lo + '）已經<b>大於</b>結束位置（' + hi + '）—— ' +
-                       '範圍空了，<b>查無此資料</b>。迴圈就是走到這裡才停的。' });
+                       '範圍空了，<b>查無此資料</b>。走到這裡就可以停了。' });
       return out;
     }
     /* 循序：從第 1 項一格一格往下 */
@@ -833,6 +833,17 @@
     var lvNow = 0;             // 正在挑戰第幾關（0＝還沒開始）
     var cleared = {};          // 過了哪幾關
     var guess = null;          // 這一關預測的數字
+    var WT = TESTS[mode] || null;                        // 「最壞情況」那一題：關卡頁裡每次的資料量不一樣，答案不能背
+    function oops() { if (opts.onMiss) opts.onMiss(); }
+    function pickWorst() {
+      if (!TESTS[mode]) return; var was = WT.worstSize, n, seq = [];
+      do { n = mode === 'binary' ? 9 + Math.floor(Math.random() * 40) : 8 + Math.floor(Math.random() * 18); } while (n === was);
+      for (var x = n; x > 0; x = Math.floor(x / 2)) seq.push(x);
+      WT = { worstSize: n, worstAns: TESTS[mode].worstAns, worstAsk: TESTS[mode].worstAsk.replace(/<b>\d+<\/b>/, '<b>' + n + '</b>'),
+        worstWhy: mode === 'binary' ? seq.join(' → ') + ' → 空，一直砍一半，砍 ' + seq.length + ' 次範圍就空了。' : TESTS[mode].worstWhy.replace(/\d+ 筆/, n + ' 筆') };
+      aidN = n; aidC = 0;
+    }
+    if (opts.shell) pickWorst();
     var errs = 0;              // 這一題點錯幾次（零失誤那一關要）
     var testMsg = '', testKind = 'info';
 
@@ -941,7 +952,7 @@
       var box = host.querySelector('#qs-test');
       if (!box) return;
       if (!lvNow) { box.innerHTML = ''; return; }
-      var T = TESTS[mode], L = global.LABTEST.LEVELS[lvNow - 1];
+      var T = WT, L = global.LABTEST.LEVELS[lvNow - 1];
 
       if (lvNow > 3) {                       // 三關都過了 → 證書
         box.className = '';
@@ -1008,10 +1019,10 @@
         return;
       }
       /* 第 3 關：最壞情況 */
-      var want = TESTS[mode].worstAns(TESTS[mode].worstSize);
+      var want = WT.worstAns(WT.worstSize);
       if (v === want) {
         cleared[3] = true; lvNow = 4;
-        tsay('good', '對了 —— <b>' + want + '</b> 次。' + TESTS[mode].worstWhy +
+        tsay('good', '對了 —— <b>' + want + '</b> 次。' + WT.worstWhy +
                      '<br>三關全過，證書拿到了 ★★★');
         render(); finishAll();
       } else {
@@ -1023,7 +1034,7 @@
         tsay('bad', '不是 ' + v + ' 次。' +
                     (worstTries === 1
                       ? '<br>上面多了一個工具「自己數數看」：<b>自己按按看</b>，數數看按幾下範圍才會空。'
-                      : TESTS[mode].worstWhy + '<br>用下面那個工具再數一次。'));
+                      : WT.worstWhy + '<br>用下面那個工具再數一次。'));
       }
     }
 
@@ -1034,7 +1045,7 @@
      *   按四下、看著範圍從 15 變成空的，那四下他自己數過。
      */
     function aidHTML() {
-      var T = TESTS[mode];
+      var T = WT;
       return '<div class="qs-aid">' +
         '<div class="h">🧮 自己數數看</div>' +
         '<div class="row">' +
@@ -1056,7 +1067,7 @@
     }
 
     function aidTap(what) {
-      if (what === 'rst') { aidN = TESTS[mode].worstSize; aidC = 0; render(); return; }
+      if (what === 'rst') { aidN = WT.worstSize; aidC = 0; render(); return; }
       if (aidN <= 0) return;
       /* ⚠️ 這裡的算法要和 worstBinary／worstSequential **完全一致**，
          不然工具數出來的和答案對不起來 —— 那比沒有工具還糟。
@@ -1066,7 +1077,7 @@
       aidC++;
       render();
     }
-    function tsay(kind, msg) { testKind = kind; testMsg = msg; render(); }
+    function tsay(kind, msg) { testKind = kind; testMsg = msg; render(); if (kind === 'bad' && opts.onMiss && lvNow !== 2) opts.onMiss(); if (kind === 'good' && opts.onStage) opts.onStage(); }
 
     /* 走完一題之後，看看挑戰過了沒 */
     function afterRound() {
@@ -1816,7 +1827,7 @@
       if (ended) return;
       if (mode === 'binary') return clickBinary(i, el);
       var r = checkSequential(items, next, i);
-      if (!r.ok) { errs++; flash(el); say('bad', r.msg); return; }
+      if (!r.ok) { errs++; oops(); flash(el); say('bad', r.msg); return; }
 
       tried++;
       var s = stepResult(items, target, i);
@@ -1835,7 +1846,7 @@
         next = i + 1;
         body(); count();
         say('none', '全部 <b>' + items.length + '</b> 項都比過了，沒有 <b>' + esc(target) + '</b>。' +
-                    '<br>這叫<b>查無此資料</b> —— 迴圈就是走到這裡才停的。');
+                    '<br>這叫<b>查無此資料</b> —— 走到這裡就可以停了。');
         maybePass();
         return;
       }
@@ -1857,7 +1868,7 @@
         return;
       }
       var r = checkMid(lo, hi, i + 1);
-      if (!r.ok) { errs++; flash(el); say('bad', r.msg); return; }
+      if (!r.ok) { errs++; oops(); flash(el); say('bad', r.msg); return; }
 
       mid = i + 1;
       tried++;
@@ -1883,7 +1894,7 @@
       if (ended || phase !== 'side') return;
       var want = sideOf(items[mid - 1], target);
       if (pick !== want) {
-        errs++;
+        errs++; oops();
         /* ★ 砍錯邊 = 把目標砍掉了。這裡要講清楚後果，不只是說「錯」——
            因為錯的代價（永遠找不到）正是「資料要先排序」的理由。 */
         say('bad', '砍錯邊了。第 ' + mid + ' 項是 ' + esc(items[mid - 1]) +
@@ -1903,7 +1914,7 @@
         body(); count();
         say('none', '開始位置（' + lo + '）已經<b>大於</b>結束位置（' + hi + '）' +
                     '—— 範圍空了，沒有 <b>' + esc(target) + '</b>。' +
-                    '<br>這叫<b>查無此資料</b>。二元搜尋的迴圈就是走到這裡才停的。');
+                    '<br>這叫<b>查無此資料</b>。走到這裡就可以停了。');
         maybePass();
         return;
       }
@@ -1976,7 +1987,7 @@
       if (!(sawHit && sawMiss)) {
         var need = sawHit ? '找<b>不到</b>' : '找<b>得到</b>';
         say2('還差一種情況：再換一題，試一次' + need + '的。' +
-             '兩條路都走過，才知道迴圈為什麼需要結束條件。');
+             '兩條路都走過，才知道為什麼一定要說好<b>什麼時候停</b>。');
         return;
       }
       openTest();
@@ -1993,7 +2004,7 @@
       freePassed = true;
       if (mode === 'compare' || !global.LABTEST) { finishAll(); return; }
       lvNow = 1;
-      aidN = TESTS[mode] ? TESTS[mode].worstSize : 0; aidC = 0;
+      aidN = WT ? WT.worstSize : 0; aidC = 0;
       /* ⚠️⚠️ 挑戰第 1 關要學生「先別動手，猜這一題要比幾次」——
          但走到這裡的時候，手上那一題**剛剛才被他走完**：
            · 答案就寫在畫面上（他自己數過的次數），這一關等於白出
@@ -2028,6 +2039,12 @@
     }
 
     return {
+      /* 離開畫面再回來（level.html）：換一題；回 false＝不用換 */
+      again: function () {
+        if (mode === 'compare') { if (raceOn === 1) return true; if (size && !table[size]) { delete pred[size]; startSize(size); } return true; }
+        if (lvNow > 3 || passed) return false;
+        if (lvNow === 3) { pickWorst(); worstTries = 0; } else { reset(freshCase()); guess = null; } errs = 0; testMsg = ''; dAt = -1; dSteps = null; render(); return true; },
+      fresh: function () { if (mode === 'compare' || lvNow > 2 || passed) return false; nextCase(); return true; },
       /* ⚠️ 賽跑的計時器一定要停：離開這一步之後它還會繼續跑，
          而且會去畫一個已經被清空的畫面。 */
       destroy: function () {
@@ -2047,6 +2064,7 @@
   }
 
   global.SEARCHLAB = {
+    vary: function () { return { seed: Math.random() }; },
     VERSION: VERSION,
     INFO: INFO,
     mount: mount,
@@ -2110,7 +2128,7 @@
              '等一下概念檢測問的「為什麼不能跳」「找不到怎麼結束」，' +
              '都是你在這裡被擋過、走完過才答得出來的。',
         pass: '① 自由玩：<b>找得到</b>和<b>找不到</b>各走一次' +
-              '（找不到那一種才看得出迴圈為什麼需要結束條件）<br>' +
+              '（找不到那一種才看得出為什麼要說好什麼時候停）<br>' +
               '② 驗收挑戰 <b>三關全過</b>：預測次數 → 零失誤 → 最壞情況'
       };
     },

@@ -126,7 +126,7 @@ async function loadAll() {
   state.ver = AUDIT.verified(state.progress);
   state.vid = AUDIT.vidShort(state.progress, window.GRADING);
   state.sim = AUDIT.simOdd ? AUDIT.simOdd(state.progress) : [];   // ⑥ 模擬器通關（下學期）
-  state.hasSim = Object.keys(state.progress || {}).some(k => (((state.progress[k] || {}).scratchVerified) || {}).sim);
+  state.hasSim = Object.keys(state.progress || {}).some(k => { const v = ((state.progress[k] || {}).scratchVerified) || {}; return v.sim || v.puzzle; });
   /* ⑦ 每週得星的歷程。運算思維另外對後端的通過紀錄（規則：只有老師讀得到）；讀不到就少查那一項。 */
   let passed = null;
   state.passErr = '';
@@ -322,9 +322,9 @@ function simBox() {
   if (!state.hasSim) return '';
   const list = (state.sim || []).slice().sort(bySeat);
   return `<section class="bg-white rounded-2xl p-5 shadow-sm mt-5">
-      <h2 class="font-black text-lg mb-1">⑥ 模擬器通關的過程不尋常 <span class="text-slate-400 text-sm font-bold">${list.length} 筆</span></h2>
+      <h2 class="font-black text-lg mb-1">⑥ 積木拼圖過關的過程不尋常 <span class="text-slate-400 text-sm font-bold">${list.length} 筆</span></h2>
       <p class="text-xs text-slate-400 mb-3 leading-relaxed">
-        模擬器拼對＝通關（2⭐）。後端會重新判定、也確認是本人，但擋不住「照著虛擬碼自己組請求送出答案」。
+        積木拼圖過關就拿星（基本題 2⭐、變化題各 +1⭐）。後端會重跑一次、也確認是本人，但看不出是不是照著別人的答案拼。
         這裡列出一次都沒按「執行」就拼對、或不到 ${(window.AUDIT && AUDIT.SIM_FAST_SECS) || 20} 秒就拼對的。<br>
         ⚠️ 只是提醒：手很快、或在別台電腦先拼過一次的學生也會出現在這裡。請你看過再決定。</p>
       ${list.length
@@ -335,8 +335,8 @@ function simBox() {
             <tbody>${list.map(f => row(f.sid,
               `<td class="px-3 py-2 whitespace-nowrap">${esc(f.unit)} <span class="text-slate-400 text-xs">${esc(UNIT_TITLE[f.unit] || '')}</span></td>
                <td class="px-3 py-2 whitespace-nowrap text-slate-500">${esc(when(f.at))}</td>`,
-              f.why + `（檢查 ${f.tries} 次、執行 ${f.runs} 次、${f.secs} 秒）`)).join('')}</tbody></table></div>`
-        : `<p class="text-emerald-700 text-sm">✅ 沒有。每一筆模擬器通關都有正常的拼圖過程。</p>`}
+              f.why + `（檢查 ${f.tries} 次、執行 ${f.runs} 次、${f.secs} 秒${f.away ? '、離開視窗 ' + f.away + ' 次' : ''}）`)).join('')}</tbody></table></div>`
+        : `<p class="text-emerald-700 text-sm">✅ 沒有。每一筆過關都有正常的拼圖過程。</p>`}
     </section>`;
 }
 

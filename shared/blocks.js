@@ -319,7 +319,16 @@
     'list.delete':      { cat:'list',     shape:'stack', label:'刪除 %s 的第 %n 項', args:['原始資料', 1], listArgs:[0] },     // DATA_DELETEOFLIST
     'list.insert':      { cat:'list',     shape:'stack', label:'插入 %s 到 %s 的第 %n 項', args:['thing', '已排序資料', 1], listArgs:[1] }, // DATA_INSERTATLIST
     'list.add':         { cat:'list',     shape:'stack', label:'添加 %s 到 %s', args:['thing', '已排序資料'], listArgs:[1] },  // DATA_ADDTOLIST
-    'list.deleteall':   { cat:'list',     shape:'stack', label:'刪除 %s 的所有項目', args:['已排序資料'], listArgs:[0] }       // DATA_DELETEALLOFLIST
+    'list.deleteall':   { cat:'list',     shape:'stack', label:'刪除 %s 的所有項目', args:['已排序資料'], listArgs:[0] },      // DATA_DELETEALLOFLIST
+    /* 上學期（11501）拼圖用的（2026-12-24 新制試做）。文字照 scratch-l10n zh-tw */
+    'list.replace':     { cat:'list',     shape:'stack', label:'替換 %s 的第 %n 項為 %s', args:['原始資料', 1, 'thing'], listArgs:[0] },   // DATA_REPLACEITEMOFLIST
+    'list.contains':    { cat:'list',     shape:'reporter', label:'清單 %s 包含 %s？', args:['原始資料', 'thing'], listArgs:[0] },          // DATA_LISTCONTAINSITEM
+    'list.indexof':     { cat:'list',     shape:'reporter', label:'%s 在 %s 裡的項目編號', args:['thing', '原始資料'], listArgs:[1] },      // DATA_ITEMNUMOFLIST
+    'op.random':        { cat:'operator', shape:'reporter', label:'隨機取數 %n 到 %n', args:[1, 10] },                                      // OPERATORS_RANDOM
+    'op.mul':           { cat:'operator', shape:'reporter', label:'%n * %n', args:['', ''] },                                               // OPERATORS_MULTIPLY
+    'music.note':       { cat:'sound',    shape:'stack', label:'演奏音階 %n %n 拍', args:[60, 0.5] },                                       // music.playNoteForBeats
+    'motion.pointto':   { cat:'motion',   shape:'stack', label:'面朝 %s 向', args:['鼠標'] },                                               // MOTION_POINTTOWARDS
+    'motion.gotosprite':{ cat:'motion',   shape:'stack', label:'定位到 %s 位置', args:['鼠標'] }                                            // MOTION_GOTO（某個角色）
   };
 
   /* ===== 小工具 ===== */
@@ -373,7 +382,7 @@
     'looks.costume':      { 0: ['造型1', '造型2'] },
     'op.mathop':          { 0: ['絕對值', '無條件捨去', '無條件進位', '平方根'] }
   };
-  var BOOL = { 'sensing.touchcolor': 1, 'sensing.mousedown': 1, 'sensing.touching': 1,
+  var BOOL = { 'list.contains': 1, 'sensing.touchcolor': 1, 'sensing.mousedown': 1, 'sensing.touching': 1,
                'sensing.keydown': 1, 'op.and': 1, 'op.or': 1, 'op.gt': 1, 'op.lt': 1, 'op.eq': 1 };
   var BOOL_ARGS = { 'control.if': [0], 'control.ifelse': [0], 'control.repeatuntil': [0], 'op.and': [0, 1], 'op.or': [0, 1] };
 
@@ -466,16 +475,16 @@
       '    font-family:"Helvetica Neue",Helvetica,"Noto Sans TC","Microsoft JhengHei",sans-serif;',
       '    font-size:13px;line-height:1.25;padding:8px 12px 12px;margin:0;cursor:grab;',
       '    background:var(--c);user-select:none;touch-action:none;white-space:nowrap;',
-      '    clip-path:polygon(0 3px, 3px 0, 9px 0, 15px 6px, 30px 6px, 36px 0, calc(100% - 3px) 0, 100% 3px,',
-      '                      100% calc(100% - 9px), calc(100% - 3px) calc(100% - 6px), 36px calc(100% - 6px), 30px 100%,',
-      '                      15px 100%, 9px calc(100% - 6px), 3px calc(100% - 6px), 0 calc(100% - 9px))}',
+      '    clip-path:polygon(0 3px, 3px 0, 9px 0, 15px 5.4px, 30px 5.4px, 36px 0, calc(100% - 3px) 0, 100% 3px,',
+      '                      100% calc(100% - 9px), calc(100% - 3px) calc(100% - 6px), 36.6px calc(100% - 6px), 30.6px 100%,',
+      '                      14.4px 100%, 8.4px calc(100% - 6px), 3px calc(100% - 6px), 0 calc(100% - 9px))}',
       /* ★ 2026-12-16 對照 Scratch（Blockly zelos 渲染器）：下一塊往上疊 6px，上一塊的凸榫剛好填進下一塊的凹槽 */
       '.bk + .bk-drop + .bk{margin-top:-6px}',
       /* 帽子積木：上緣是圓弧，沒有凹槽 */
       '.bk.hat{padding-top:20px;',
       '    clip-path:polygon(0 14px, 6px 6px, 16px 1px, 30px 0, 44px 1px, 54px 6px, 60px 14px, calc(100% - 3px) 14px, 100% 17px,',
-      '                      100% calc(100% - 9px), calc(100% - 3px) calc(100% - 6px), 36px calc(100% - 6px), 30px 100%,',
-      '                      15px 100%, 9px calc(100% - 6px), 3px calc(100% - 6px), 0 calc(100% - 9px))}',
+      '                      100% calc(100% - 9px), calc(100% - 3px) calc(100% - 6px), 36.6px calc(100% - 6px), 30.6px 100%,',
+      '                      14.4px 100%, 8.4px calc(100% - 6px), 3px calc(100% - 6px), 0 calc(100% - 9px))}',
       '.bk-row{display:flex;align-items:center;flex-wrap:wrap;gap:2px}',
       '.bk-ghost{position:fixed;z-index:9999;pointer-events:none;opacity:1;',
       '          filter:drop-shadow(0 6px 10px rgba(0,0,0,.3))}',
@@ -508,40 +517,67 @@
       '.bk-in:focus{box-shadow:0 0 0 2px rgba(0,0,0,.25)}',
 
       /* ★ C 型積木：左側直條 ＋ 上下臂，中間的嘴巴露出程式區底色 */
-      '.bk-c{padding-bottom:0;padding-right:0;clip-path:none;border-radius:4px 4px 0 0}',
+      /* ★ 2026-12-24 老師：「函式積木接重複，無法完全吻合」⇒ C 型積木原本上緣是平的、沒有凹槽。
+         ⚠️ 不能像一般積木整塊裁切：嘴巴裡比較長的積木會往右凸出去。
+            這裡只挖掉上緣那一個凹槽，其他地方往外多留（框紅、選取的外框才看得到）。 */
+      '.bk-c{padding-bottom:0;padding-right:0;border-radius:4px 4px 0 0;',
+      '  clip-path:polygon(-6px -6px, 9px -6px, 9px 0, 15px 5.4px, 30px 5.4px, 36px 0, 36px -6px, 9999px -6px, 9999px calc(100% + 6px), -6px calc(100% + 6px))}',
       /* 右邊不留邊：Scratch 的「嘴巴」右側是開口的，不是一圈框 */
       '.bk-c>.bk-row{padding-bottom:4px;padding-right:12px}',
       '.bk-c>.bk-else{padding-left:0;padding-right:12px}',
-      '.bk-c.bk-def{background:transparent;padding:0;border-radius:0}',
+      '.bk-c.bk-def{background:transparent;padding:0;border-radius:0;clip-path:none}',
       '.bk-def>.bk-row{background:var(--c);padding:18px 12px 10px;',
       '  clip-path:polygon(0 14px,4px 6px,12px 2px,26px 0,calc(100% - 26px) 0,calc(100% - 12px) 2px,calc(100% - 4px) 6px,100% 14px,',
-      '                    100% calc(100% - 9px),calc(100% - 3px) calc(100% - 6px),36px calc(100% - 6px),30px 100%,15px 100%,9px calc(100% - 6px),3px calc(100% - 6px),0 calc(100% - 9px))}',
-      '.bk-def>.bk-slot{margin:0;background:transparent;min-height:6px}',
+      '                    100% calc(100% - 9px),calc(100% - 3px) calc(100% - 6px),36.6px calc(100% - 6px),30.6px 100%,14.4px 100%,8.4px calc(100% - 6px),3px calc(100% - 6px),0 calc(100% - 9px))}',
+      '.bk-def>.bk-slot,.bk-def>.bk-slot.bk-has{margin:0;background:none;min-height:6px}',
+      '.bk-def>.bk-slot::before{display:none}',
+      '.bk-def>.bk-slot>.bk-drop:first-child + .bk,.bk-def>.bk-slot>.bk-drop:first-child>.bk-shadow{margin-top:-6px}',   // 第一塊也要往上扣進「定義」的凸榫
       '.bk-def>.bk-foot{display:none}',
-      '.bk.bk-cap:not(.bk-c){padding-bottom:8px;clip-path:polygon(0 3px,3px 0,9px 0,15px 6px,30px 6px,36px 0,calc(100% - 3px) 0,100% 3px,100% calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,0 calc(100% - 3px))}',
+      '.bk.bk-cap:not(.bk-c){padding-bottom:8px;clip-path:polygon(0 3px,3px 0,9px 0,15px 5.4px,30px 5.4px,36px 0,calc(100% - 3px) 0,100% 3px,100% calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,0 calc(100% - 3px))}',
       '.bk-cap>.bk-foot{clip-path:none;height:12px;border-radius:0 0 4px 4px}',
       /* C 型積木的寬度只看上面那一條（和 Scratch 一樣），裡面包的積木比較長就往右凸出去 ——
          contain:inline-size 讓「嘴巴」裡的積木不會把整塊 C 型積木撐寬。 */
-      '.bk-slot{min-height:24px;margin:0 0 0 4px;padding:0;contain:inline-size;',
+      '.bk-slot{min-height:24px;margin:0 -1px 0 4px;padding:0;contain:inline-size;',
       '         background:var(--bk-canvas);border-radius:4px 0 0 4px}',
+      /* 嘴巴上緣的凸榫（扣進裡面第一塊的凹槽）；裡面有積木時，下臂往上靠 6px，最後一塊的凸榫才不會露出白底 */
+      '.bk-slot::before{content:"";display:block;width:28.2px;height:6px;margin:0 0 -6px 8.4px;background:var(--c);transform:translateY(-.6px);',
+      '                 clip-path:polygon(0 0,100% 0,22.2px 100%,6px 100%)}',
+      '.bk-slot.bk-has{margin-bottom:-6px;background:linear-gradient(var(--bk-canvas),var(--bk-canvas)) 0 0/100% calc(100% - 6px) no-repeat}',
+      '.bk-c>.bk-foot{position:relative;z-index:-1}',
+      /* 裡面有積木時：凸榫多往下一點（被積木蓋住，不留白線），左邊和上緣墊一條同色的底，積木的缺角才不會露白 */
+      '.bk-slot.bk-has::before{height:8px;margin-bottom:-8px;transform:none;clip-path:polygon(0 0,100% 0,22.2px 6.4px,22.2px 100%,6px 100%,6px 6.4px)}',
+      '.bk-slot.bk-has{background:linear-gradient(var(--c),var(--c)) 0 0/3px 100% no-repeat,linear-gradient(var(--c),var(--c)) 0 0/100% 1px no-repeat,',
+      '                linear-gradient(var(--bk-canvas),var(--bk-canvas)) 0 0/100% calc(100% - 7px) no-repeat;border-radius:0}',
+      /* ★ 2026-12-28 老師：「重複積木無缺角，拼接的時候不順」⇒ 缺角有切，但上下同色（重複接重複、重複包重複）時
+         整個糊在一起，看不出接縫。Scratch 每塊積木都有一條深色邊線 ⇒ 沿著上緣的缺角、C 型的左緣、
+         嘴巴裡最後一塊的下緣各畫一條 1px 深色線。只是畫線，不影響大小和吸附位置。 */
+      '.bk:not(.hat):not(.bk-def)::after{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:var(--d);pointer-events:none;',
+      '  clip-path:polygon(0 3px,3px 0,9px 0,15px 5.4px,30px 5.4px,36px 0,calc(100% - 3px) 0,100% 3px,100% 4.4px,calc(100% - 3.4px) 1px,36.4px 1px,30.4px 6.4px,14.6px 6.4px,8.6px 1px,3.4px 1px,0 4.4px)}',
+      '.bk-c:not(.bk-def)::before{content:"";position:absolute;left:0;top:3px;bottom:9px;width:1px;background:var(--d);pointer-events:none;z-index:1}',
+      '.bk-slot>.bk:nth-last-child(2):not(.bk-c):not(.bk-cap)::before,.bk-slot>.bk-c:nth-last-child(2):not(.bk-cap)>.bk-foot::after{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;',
+      '  background:var(--d);pointer-events:none;clip-path:polygon(0 1px,3px 4px,8.4px 4px,14.4px 10px,30.6px 10px,36.6px 4px,calc(100% - 3px) 4px,100% 1px,100% 0,calc(100% - 3.4px) 3px,36.2px 3px,30.2px 9px,14.8px 9px,8.8px 3px,3.4px 3px,0 0)}',
+      '.bk-slot.bk-has + .bk-else{padding-top:10px}',
       /* 「否則」那一條：夾在兩個容器中間，用同一個積木色 ——
          要看得出是同一塊積木的一部分，不是兩塊疊在一起。 */
       '.bk-else{background:var(--c);color:#fff;font-size:13px;font-weight:500;',
       '        padding:4px 12px;line-height:1.4}',
       '.bk-foot{height:14px;background:var(--c);',
-      '         clip-path:polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 3px) calc(100% - 6px), 36px calc(100% - 6px),',
-      '                           30px 100%, 15px 100%, 9px calc(100% - 6px), 3px calc(100% - 6px), 0 calc(100% - 9px))}',
+      '         clip-path:polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 3px) calc(100% - 6px), 36.6px calc(100% - 6px),',
+      '                           30.6px 100%, 14.4px 100%, 8.4px calc(100% - 6px), 3px calc(100% - 6px), 0 calc(100% - 9px))}',
 
       /* ★ 積木之間不留縫 —— 有榫頭又有縫會很怪 */
       '.bk-stack>.bk{margin:0}',
-      '.bk-drop{height:0;margin:0;border-radius:3px;background:transparent;transition:height .1s}',
-      'body.bk-dragging .bk-drop.on{height:30px;width:140px;background:rgba(0,0,0,.2);border-radius:4px;margin:2px 0}',
+      '.bk-drop{height:0;margin:0;border-radius:3px;background:transparent}',
+      /* ★ 2026-12-24 老師：「積木的拼接有點不順」⇒ 照 Scratch：要接的地方出現一塊灰色的影子，
+         形狀、大小就是手上這一塊，放開就剛好落在那裡。（原本是開一條固定 30px 的縫，還帶動畫） */
+      'body.bk-dragging .bk-drop.on{height:auto}',
+      '.bk-shadow{pointer-events:none;filter:grayscale(1) brightness(.75);opacity:.38}',
+      '.bk-shadow>.bk{margin:0}',
+      '.bk + .bk-drop>.bk-shadow{margin-top:-6px}',
       /* ★ 2026-12-16 程式區改成 Scratch 那樣可以自由擺放：每一疊積木各自有位置 */
       '.bk-script.bk-free{position:relative;overflow-x:auto;overflow-y:hidden}',
       '.bk-seg{position:absolute;width:max-content;min-width:170px}',
       '.bk-seg>.bk{margin:0}',
-      'body.bk-dragging .bk-slot .bk-drop{height:6px;background:rgba(100,116,139,.18)}',
-      'body.bk-dragging .bk-slot .bk-drop.on{height:30px;width:140px;background:rgba(0,0,0,.2);border-radius:4px;margin:2px 0}',
 
       /* ★ 調色盤：分類清單，積木直向排列（和真的 Scratch 一樣） */
       '.bk-cat{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;',
@@ -606,6 +642,7 @@
       '           background-size:22px 22px;border:1px solid #e5e7eb}',
       'body.bk-dragging .bk-script{border-color:#4c97ff}',
       '.bk-defarea{min-height:120px}',
+      '.bk-tagv{position:absolute;transform:translateX(-50%);background:#fff;border:1.5px solid #f59e0b;color:#92400e;border-radius:7px;font-size:11px;font-weight:900;padding:0 5px;white-space:nowrap;pointer-events:none}',
       '.bk-empty{color:#9aa0b4;font-size:13px;text-align:center;padding:34px 8px;pointer-events:none}',
       '.bk-parahint{color:#8d8fa6;font-size:11px;line-height:1.7;padding:2px 4px}',
       '.bk-goal{margin-top:10px;font-size:13px;line-height:1.75;color:#475569;' +
@@ -621,6 +658,21 @@
       '.bk-flag{background:none;border:0;font-size:15px;cursor:pointer;line-height:1;padding:2px}',
       '.bk-stage{background:#fff;border:1px solid #d7dbe3;border-radius:0 0 8px 8px;',
       '          position:relative;overflow:hidden}',
+      /* opts.party（新制試做 2026-12-24，老師：「如果答對，舞台背景會有特效」）：
+         夜空亮起來 → 要畫的圖一筆一筆發光 → 彩色碎片 → 留下安靜的星空。電腦設定「減少動畫」時只換背景、不動。 */
+      '.bk-party{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:radial-gradient(circle at 50% 45%,#4338ca 0,#1e1b4b 62%,#0f172a 100%);animation:bkpin .5s ease-out both}',
+      '.bk-party svg{position:absolute;inset:0;width:100%;height:100%}',
+      '.bk-party line{stroke-width:5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:bkpline .35s ease-out forwards;filter:drop-shadow(0 0 4px currentColor)}',
+      '.bk-party i{position:absolute;display:block}',
+      '.bk-party .st{width:3px;height:3px;border-radius:50%;background:#fff;opacity:.7;animation:bkptw 1.6s ease-in-out infinite alternate}',
+      '.bk-party .cf{width:7px;height:10px;border-radius:2px;left:50%;top:46%;opacity:0;animation:bkpcf 1.7s cubic-bezier(.15,.7,.4,1) both}',
+      '.bk-party b{position:absolute;left:0;right:0;bottom:9%;text-align:center;color:#fef08a;font-size:clamp(17px,8cqw,46px);font-weight:900;letter-spacing:.06em;text-shadow:0 2px 10px rgba(0,0,0,.55);animation:bkppop .5s 1s cubic-bezier(.3,1.6,.5,1) both}',
+      '.bk-stage.bk-won{container-type:inline-size}',
+      '.bk-stage.bk-won .bk-sprite svg{animation:bkphop .5s ease-in-out 1s 3}',
+      '@keyframes bkpin{from{opacity:0}}@keyframes bkpline{to{stroke-dashoffset:0}}@keyframes bkptw{to{opacity:.15}}',
+      '@keyframes bkpcf{0%{opacity:1;transform:translate(0,0) rotate(0)}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}',
+      '@keyframes bkppop{from{opacity:0;transform:scale(.4)}}@keyframes bkphop{50%{transform:translateY(-35%)}}',
+      '@media (prefers-reduced-motion:reduce){.bk-party,.bk-party *,.bk-stage.bk-won .bk-sprite svg{animation:none !important}.bk-party line{stroke-dashoffset:0}.bk-party .cf{display:none}}',
       '.bk-sprite.bk-nodrift{transition:none !important}',
       '.bk-sprite{position:absolute;font-size:34px;line-height:1;',
       '           transition:left .25s,top .25s,transform .25s}',
@@ -636,7 +688,7 @@
       /* 檢查答案指出的那一塊（2026-12-24）：原本只畫紅外框，和上面同一個理由被切掉、看不到 ⇒ 整塊變紅 */
       '.bk.bk-bad:not(.bk-c){--c:#dc2626 !important;color:#fff}',
       /* 外面包著它的迴圈／如果／定義：上下臂描黃邊 */
-      '.bk.bk-act>.bk-row,.bk.bk-act>.bk-else,.bk.bk-act>.bk-foot{box-shadow:inset 0 0 0 3px #ffd500}',
+      '.bk.bk-act:not(.bk-def),.bk-def.bk-act>.bk-row{box-shadow:inset 5px 0 0 #ffe34d}',   // 正在跑的迴圈：左邊一條亮黃（原本框在字的外面，看起來像破圖）
       '.bk.hat.bk-glowhat{--c:#ffd500 !important;color:#3a2e00}',
       /* 六角形判斷 */
       '.bk-rep.bk-bool{border-radius:0;padding:2px 13px;box-shadow:none;',
@@ -1123,6 +1175,7 @@
       var sp = { name: sd.name || '', icon: sd.icon || '',
                  goal: sd.goal || [], alts: sd.alts || [],
                  defs: [], program: [], defArea: null, script: null };
+      var from0 = midBox.childNodes.length;
       if (multi) {
         var head = el('div', 'bk-sphead',
                       (sp.icon ? sp.icon + ' ' : '') + sp.name + '　角色');
@@ -1130,7 +1183,8 @@
         midBox.appendChild(head);
       }
       /* 沒寫 pseudo 就從 goal 印一份 —— 每一關都該有，而且永遠對得上 */
-      var ps = sd.pseudo || pseudoFrom(sd.goal || [], 0, false, opts.hide || []);
+      /* opts.guide（新制試做 2026-12-24）：不印解答，引導（流程圖／虛擬碼）改放在舞台下面 */
+      var ps = opts.guide ? null : sd.pseudo || pseudoFrom(sd.goal || [], 0, false, opts.hide || []);
       if (ps && ps.length) midBox.appendChild(pseudoBox(ps));
       var wantDef = (sd.hasDefine == null) ? (hasDefine && !multi) : !!sd.hasDefine;
       if (wantDef) {
@@ -1147,6 +1201,8 @@
       sp.script = el('div', 'bk-script');
       sp.script._sp = sp;
       midBox.appendChild(sp.script);
+      /* sd.given（新制試做 2026-12-24）：這個角色的程式系統已經寫好（例如戰車、子彈），不給學生改，也不佔畫面 */
+      if (sd.given) { sp.given = sd.given; [].slice.call(midBox.childNodes, from0).forEach(function (x) { x.style.display = 'none'; }); }
       return sp;
     });
 
@@ -1216,10 +1272,31 @@
     stage.style.cssText += ';width:100%;aspect-ratio:4/3';
     /* 畫筆軌跡畫在 canvas 上。1～3 關要畫正方形、正多邊形，
        沒有這層的話按「執行」只看得到小貓亂跑，看不出畫了什麼。 */
+    /* opts.target（新制試做 2026-12-24）：要畫出的樣子，用淡線印在舞台上。[{ x1,y1,x2,y2 }…]，第一個點是起點 */
+    if (opts.target && opts.target.length) {
+      var tg = el('div');
+      tg.style.cssText = 'position:absolute;inset:0;pointer-events:none';
+      tg.innerHTML = '<svg viewBox="-240 -180 480 360" style="width:100%;height:100%;display:block" aria-hidden="true"><g stroke="#cbd5e1" stroke-width="5" stroke-linecap="round">' +
+        opts.target.map(function (s) { return '<line x1="' + s[0] + '" y1="' + -s[1] + '" x2="' + s[2] + '" y2="' + -s[3] + '"/>'; }).join('') +
+        '</g></svg>';
+      stage.appendChild(tg);
+    }
     var pen = el('canvas');
     pen.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
     stage.appendChild(pen);
     var sprite = el('div', 'bk-sprite', '🐱');
+    /* opts.robot（新制試做 2026-12-24，老師：不要用小貓）：自己畫的機器人，永遠站直，旁邊的小箭頭指出現在面朝哪裡 */
+    var dirEl = null;
+    if (opts.robot) {
+      sprite.innerHTML = '<svg viewBox="-22 -22 44 44" style="width:1.06em;height:1.06em;display:block;overflow:visible" aria-label="機器人">' +
+        '<g class="bk-dir"><path d="M27 0L19 -5.5V5.5z" fill="#f97316"/></g>' +
+        '<path d="M0 -12V-17" stroke="#334155" stroke-width="2"/><circle cx="0" cy="-18" r="2.6" fill="#22d3ee"/>' +
+        '<rect x="-16" y="-5" width="4" height="8" rx="2" fill="#334155"/><rect x="12" y="-5" width="4" height="8" rx="2" fill="#334155"/>' +
+        '<rect x="-13" y="-12" width="26" height="21" rx="7" fill="#e2e8f0" stroke="#334155" stroke-width="2"/>' +
+        '<rect x="-9" y="-7" width="18" height="10" rx="5" fill="#1e293b"/><circle cx="-4" cy="-2" r="2" fill="#67e8f9"/><circle cx="4" cy="-2" r="2" fill="#67e8f9"/>' +
+        '<rect x="-7" y="10" width="14" height="7" rx="3" fill="#94a3b8" stroke="#334155" stroke-width="2"/></svg>';
+      dirEl = sprite.querySelector('.bk-dir');
+    }
     var bubble = el('div', 'bk-bubble');
     bubble.style.display = 'none';
     stage.appendChild(sprite); stage.appendChild(bubble);
@@ -1241,6 +1318,7 @@
           原本只有一句 task，學生看完還是不知道「要拼成什麼樣子」。
           第二段講**結構**（先定義、再主程式、各要放什麼），
           但不講積木的順序與參數 —— 那是這一關要他自己排出來的。 */
+    if (opts.guide) rightBox.appendChild(opts.guide);
     if (opts.hint || opts.steps) {
       var h = el('div', 'bk-goal');
       h.innerHTML =
@@ -1307,6 +1385,7 @@
       /* 「重複無限次」「分身刪除」在 Scratch 底下是平的（後面接不了東西） */
       if (node.id === 'control.forever' || node.id === 'control.delclone') b.classList.add('bk-cap');
       b.style.setProperty('--c', c.color);
+      b.style.setProperty('--d', c.dark || c.color);      // 邊線
       b.style.setProperty('--bk-canvas', '#f9f9f9');   // C 型積木「嘴巴」露出的底色
       /* ⚠️ 一定要關掉原生拖曳。瀏覽器看到「按住有文字的元素在移動」
          會自己啟動 HTML5 drag，而原生 drag 一開始，pointermove 就不再觸發 ——
@@ -1378,7 +1457,7 @@
         i.value = v == null ? '' : v;
         if (CALL_IDS[node.id] != null && idx === 0) i.classList.add('bk-callname');   // 呼叫積木的名字在 Scratch 就是字
         if (node.id === 'data.var' && idx === 0) { i.classList.add('bk-callname'); i.readOnly = true; }   // 變數橢圓：名字是固定的（從積木盒拿）
-        if (kind === '%n') i.type = 'number';
+        if (kind === '%n' && !(typeof v === 'string' && v.trim() !== '' && isNaN(Number(v)))) i.type = 'number';     // 先填好文字的（例如 狀態 設為「搬運中」）就當文字格
         /* ⚠️ 橢圓（回報值）裡的空格要用小一號的尺寸。
            這裡不能靠 closest('.bk-rep') 判斷 —— 這個時候
            input 還沒被掛進 DOM，closest 一定回 null。
@@ -1421,7 +1500,7 @@
     var _lvVars = null;
     function levelVars() {
       if (_lvVars) return _lvVars;
-      var out = [];
+      var out = (opts.vars || []).slice();
       function add(v) { v = String(v == null ? '' : v).trim(); if (v && out.indexOf(v) < 0) out.push(v); }
       function walk(list) {
         (list || []).forEach(function (n) {
@@ -1650,6 +1729,7 @@
     /** C 型積木的凹槽：照舊一塊接一塊（凹槽裡沒有自由擺放，Scratch 也是） */
     function fill(box, list) {
       box.innerHTML = '';
+      box.classList.toggle('bk-has', !!list.length);
       box.appendChild(dropZone(list, 0));
       list.forEach(function (n, i) {
         box.appendChild(renderBlock(n, false));
@@ -1658,6 +1738,7 @@
     }
     /** 程式區、函式區：每一疊各自定位 */
     function fillArea(box, list) {
+      var h0 = box.offsetHeight;
       box.innerHTML = '';
       box.classList.add('bk-free');
       normalize(list);
@@ -1666,7 +1747,8 @@
         var head = list[g.start];
         var seg = el('div', 'bk-seg');
         seg._head = head;
-        if (!head._pos) head._pos = { x: 10, y: nextY };          // 還沒擺過（範例、舊草稿）⇒ 由上往下排
+        if (!head._pos) head._pos = { x: 10, y: nextY, auto: 1 };          // 還沒擺過（範例、舊草稿）⇒ 由上往下排
+        else if (head._pos.auto) head._pos.y = nextY;                       // 系統排的那幾疊：上面那一疊變長，就跟著往下，不會疊在一起
         seg.style.left = head._pos.x + 'px';
         seg.style.top = head._pos.y + 'px';
         // 疊的最上面也可以接（帽子、定義上面不行）
@@ -1683,15 +1765,15 @@
       if (!list.length) {
         box.appendChild(el('div', 'bk-empty', box._isDef
           ? '把「定義…」積木拖到這裡'
-          : box._sp && !(box._sp.goal || []).some(function (n) { return !isDefine(n.id); })
+          : !opts.judge && box._sp && !(box._sp.goal || []).some(function (n) { return !isDefine(n.id); })
             ? '這一關只拼上面的「定義」，這裡不用放積木'
             : '把左邊的積木拖到這裡'));
       }
       placeNotes(box);
       /* 下面留一大片空白可以放新的一疊；拖曳中不縮小（不然拿起一大塊積木，空白處就不見了） */
       var hh = Math.max(box._isDef ? 120 : 300, maxB + 160);
-      if (drag) hh = Math.max(hh, parseFloat(box.style.height) || 0);
-      box.style.height = list.length || drag ? hh + 'px' : '';
+      /* ⚠️ 2026-12-24 拖曳中高度完全不變：原本一拿起積木，空的函式區就從 120 長到 160，整個主程式往下跳 40px */
+      box.style.height = drag && h0 ? h0 + 'px' : list.length ? hh + 'px' : '';
     }
     function dropZone(list, idx) {
       var z = el('div', 'bk-drop');
@@ -1721,15 +1803,20 @@
       SP.forEach(function (sp) { out = out.concat(wholeOf(sp)); });
       return out;
     }
-    function clearAll() { SP.forEach(function (sp) { sp.defs.length = 0; sp.program.length = 0; sp.wsNotes = []; }); }
+    function clearAll() { SP.forEach(function (sp) { sp.defs.length = 0; sp.program.length = 0; sp.wsNotes = []; if (sp.given) sp.program.push.apply(sp.program, revive(sp.given)); }); }
 
     /* ── 拖曳（pointer events：滑鼠、觸控、觸控筆都能用）── */
     var drag = null;
     var rejected = '';        // 這次拖曳被區域規則擋下的原因（放開時顯示）
-    function startDrag(e, node, srcEl, isTemplate, owner, oidx, fromMove) {
-      if (!fromMove && e.button != null && e.button !== 0) return;
+    function startDrag(e, node, srcEl, isTemplate, owner, oidx, from) {
+      if (!from && e.button != null && e.button !== 0) return;
       e.preventDefault(); e.stopPropagation();
       remember();
+      /* ★ 2026-12-24 抓哪裡，那裡就留在滑鼠底下（原本不管抓哪裡，積木都跳到「左上角再過去 30、16px」）。
+         ⚠️ 要在重畫之前量，重畫之後原本那一塊就不在了。 */
+      var at0 = from || { x: e.clientX, y: e.clientY }, sr = srcEl && srcEl.getBoundingClientRect(), zl = zoomLv || 1;
+      var grab = sr && sr.width ? { x: at0.x - sr.left, y: at0.y - sr.top } : { x: 30, y: 16 };
+      if (isTemplate) { grab.x *= zl; grab.y *= zl; }        // 積木盒不縮放，拿到程式區就照程式區的大小
 
       // 從調色盤拖 = 複製一塊新的；從程式區拖 = 搬移（先摘下來）
       var moving = isTemplate ? revive(plain([node]))[0] : node;      // 從積木盒拿：照積木盒上填好的值複製一塊
@@ -1758,19 +1845,17 @@
       }
       var isRep = DEFS[moving.id].shape === 'reporter';
 
-      var ghost;
-      if (moved.length > 1) {
-        ghost = el('div', 'bk-ghost bk-stack');
-        moved.forEach(function (m) { ghost.appendChild(renderBlock(m, false)); });
-      } else {
-        ghost = renderBlock(moving, false);
-        ghost.classList.add('bk-ghost');
-      }
-      ghost.style.width = 'max-content';                 // 照積木自己的寬度（原本照抄來源寬度，字會被擠到第二行）
+      /* ⚠️ 縮放放在裡面那一層：zoom 加在外層的話，left／top 也會跟著被縮小，
+         程式區縮到 80% 時，積木會飄到離滑鼠 50px 以外的地方（2026-12-24 實測）。 */
+      var ghost = el('div', 'bk-ghost'), inner = el('div', 'bk-stack');
+      moved.forEach(function (m, i) { if (i) inner.appendChild(el('div', 'bk-drop')); inner.appendChild(renderBlock(m, false)); });
+      ghost.style.width = inner.style.width = 'max-content';   // 照積木自己的寬度（原本照抄來源寬度，字會被擠到第二行）
+      if (zl !== 1) inner.style.zoom = zl;
+      ghost.appendChild(inner);
       document.body.appendChild(ghost);
 
-      if (zoomLv !== 1 && !isTemplate) ghost.style.zoom = zoomLv;
-      drag = { node: moving, nodes: moved, ghost: ghost, zone: null, rep: isRep, tpl: !!isTemplate };
+      drag = { node: moving, nodes: moved, ghost: ghost, inner: inner, grab: grab, zone: null, rep: isRep, tpl: !!isTemplate, h: 0 };
+      drag.h = inner.getBoundingClientRect().height;
       scroller = scrollParent(host); lastPt = { x: e.clientX, y: e.clientY };
       if (autoTimer) clearInterval(autoTimer);
       autoTimer = setInterval(autoScroll, 30);
@@ -1780,15 +1865,15 @@
       document.addEventListener('dragstart', stopNativeDrag);
       moveGhost(e);
       if (!isTemplate) redraw();
-      if (fromMove) onMove(e);            // 從「按下後移動」才開始拖：馬上找一次放置點（不必等下一次移動）
+      if (from) onMove(e);            // 從「按下後移動」才開始拖：馬上找一次放置點（不必等下一次移動）
 
       document.addEventListener('pointermove', onMove);
       document.addEventListener('pointerup', onUp);
       document.addEventListener('pointercancel', onUp);
     }
     function moveGhost(e) {
-      drag.ghost.style.left = (e.clientX - 30) + 'px';
-      drag.ghost.style.top = (e.clientY - 16) + 'px';
+      drag.ghost.style.left = (e.clientX - drag.grab.x) + 'px';
+      drag.ghost.style.top = (e.clientY - drag.grab.y) + 'px';
     }
     /* 找「該放到哪一道縫」。
 
@@ -1813,7 +1898,9 @@
           var b = h.getBoundingClientRect();
           if (!b.width) return;
           var cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2;
-          var d = Math.abs(x - cx) + Math.abs(y - cy);
+          /* 滑鼠、或手上那一塊的左端，哪一個近就算哪一個 —— 長的條件積木抓右邊也塞得進去 */
+          var d = Math.min(Math.abs(x - cx) + Math.abs(y - cy),
+                           Math.abs(x - drag.grab.x + b.width / 2 - cx) + Math.abs(y - drag.grab.y + drag.h / 2 - cy));
           if (d > b.width / 2 + b.height / 2 + pad * 2) return;
           if (d < bestD) { bestD = d; best = h; }
         });
@@ -1851,21 +1938,48 @@
       }
 
       /* ★ 自由擺放：帽子、定義那一疊不吸附（它們只能當一疊的頭）；
-         其他的只有游標靠近接縫（SNAP 以內）才吸上去，否則就放在游標那裡自成一疊。 */
+         其他的只有接頭靠近接縫才吸上去，否則就放在那裡自成一疊。 */
       var hd = drag && drag.nodes && drag.nodes[0];
       if (hd && (DEFS[hd.id].shape === 'hat' || isDefine(hd.id))) return null;
-      var SNAP = 34 * (zoomLv || 1);
-      var best = null, bestD = Infinity;
-      zones.forEach(function (z) {
-        if (box._isDef && z.parentNode && z.parentNode.classList.contains('bk-seg')) return;   // 函式區最外層只放「定義」
-        var b = z.getBoundingClientRect();
-        var cy = (b.top + b.bottom) / 2;
-        /* 和 Scratch 一樣看「接頭」：拖著的積木左上角（游標左邊約 30px）要靠近接縫的左端才吸 */
-        var dx = Math.abs((x - 30) - b.left);
-        var d = Math.abs(y - cy) + Math.max(0, dx - 50) * 0.8;
-        if (d < bestD) { bestD = d; best = z; }
+      /* ★ 2026-12-24 改成和 Scratch 一樣比「接頭對接頭」：手上那一塊的左上角 ↔ 接縫的左上角。
+         原本比的是滑鼠的高度，看起來已經對齊了卻要再往下 16px 才吸得住。
+         ⚠️ 接縫的位置在開始拖的時候量一次就好（影子出現會把下面推開，邊推邊量就會在兩道縫之間來回閃）。 */
+      if (!drag.spots) drag.spots = measure();
+      var gx = x - drag.grab.x, gy = y - drag.grab.y, k = zoomLv || 1;
+      var br = box.getBoundingClientRect(), best = null, bestD = Infinity;
+      drag.spots.forEach(function (p) {
+        if (p.box !== box || zones.indexOf(p.z) < 0) return;
+        if (box._isDef && p.z.parentNode && p.z.parentNode.classList.contains('bk-seg')) return;   // 函式區最外層只放「定義」
+        var dx = gx - (p.x + br.left - box.scrollLeft), dy = gy - (p.y + br.top);
+        if (p.z._top) dy = Math.min(Math.abs(dy), Math.abs(dy + drag.h));    // 接在一疊的最上面：手上那一塊的「下緣」靠近也算
+        var d = Math.sqrt(dx * dx * 0.7 + dy * dy);                          // 左右寬鬆一點，上下決定接哪一道
+        if (p.z === drag.zone) d -= 9 * k;                                    // 已經吸住的要離遠一點才放開，不會抖
+        if (d < bestD) { bestD = d; best = p.z; }
       });
-      return bestD <= SNAP ? best : null;
+      return bestD <= 42 * k ? best : null;
+    }
+    /** 每一道接縫的位置（相對於它的程式區，捲動時不必重量） */
+    function measure() {
+      var out = [], k = zoomLv || 1;
+      areas().forEach(function (a) {
+        var ar = a.getBoundingClientRect();
+        [].slice.call(a.querySelectorAll('.bk-drop')).forEach(function (z) {
+          var r = z.getBoundingClientRect(), pv = z.previousElementSibling;
+          out.push({ z: z, box: a, x: r.left - ar.left + a.scrollLeft, y: r.top - ar.top - ((pv ? pv.classList.contains('bk') : z.parentNode.parentNode && z.parentNode.parentNode.classList.contains('bk-def')) ? 6 * k : 0) });
+        });
+      });
+      return out;
+    }
+    function mark(z, on) { if (drag.rep) z.classList.toggle('on', on); else showShadow(z, on); }
+    /** 在要接的地方放一塊影子（和手上那一塊一樣大） */
+    function showShadow(z, on) {
+      z.classList.toggle('on', on);
+      z.innerHTML = '';
+      if (!on) return;
+      var sh = drag.inner.cloneNode(true);
+      sh.className = 'bk-stack bk-shadow'; sh.style.zoom = '';
+      [].slice.call(sh.querySelectorAll('[data-uid]')).forEach(function (e) { e.removeAttribute('data-uid'); e.removeAttribute('data-id'); });
+      z.appendChild(sh);
     }
     /** 游標在哪一個程式區裡（自由擺放用）；不在任何一區 ⇒ null */
     function areaAt(x, y) {
@@ -1897,9 +2011,10 @@
       var trash = !drag.tpl && overPal(x, y);
       palWrap.classList.toggle('bk-trash', trash);
       var z = trash ? null : (drag.rep ? nearestHole(x, y, drag.node) : nearestZone(x, y, drag.node));
-      if (drag.zone && drag.zone !== z) drag.zone.classList.remove('on');
+      if (z === drag.zone) return;
+      if (drag.zone) mark(drag.zone, false);
       drag.zone = z;
-      if (z) z.classList.add('on');
+      if (z) mark(z, true);
     }
     /** 游標在左邊積木盒上 ＝ 刪除區（Scratch 就是把積木拖回積木盒來刪） */
     function overPal(x, y) {
@@ -1952,8 +2067,8 @@
       if (fbox && !fwhy) {
         var r0 = fbox.getBoundingClientRect(), zl = zoomLv || 1;
         var head = drag.nodes[0];
-        head._pos = { x: Math.max(0, Math.round((e.clientX - 30 - r0.left) / zl - (fbox.clientLeft || 0) + fbox.scrollLeft)),
-                      y: Math.max(0, Math.round((e.clientY - 16 - r0.top) / zl - (fbox.clientTop || 0))) };
+        head._pos = { x: Math.max(0, Math.round((e.clientX - drag.grab.x - r0.left) / zl - (fbox.clientLeft || 0) + fbox.scrollLeft)),
+                      y: Math.max(0, Math.round((e.clientY - drag.grab.y - r0.top) / zl - (fbox.clientTop || 0))) };
         if (DEFS[head.id].shape !== 'hat' && !isDefine(head.id)) head._brk = true;
         var flist = fbox._isDef ? fbox._sp.defs : fbox._sp.program;
         Array.prototype.push.apply(flist, drag.nodes);
@@ -2007,13 +2122,38 @@
     var st, ctx;
     var PEN_COLORS = { '紅':'#e5484d', '橘':'#ff6b1e', '藍':'#0090ff', '綠':'#30a46c',
                        '黃':'#ffb224', '紫':'#8e4ec6', '黑':'#333' };
+    /** 答對的舞台特效；再按一次執行（resetStage）就收起來 */
+    function party() {
+      endParty();
+      stopAll(true); resetStage();
+      var COL = ['#f87171', '#fbbf24', '#34d399', '#38bdf8', '#a78bfa', '#f472b6'], T = opts.target || [], h = '', i;
+      for (i = 0; i < 26; i++) h += '<i class="st" style="left:' + (i * 37 % 97 + 1) + '%;top:' + (i * 53 % 89 + 3) + '%;animation-delay:-' + (i % 8) * 0.2 + 's"></i>';
+      var step = Math.min(0.09, 1 / Math.max(1, T.length));
+      h += '<svg viewBox="-240 -180 480 360" aria-hidden="true">' + T.map(function (s, k) {
+        var c = COL[(opts.party.group ? opts.party.group[k] : Math.floor(k / Math.max(1, opts.party.per || 4))) % COL.length];
+        return '<line pathLength="1" x1="' + s[0] + '" y1="' + -s[1] + '" x2="' + s[2] + '" y2="' + -s[3] + '" stroke="' + c + '" color="' + c + '" style="animation-delay:' + (0.3 + k * step).toFixed(2) + 's"/>';
+      }).join('') + '</svg>';
+      for (i = 0; i < 34; i++) {
+        var a = i / 34 * Math.PI * 2, d = 90 + i * 61 % 90;
+        h += '<i class="cf" style="background:' + COL[i % 6] + ';animation-delay:' + (1.05 + i % 5 * 0.05).toFixed(2) + 's;--x:' + Math.round(Math.cos(a) * d * 1.35) + 'px;--y:' + Math.round(Math.sin(a) * d) + 'px;--r:' + (i * 97 % 720 - 360) + 'deg"></i>';
+      }
+      partyEl = el('div', 'bk-party');
+      partyEl.innerHTML = h + '<b>' + (opts.party.text || '答對了！') + '</b>';
+      stage.insertBefore(partyEl, pen);
+      stage.classList.add('bk-won');
+      previewGame();
+    }
+    var partyEl = null;
+    function endParty() { if (partyEl) { partyEl.remove(); partyEl = null; } stage.classList.remove('bk-won'); }
+
     function resetStage() {
+      endParty();
       sprite = mainA ? mainA.el : sprite; bubble = mainA ? mainA.bubble : bubble;
-      actors.forEach(function (a) { [a.el, a.bubble].concat(a.dots).forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); }); });
+      actors.forEach(function (a) { [a.el, a.bubble].concat(a.dots, a.tag || []).forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); }); });
       actors = [];
       segs = [];
       sprite.style.display = GAME ? 'none' : '';
-      st = { x: 0, y: 0, dir: 90, size: 1, down: false, color: '#0000ff' };
+      st = { x: opts.start ? opts.start[0] : 0, y: opts.start ? opts.start[1] : 0, dir: 90, size: 1, down: false, color: '#0000ff' };   // opts.start：自動站在圖案的起點
       if (mainA) mainA.st = st;
       // canvas 的像素尺寸要跟著實際版面走，不然畫出來會糊掉或偏移
       var w = stage.clientWidth || 240, h = stage.clientHeight || 180;
@@ -2048,15 +2188,16 @@
       var px = w / STAGE_W, py = h / STAGE_H;          // 小貓也要用同一套換算，否則會和筆跡對不上
       /* ★ 2026-12-14：角色大小跟著舞台（放大舞台時角色也跟著變大，碰撞範圍才對得上）；
          遊戲關卡的角色小一點，不然幾隻蟲就塞滿舞台 */
-      var fs = Math.max(GAME ? 12 : 16, Math.round((GAME ? 15 : 34) * w / 240));
+      var fs = Math.max(GAME ? 12 : 16, Math.round((GAME ? 15 : opts.robot ? 24 : 34) * w / 240));
       sprite.style.fontSize = fs + 'px';
       var half = fs * 0.53;
       var cos = costumeOf(st);
       if (cos.emoji && sprite.textContent !== cos.emoji && st.costume) sprite.textContent = cos.emoji;
-      sprite.style.display = st.visible === false ? 'none' : '';
+      sprite.style.display = st.visible === false || (GAME && mainA && sprite === mainA.el) ? 'none' : '';   // 遊戲關的角色是 actors，這一個不用出現
       sprite.style.left = (w / 2 + st.x * px - half) + 'px';
       sprite.style.top = (h / 2 - st.y * py - half) + 'px';
       sprite.style.transform = 'rotate(' + (st.dir - 90 + cos.tilt) + 'deg) scale(' + st.size + ')';   // 90 度＝朝右
+      if (dirEl) { sprite.style.transform = 'scale(' + st.size + ')'; dirEl.setAttribute('transform', 'rotate(' + (st.dir - 90) + ')'); }
       if (bubble.style.display !== 'none') {
         bubble.style.left = Math.min(w - 160, w / 2 + st.x * px + 10) + 'px';
         bubble.style.top = Math.max(4, h / 2 - st.y * py - 52) + 'px';
@@ -2069,7 +2210,7 @@
       var t = '';
       if (!GAME && st) {
         var d = Math.round(st.dir) % 360; d = ((d + 179) % 360 + 360) % 360 - 179;   // Scratch 的方向是 -179～180
-        t = '🐱 x: ' + Math.round(st.x) + '　y: ' + Math.round(st.y) + '　方向: ' + d;
+        t = (opts.robot ? '🤖' : '🐱') + ' x: ' + Math.round(st.x) + '　y: ' + Math.round(st.y) + '　方向: ' + d;
       }
       if (mouseIn) t += (t ? '　｜　' : '') + '🖱 x: ' + mouseIn.x + '　y: ' + mouseIn.y;
       coordEl.textContent = t;
@@ -2114,17 +2255,21 @@
     }
     function listOf(name) { return world.lists[name] || (world.lists[name] = []); }
     function item(name, i) {
-      var Lx = listOf(name); i = Math.round(Number(i));
+      var Lx = listOf(name); i = Math.floor(Number(i));      // 小數的項數：Scratch 是捨去，不是四捨五入
       return (i >= 1 && i <= Lx.length) ? Lx[i - 1] : '';
     }
     function V(name) { var v = world.vars[name]; return v == null ? 0 : v; }
-    function setV(name, v) {
+    /* LCFG.local（新制試做 2026-12-24）：「僅適用當前角色」的變數名稱 —— 每個角色、每個分身各有一份 */
+    function isLocal(name, T) { return !!(LCFG.local && T && T.actor && LCFG.local.indexOf(String(name).trim()) >= 0); }
+    function VS(T) { return LCFG.local && T && T.actor && T.actor.vars ? Object.assign(Object.create(world.vars), T.actor.vars) : world.vars; }
+    function setV(name, v, T) {
       name = String(name).trim();
+      if (isLocal(name, T)) { (T.actor.vars = T.actor.vars || {})[name] = v; return; }
       if (!Object.prototype.hasOwnProperty.call(world.vars, name)) world.order.push(name);
       world.vars[name] = v;
     }
     function insertAt(name, i, v) {
-      var Lx = listOf(name); i = Math.round(Number(i));
+      var Lx = listOf(name); i = Math.floor(Number(i));
       if (i >= 1 && i <= Lx.length + 1) Lx.splice(i - 1, 0, v);   // 和 Scratch 一樣：超過「長度＋1」什麼都不做
     }
     /* Scratch 的比較（Cast.compare）：兩邊都是數字才比大小，空白或文字就照字串比。
@@ -2150,9 +2295,9 @@
         case 'sensing.keydown':   return !!world.keys[String(a[0]).trim()];
         case 'sensing.touching':  return touching(T.actor, String(a[0]).trim());
         case 'sensing.touchcolor':return touchColor(T.actor, String(a[0]).trim());
-        case 'op.gt': case 'op.lt': case 'op.eq': return evalArg(v, world.vars, T.params) === true;
+        case 'op.gt': case 'op.lt': case 'op.eq': case 'list.contains': return evalArg(v, VS(T), T.params) === true;
       }
-      return !!(parseFloat(evalArg(v, world.vars, T.params)) || 0);
+      return !!(parseFloat(evalArg(v, VS(T), T.params)) || 0);
     }
     /* 第 6～9 關的★自訂判斷積木：每一塊的意思就寫在它自己的字上 */
     function cond(n, T) {
@@ -2179,7 +2324,7 @@
       }
       return true;
     }
-    function num1(v, T) { return parseFloat(evalArg(v, world.vars, T.params)) || 0; }
+    function num1(v, T) { return parseFloat(evalArg(v, VS(T), T.params)) || 0; }
 
     /* ── 一條執行緒的狀態 ──
        sh：同一次執行共用（計數、停下來的原因、是不是遊戲）
@@ -2215,7 +2360,7 @@
 
     function* runNode(n, T) {
       if (!n || !DEFS[n.id] || isDefine(n.id)) return;     // 定義本身不執行
-      var id = n.id, vals = evalArgs(n, world.vars, T.params), r, k;
+      var id = n.id, vals = evalArgs(n, VS(T), T.params), r, k;
       if (!T.sh.game && ++T.sh.act > MAX_ACT) { T.sh.halt = 'limit'; return DONE; }
 
       if (isCall(id)) {
@@ -2297,18 +2442,23 @@
         case 'data.setvar': {
           /* Scratch 的變數可以放文字（例如「詢問的答案」）；看起來是數字的就存成數字 */
           var sv = vals[1], sn = Number(sv);
-          setV(n.args[0], (sv === '' || sv == null) ? 0 : (typeof sv === 'boolean' ? String(sv) : (isNaN(sn) ? sv : sn)));
+          setV(n.args[0], (sv === '' || sv == null) ? 0 : (typeof sv === 'boolean' ? String(sv) : (isNaN(sn) ? sv : sn)), T);
           break;
         }
         case 'list.delete': {
-          var LD = listOf(String(n.args[0]).trim()), di = Math.round(Number(vals[1]));
+          var LD = listOf(String(n.args[0]).trim()), di = Math.floor(Number(vals[1]));
           if (di >= 1 && di <= LD.length) LD.splice(di - 1, 1);
           break;
         }
         case 'list.insert':    insertAt(String(n.args[1]).trim(), vals[2], vals[0]); break;
         case 'list.add':       listOf(String(n.args[1]).trim()).push(vals[0]); break;
         case 'list.deleteall': listOf(String(n.args[0]).trim()).length = 0; break;
-        case 'data.changevar': setV(n.args[0], (parseFloat(V(String(n.args[0]).trim())) || 0) + (parseFloat(vals[1]) || 0)); break;
+        case 'data.changevar': setV(n.args[0], (parseFloat(VS(T)[String(n.args[0]).trim()]) || 0) + (parseFloat(vals[1]) || 0), T); break;
+        case 'list.replace': {
+          var LR = listOf(String(n.args[0]).trim()), ri = Math.floor(Number(vals[1]));
+          if (ri >= 1 && ri <= LR.length) LR[ri - 1] = vals[2];
+          break;
+        }
         case 'list.setidx':    setV(n.args[0], parseFloat(vals[1]) || 0); break;
         case 'list.changeidx': setV(n.args[0], (parseFloat(V(String(n.args[0]).trim())) || 0) + (parseFloat(vals[1]) || 0)); break;
         case 'list.setlen':    setV(n.args[0], listOf(L1).length); break;
@@ -2376,16 +2526,50 @@
                           : '⚠️ 原始資料空了，可是已排序資料沒有由小到大 —— 副程式每一輪找到的不一定是最小的。', actor: T.actor, ctx: [] };
     }
 
+    /* harness: 'once'（新制試做 2026-12-24）：點角色 ＝ 叫一次學生的副程式，再把結果念出來（LCFG.onceNote） */
+    function* harnessOnce(T) {
+      var d = null;
+      whole().some(function (n) { if (isDefine(n.id)) { d = n; return true; } return false; });
+      if (!d) { yield { harness: '先在函式區拼好副程式，才有東西可以叫。', actor: T.actor, ctx: [] }; return; }
+      var name = String(d.args[0]).trim();
+      yield { harness: '叫一次「' + name + '」', actor: T.actor, ctx: [] };
+      var r = yield* runNode({ uid: '_harness', id: 'my.call', args: [name] }, T);
+      if (T.sh.halt) return;
+      var t = LCFG.onceNote ? LCFG.onceNote(V, item) : '跑完了';
+      yield { harness: '跑完了', actor: T.actor, ctx: [], say: t, secs: 3 };
+    }
+    function harnessed() { return LCFG.harness === 'selection' || LCFG.harness === 'once'; }
+
+    /** 某個角色（本尊）現在在哪；鼠標也可以 */
+    function placeOf(name) {
+      name = String(name).trim();
+      if (name === '鼠標') return world.mouse;
+      var o = actors.filter(function (x) { return x.name === name && x.alive && !x.clone; })[0];
+      return o ? o.st : null;
+    }
+    /** 演奏一個音（60＝中央 Do，1 拍＝0.5 秒）。瀏覽器不給放聲音就只顯示音符 */
+    var audio = null;
+    function tone(note, sec) {
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext; if (!AC || !note || !sec || speedMode === 'fast') return;
+        audio = audio || new AC();
+        var o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+        o.type = 'triangle'; o.frequency.value = 440 * Math.pow(2, (note - 69) / 12);
+        g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + sec * 0.95);
+        o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + sec);
+      } catch (e) { /* 沒聲音不影響程式 */ }
+    }
+
     /* ── 清單資料 ── */
     function genData() {
       var out = {};
       Object.keys(LCFG.lists || {}).forEach(function (name) {
-        var sp = LCFG.lists[name] || {}, n = sp.n || 0, lo = sp.min || 1, hi = sp.max || 99, arr = [];
+        var sp = LCFG.lists[name] || {}, n = sp.data ? 0 : sp.n || 0, lo = sp.min || 1, hi = sp.max || 99, arr = sp.data ? sp.data.slice() : [];
         while (arr.length < n) {
           var x = lo + Math.floor(Math.random() * (hi - lo + 1));
           if (sp.unique === false || arr.indexOf(x) < 0) arr.push(x);
         }
-        if (sp.sorted) arr.sort(function (a, b) { return a - b; });
+        if (sp.sorted) arr.sort(function (a, b) { return sp.sorted === 'desc' ? b - a : a - b; });
         out[name] = arr;
       });
       dataSet = { lists: out };
@@ -2479,7 +2663,7 @@
       opt2 = opt2 || {};
       stopAll(true);
       stopped = false; running = true; runBtn.disabled = true; flagBtn.classList.add('bk-on');
-      if (LCFG.harness !== 'selection') harnessLine('');
+      if (!harnessed()) harnessLine('');
       var ms = stepFor(function () { return dryCount(make); });
       var gen = make(), T0 = gen.__T;
       say('');
@@ -2490,11 +2674,11 @@
         var h = T0 && T0.sh.halt;
         if (h === 'loop') say('🔁 停不下來了：有一個迴圈一直沒有結束（停止條件可能永遠不會成立）。選「👣 一步一步」看看卡在哪裡。');
         else if (h === 'limit') say('⏹ 程式太長了，只演到第 ' + MAX_ACT + ' 步。');
-        else if (!h && LCFG.check === 'sorted') {
+        else if (!h && (LCFG.check === 'sorted' || LCFG.check === 'sortedDesc')) {
           /* 排序關卡：跑完幫忙看一下結果（排好了沒） */
-          var Ls = listOf(L1), up = Ls.every(function (v, i) { return !i || cmp(Ls[i - 1], v) <= 0; });
+          var dn = LCFG.check === 'sortedDesc', Ls = listOf(L1), up = Ls.every(function (v, i) { return !i || (dn ? cmp(v, Ls[i - 1]) <= 0 : cmp(Ls[i - 1], v) <= 0); });
           harnessLine(listOf(L0).length ? '⚠️ 原始資料還沒處理完。'
-                     : (up ? '✅ 已排序資料由小到大排好了。' : '⚠️ 已排序資料沒有由小到大 —— 看看是哪一步放錯位置。'), true);
+                     : (up ? '✅ 已排序資料' + (dn ? '由大到小' : '由小到大') + '排好了。' : '⚠️ 已排序資料沒有' + (dn ? '由大到小' : '由小到大') + ' —— 看看是哪一步放錯位置。'), true);
         }
         if (opt2.onEnd) opt2.onEnd();
       }
@@ -2529,7 +2713,7 @@
     function mainMaker(hat) {
       return function () {
         var T = newT(mainActor(), collectDefs(whole()));
-        var g = LCFG.harness === 'selection' ? harnessSel(T) : runList(scriptsFor(hat || 'events.whenflag'), T);
+        var g = harnessed() ? (LCFG.harness === 'once' ? harnessOnce(T) : harnessSel(T)) : runList(scriptsFor(hat || 'events.whenflag'), T);
         g.__T = T;
         return g;
       };
@@ -2562,7 +2746,9 @@
       var a = { sp: i, name: nm, icon: icon, el: e, bubble: bb, clone: !!from, alive: true, dots: [],
                 st: from ? JSON.parse(JSON.stringify(from.st))
                           : { x: start.x || 0, y: start.y || 0, dir: 90, size: 1, down: false, color: '#0000ff',
-                              visible: true, costume: start.costume || '', emoji: icon } };
+                              visible: !(start.hidden && !running), costume: start.costume || '', emoji: icon } };
+      a.vars = Object.assign({}, from && from.vars);
+      if (LCFG.tag) { a.tag = el('div', 'bk-tagv'); a.tag.style.display = 'none'; stage.appendChild(a.tag); }
       ((LCFG.spots || {})[nm] || []).forEach(function () {
         var dt = el('div', 'bk-spot'); stage.appendChild(dt); a.dots.push(dt);
         var sc0 = ((LCFG.spots || {})[nm] || [])[a.dots.length - 1];
@@ -2578,7 +2764,7 @@
     }
     function killActor(a) {
       a.alive = false;
-      [a.el, a.bubble].concat(a.dots).forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); });
+      [a.el, a.bubble].concat(a.dots, a.tag || []).forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); });
       threads.forEach(function (t) { if (t.actor === a) t.dead = true; });
       world.gone++;
     }
@@ -2616,7 +2802,17 @@
       });
       threads = threads.filter(function (t) { return !t.dead; });
       paintAll(); refreshMons(); glowHats();
-      if (!threads.length) finishGame();
+      if (!threads.length && !clickable()) finishGame();
+    }
+    /** 有「當角色被點擊」的遊戲：程式跑完了也要繼續等人點 */
+    function clickable() { return SP.some(function (sp) { return scriptsOf(sp.program, 'events.whenclicked').length; }); }
+    function clickActor(p) {
+      for (var i = actors.length - 1; i >= 0; i--) {
+        var a = actors[i];
+        if (!a.alive || a.st.visible === false || Math.hypot(a.st.x - p.x, a.st.y - p.y) > 34) continue;
+        var ss = scriptsOf(SP[a.sp].program, 'events.whenclicked');
+        if (ss.length) { ss.forEach(function (s) { spawn(a, s); }); return; }
+      }
     }
     function finishGame() {
       if (frameTimer) clearInterval(frameTimer);
@@ -2628,6 +2824,13 @@
       actors.forEach(function (a) {
         if (!a.alive) return;
         useActor(a); paint();
+        /* LCFG.tag：角色頭上標出牠自己的變數（例如 ❤️ 3） */
+        if (a.tag) {
+          var tv = a.vars[LCFG.tag.name];
+          a.tag.style.display = a.st.visible === false || tv == null || LCFG.tag.who && LCFG.tag.who !== a.name ? 'none' : '';
+          a.tag.textContent = LCFG.tag.icon + ' ' + tv;
+          a.tag.style.left = (w / 2 + a.st.x * w / STAGE_W) + 'px'; a.tag.style.top = (h / 2 - a.st.y * h / STAGE_H + 13) + 'px';
+        }
         /* 顏色標記（小鳥的紅色嘴巴）畫成一個小紅點，學生看得到「碰到顏色 紅」指的是哪裡 */
         spotsOf(a).forEach(function (p, i) {
           var dt = a.dots[i]; if (!dt) return;
@@ -2675,6 +2878,12 @@
     }
 
     /* ── 停止 ── */
+    /** 遊戲關還沒開始（或剛答對）時，先把角色擺在舞台上給學生看 */
+    function previewGame() {
+      if (!GAME || running || actors.length) return;
+      actors = SPRITES.map(function (sd, i) { return makeActor(i, null); });
+      paintAll();
+    }
     function stopAll(quiet) {
       stopped = true;
       if (timer) clearTimeout(timer); timer = null;
@@ -2724,7 +2933,7 @@
       if (DEFS[p.node.id].shape === 'reporter') { reportValue(p); return; }   // 點橢圓／六角形：跳出它現在的值（Scratch 也是）
       if (p.owner) return;
       if (GAME) { run(); return; }
-      if (!st) resetStage();
+      if (!st || (opts.start && !p.tpl)) resetStage();     // opts.start：單獨點一疊也從起點試跑（點「定義」＝在起點畫一個看看）
       if (!dataSet && LCFG.lists) resetWorld();
       var list;
       if (p.tpl) {
@@ -2754,14 +2963,14 @@
            重新產生原始資料、清空已排序資料；點角色才跑演算法，用的是清單「現在」的樣子。
          · 「當角色被點擊」跑到一半再點角色 ＝ 從頭重跑（Scratch 也是）。 */
     function run(kind) {
-      stats.runs++;
+      stats.runs++; endParty();
       if (GAME) return startGame();
       var click = kind === 'click';
       stopAll(true);
-      if (!st) resetStage();
+      if (!st || (opts.start && kind !== 'click')) resetStage();     // opts.start：每次按綠旗都從起點、乾淨的舞台開始
       if (!click && LCFG.lists) newData();
       var tops = whole(), hat = click ? 'events.whenclicked' : 'events.whenflag';
-      if (LCFG.harness === 'selection') {
+      if (harnessed()) {
         if (!click) { say(dataMsg()); pokeSprite(); return; }
         if (!listOf(L0).length) { say(emptyMsg()); return; }
         return startSeq(mainMaker());
@@ -2771,12 +2980,12 @@
         else if (!click && LCFG.lists) say(dataMsg());
         return;
       }
-      if (click && LCFG.check === 'sorted' && !listOf(L0).length) { say(emptyMsg()); return; }
+      if (click && /^sorted/.test(LCFG.check || '') && !listOf(L0).length) { say(emptyMsg()); return; }
       startSeq(mainMaker(hat));
     }
     /** 清單關卡按綠旗：和範例檔一樣，綠旗那一段負責「建立資料」 */
-    function newData() { genData(); Object.keys(dataSet.lists).forEach(function (k) { world.lists[k] = dataSet.lists[k].slice(); }); renderLists(); refreshMons(); harnessLine(''); }
-    function dataMsg() { return '🚩 綠旗：產生了一組新的數字（範例檔的綠旗就是在「建立資料」）。點舞台上的角色開始' + (LCFG.check === 'sorted' || LCFG.harness ? '排序' : '搜尋') + '。'; }
+    function newData() { genData(); Object.keys(dataSet.lists).forEach(function (k) { if (LCFG.lists[k].keep && world.lists[k]) return; world.lists[k] = dataSet.lists[k].slice(); }); renderLists(); refreshMons(); harnessLine(''); }
+    function dataMsg() { return '🚩 綠旗：產生了一組新的數字（範例檔的綠旗就是在「建立資料」）。點舞台上的角色開始' + (LCFG.goWord || (LCFG.check === 'sorted' || LCFG.harness ? '排序' : '搜尋')) + '。'; }
     function emptyMsg() { return '📋 原始資料已經空了 —— 先按綠旗產生一組新的數字，再點角色。'; }
     /** 按了卻沒有任何積木會跑：告訴學生為什麼（不然看起來像壞掉） */
     function noHatMsg(click, tops) {
@@ -2994,7 +3203,7 @@
       return { x: Math.round((e.clientX - r.left) / r.width * STAGE_W - STAGE_W / 2),
                y: Math.round(STAGE_H / 2 - (e.clientY - r.top) / r.height * STAGE_H) };
     }
-    function canClickSprite() { return LCFG.harness === 'selection' || whole().some(function (n) { return n.id === 'events.whenclicked'; }); }
+    function canClickSprite() { return harnessed() || whole().some(function (n) { return n.id === 'events.whenclicked'; }); }
     function onSprite(p) { return !GAME && st && st.visible !== false && Math.hypot(p.x - st.x, p.y - st.y) < 40; }
     stage.addEventListener('pointermove', function (e) {
       var p = toStage(e); world.mouse.x = p.x; world.mouse.y = p.y;
@@ -3007,7 +3216,7 @@
     stage.addEventListener('pointerdown', function (e) {
       if (e.target.closest && e.target.closest('.bk-ask')) return;
       var p = toStage(e); world.mouse.x = p.x; world.mouse.y = p.y; world.mouse.down = true;
-      if (GAME && running) { e.preventDefault(); return; }
+      if (GAME && running) { e.preventDefault(); clickActor(p); return; }
       if (!st && !running) resetStage();
       if (!onSprite(p)) return;
       e.preventDefault();
@@ -3038,7 +3247,7 @@
     }
     /* 程式裡有「當角色被點擊」時，滑鼠移到角色上變成手指 —— 提示「這個可以點」 */
     stage.addEventListener('pointerover', function () {
-      stage.classList.toggle('bk-canclick', !GAME && (LCFG.harness === 'selection' || whole().some(function (n) { return n.id === 'events.whenclicked'; })));
+      stage.classList.toggle('bk-canclick', !GAME && (harnessed() || whole().some(function (n) { return n.id === 'events.whenclicked'; })));
     });
     document.addEventListener('pointerup', function () { world.mouse.down = false; });
     var KEYMAP = { ' ': '空白', 'ArrowUp': '上', 'ArrowDown': '下', 'ArrowLeft': '左', 'ArrowRight': '右' };
@@ -3091,6 +3300,7 @@
     function withPos(list) {
       var pl = plain(list);
       list.forEach(function (n, i) {
+        if (n._pos && n._pos.auto) pl[i].au = 1;
         if (n._pos) { pl[i].x = Math.round(n._pos.x); pl[i].y = Math.round(n._pos.y); }
         if (n._brk) pl[i].brk = 1;
       });
@@ -3132,7 +3342,7 @@
       clearAll();
       function back(o) {                               // 一塊一塊放回去，順便帶回位置與註解
         var n = revive([o])[0];
-        if (n && o && o.x != null && o.y != null) n._pos = { x: Number(o.x) || 0, y: Number(o.y) || 0 };
+        if (n && o && o.x != null && o.y != null) { n._pos = { x: Number(o.x) || 0, y: Number(o.y) || 0 }; if (o.au) n._pos.auto = 1; }
         if (n && o && o.brk) n._brk = true;
         (function cm(nn, oo) {
           if (!nn || !oo) return;
@@ -3143,7 +3353,7 @@
         return n;
       }
       state.forEach(function (s, i) {
-        var sp = SP[i]; if (!sp || !s) return;
+        var sp = SP[i]; if (!sp || !s || sp.given) return;
         sp.wsNotes = (s.n || []).map(function (w) { return { x: Number(w.x) || 0, y: Number(w.y) || 0, t: String(w.t || '') }; });
         (s.d || []).forEach(function (o) { var n = back(o); if (n) (sp.defArea ? sp.defs : sp.program).push(n); });
         (s.p || []).forEach(function (o) { var n = back(o); if (n) sp.program.push(n); });
@@ -3353,7 +3563,7 @@
       if (!pressed) return;
       if (Math.abs(e.clientX - pressed.x) + Math.abs(e.clientY - pressed.y) < 5) return;
       var p = pressed; endPress();
-      startDrag(e, p.node, p.el, p.tpl, p.owner, p.oidx, true);
+      startDrag(e, p.node, p.el, p.tpl, p.owner, p.oidx, { x: p.x, y: p.y });
     }
     function pressUp() { if (!pressed) return; var p = pressed; endPress(); if (!p.tpl) setPicked(p.node); clickRun(p); }
     function pressCancel() { endPress(); }
@@ -3409,6 +3619,10 @@
         case 'op.or':  return evalArg(v.args[0], vars, params) === true || evalArg(v.args[1], vars, params) === true;
         case 'sensing.answer': return world.answer == null ? '' : world.answer;
         case 'list.item': return item(String(v.args[0]).trim(), A1());
+        case 'list.contains': { var hv = A1(); return listOf(String(v.args[0]).trim()).some(function (x) { return cmp(x, hv) === 0; }); }
+        case 'list.indexof': { var iv = A0(), IL = listOf(String(v.args[1]).trim()); for (var ix = 0; ix < IL.length; ix++) if (cmp(IL[ix], iv) === 0) return ix + 1; return 0; }
+        case 'op.mul': return N(A0()) * N(A1());
+        case 'op.random': { var ra = N(A0()), rb = N(A1()), lo = Math.min(ra, rb), hi = Math.max(ra, rb); return lo % 1 || hi % 1 ? lo + Math.random() * (hi - lo) : lo + Math.floor(Math.random() * (hi - lo + 1)); }
         case 'list.length': return listOf(String(v.args[0]).trim()).length;
         case 'list.contents': return listOf(String(v.args[0]).trim()).join(' ');
       }
@@ -3502,6 +3716,9 @@
         case 'looks.costume':    st.costume = String(a[0]).trim(); break;
         case 'motion.gotorandom':st.x = Math.round(Math.random() * 400 - 200); st.y = Math.round(Math.random() * 280 - 140); break;
         case 'motion.gotomouse': st.x = world.mouse.x; st.y = world.mouse.y; break;
+        case 'motion.gotosprite': { var gp = placeOf(a[0]); if (gp) { st.x = gp.x; st.y = gp.y; } break; }
+        case 'motion.pointto': { var pp = placeOf(a[0]); if (pp && (pp.x !== st.x || pp.y !== st.y)) st.dir = Math.atan2(pp.x - st.x, pp.y - st.y) * 180 / Math.PI; break; }
+        case 'music.note': speak('🎵 ' + a[0]); tone(num(0), Math.max(0, num(1)) * 0.5); return Math.max(60, num(1) * 500);
       }
       paint();
       return stepMs;
@@ -3550,6 +3767,33 @@
       stats.tries++;
       markBad(null, null);
       if (!whole().length) { say('程式區還是空的，先從左邊拖幾塊積木過來。'); return; }
+
+      /* opts.judge（新制試做 2026-12-24）：看跑出來的結果，不和標準答案逐塊比。
+         回傳 { ok, msg }；沒給就照舊。 */
+      if (opts.judge) {
+        var strayAt = -1, allIn = whole();
+        allIn.forEach(function (n, i) { if (strayAt < 0 && n._brk) strayAt = i; });
+        var jr = strayAt >= 0 ? { ok: false, msg: '框起來的那一疊沒有接在帽子積木底下，按綠旗不會跑 —— 把它接上去，或拖回左邊積木盒刪掉。' }
+                              : opts.judge(SP.map(function (sp) { return plain(wholeOf(sp)); }));
+        if (!jr.ok && jr.lists) {                              // 出錯的那一組數字直接放上舞台，點角色就看得到哪裡錯
+          stopAll(true); world.vars = {}; world.order = [];
+          Object.keys(LCFG.lists || {}).forEach(function (k) { world.lists[k] = (jr.lists[k] || []).slice(); });
+          renderLists(); refreshMons();
+          jr.msg += '（這組數字已經放在舞台上，點機器人看看它怎麼跑。）';
+        }
+        say((jr.ok ? '✅ ' : '❌ ') + jr.msg, jr.ok);
+        if (strayAt >= 0) markBad(allIn, [strayAt]);
+        else if (!jr.ok) { try { msg.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
+        if (!jr.ok) { if (!passed && opts.onWrong) opts.onWrong(stats.tries); return; }
+        if (opts.party) {
+          party();
+          var pr = stage.getBoundingClientRect();              // 手機、平板直拿時舞台在下面：帶過去看
+          if (pr.bottom < 80 || pr.top > (window.innerHeight || 0) - 80) { try { stage.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }
+        }
+        if (!passed) { passed = true; if (opts.onPass) opts.onPass(plain(whole()), SP.map(function (sp) { return plain(wholeOf(sp)); }),
+                                                                    { tries: stats.tries, runs: stats.runs, secs: Math.round((Date.now() - stats.t0) / 1000) }); }
+        return;
+      }
 
       /* ★ 一個角色一份判定。
          ⚠️ 不可以把兩個角色串起來比 —— 那會變成「兩個角色的順序也要對」，
@@ -3649,9 +3893,13 @@
     runBtn.addEventListener('click', run);
     checkBtn.addEventListener('click', check);
     clearBtn.addEventListener('click', function () {
+      /* ★ 2026-12-25：積木拼圖的變化題是「接著改」，積木盒裡沒有帽子積木 —— 真的清空就再也拼不回來。
+           ⇒ opts.origin() 給了一開始的程式的話，回到那個樣子。 */
       remember(); stopAll(true);
-      clearAll(); redraw(); resetStage(); say(''); changed();
+      var st0 = opts.origin && opts.origin();
+      clearAll(); if (st0) restore(st0); redraw(); resetStage(); say(''); changed();
     });
+    if (opts.origin && opts.origin()) { clearBtn.textContent = '↺ 重新開始'; clearBtn.title = '回到這一題一開始的程式（按「復原」可以拿回來）'; }
     undoBtn.addEventListener('click', undo);
     redoBtn.addEventListener('click', redo);
     /* 縮放：記在這台電腦（下次打開還是同一個大小） */
@@ -3703,12 +3951,13 @@
     rightBox.insertBefore(listBox, stageWrap.nextSibling);
     rightBox.insertBefore(harnessEl, listBox.nextSibling);
     if (LCFG.lists) { genData(); resetWorld(); }
+    if (SP.some(function (sp) { return sp.given; })) clearAll();          // 系統寫好的角色先放進去
     if (opts.initial) { try { restore(opts.initial); } catch (e) { console.warn('草稿讀不回來', e); } }
 
     redraw();
     /* ⚠️ 掛上去之後馬上按執行的話，這一格會在執行**途中**（甚至執行完）才跑 —— 把小貓拉回原點、把畫好的線擦掉。
        原本一步一步慢慢演看不出來；新的引擎一口氣跑好幾步就會撞到。⇒ 已經執行過就不必再重設。 */
-    setTimeout(function () { if (!running && !stats.runs && wrap.isConnected) resetStage(); }, 0);
+    setTimeout(function () { if (!running && !stats.runs && wrap.isConnected) { resetStage(); previewGame(); } }, 0);
 
     return {
       reset: function () { clearAll(); redraw(); resetStage(); say(''); },
@@ -3727,7 +3976,7 @@
       loadAll: function (lists) {
         clearAll();
         (lists || []).forEach(function (list, i) {
-          var sp = SP[i]; if (!sp) return;
+          var sp = SP[i]; if (!sp || sp.given) return;
           (list || []).forEach(function (n) {
             (isDefine(n.id) && sp.defArea ? sp.defs : sp.program).push(n);
           });
@@ -3738,6 +3987,8 @@
       /* ★ 2026-12-14：草稿（重新整理不必重拼）—— stateOf()／restore() 用的是 plain 格式 */
       get state() { return stateOf(); },
       restore: function (state) { restore(state); },
+      /* 回到存檔點：按「復原」拿得回來（restore 是開檔用的，不進復原） */
+      rewind: function (state, text) { remember(); stopAll(true); restore(state); redraw(); resetStage(); say(text || ''); changed(); },
       isEmpty: function () { return !whole().length; },
       stop: function () { stopAll(true); },
       /* 測試用（shared/tests/simup.test.js）：看舞台上的狀態、切速度 */
@@ -3773,6 +4024,10 @@
     }
     return true;
   }
+
+  /* ⚠️ 2026-12-25 模擬學生操作抓到：在數字格打完字，滑鼠還停在格子上就滾滾輪捲頁面 ⇒ 瀏覽器會把數字跟著加減
+        （打 6 變成 14），學生不會發現 ⇒ 一滾就先離開那一格。整頁的數字格都適用（實驗室的「猜幾次」也是）。 */
+  if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('wheel', function (e) { var t = e.target; if (t && t.type === 'number' && t === document.activeElement) t.blur(); }, { passive: true, capture: true });
 
   global.BLOCKS = {
     CATS: CATS,

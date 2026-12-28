@@ -145,7 +145,7 @@ function boot() {
     ok(/const gain = Math\.max\(0, after - before\)/.test(lv),
        '★★ 只算進步的部分 —— 概念檢測可以一直重寫，寫總數等於送分');
     ok(/if \(gain > 0\)/.test(lv), '   沒進步就不寫（不要留一堆 0 顆的紀錄）');
-    ok(!/unitStars/.test(lv.slice(lv.indexOf('window.saveQuiz'), lv.indexOf('window.saveFinal'))),
+    ok(!/unitStars/.test(lv.slice(lv.indexOf('window.saveQuiz = '), lv.indexOf('window.saveFinal = '))),
        '   而且仍然不碰 unitStars（作品星只有 Colab 批改寫得動）');
   }
 

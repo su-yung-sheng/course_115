@@ -159,6 +159,13 @@
     "var"
    ]
   },
+  "list.contains": {
+   "shape": "reporter",
+   "args": [
+    "原始資料",
+    "thing"
+   ]
+  },
   "list.contents": {
    "shape": "reporter",
    "args": [
@@ -180,6 +187,13 @@
   },
   "list.delfirst": {
    "shape": "stack"
+  },
+  "list.indexof": {
+   "shape": "reporter",
+   "args": [
+    "thing",
+    "原始資料"
+   ]
   },
   "list.insert": {
    "shape": "stack",
@@ -206,6 +220,14 @@
    "shape": "reporter",
    "args": [
     "原始資料"
+   ]
+  },
+  "list.replace": {
+   "shape": "stack",
+   "args": [
+    "原始資料",
+    1,
+    "thing"
    ]
   },
   "list.say": {
@@ -341,6 +363,12 @@
   "motion.gotorandom": {
    "shape": "stack"
   },
+  "motion.gotosprite": {
+   "shape": "stack",
+   "args": [
+    "鼠標"
+   ]
+  },
   "motion.move": {
    "shape": "stack",
    "args": [
@@ -351,6 +379,12 @@
    "shape": "stack",
    "args": [
     90
+   ]
+  },
+  "motion.pointto": {
+   "shape": "stack",
+   "args": [
+    "鼠標"
    ]
   },
   "motion.setx": {
@@ -375,6 +409,13 @@
    "shape": "stack",
    "args": [
     15
+   ]
+  },
+  "music.note": {
+   "shape": "stack",
+   "args": [
+    60,
+    0.5
    ]
   },
   "my.call": {
@@ -517,11 +558,25 @@
     ""
    ]
   },
+  "op.mul": {
+   "shape": "reporter",
+   "args": [
+    "",
+    ""
+   ]
+  },
   "op.or": {
    "shape": "reporter",
    "args": [
     "",
     ""
+   ]
+  },
+  "op.random": {
+   "shape": "reporter",
+   "args": [
+    1,
+    10
    ]
   },
   "op.sub": {

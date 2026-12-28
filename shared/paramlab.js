@@ -41,7 +41,7 @@
   function badgeOf(err) { return err <= 10 ? 3 : (err <= 30 ? 2 : 1); }
   function feelOf(pred, real) {
     var d = Math.abs(pred - real);
-    if (d <= 10) return '幾乎一樣 —— 你已經知道參數管的是「走幾點」了。';
+    if (d <= 10) return '幾乎一樣 —— 你已經知道填的數字管的是「走幾步」了。';
     return (pred < real ? '猜<b>小</b>了' : '猜<b>大</b>了') + ' ' + d + ' 點。';
   }
 
@@ -154,13 +154,13 @@
     function codeHtml() {
       var call = phase() === 1 ? c.ask : val;
       return '<div class="pm-code">' + stackHtml([
-        ln('my', 0, '定義 <b>畫正方形</b> <span class="pm-v par">邊長</span>', 'hat'),
-        ln('pen', 0, '下筆'),
-        ln('control', 0, '重複 <span class="pm-v">4</span> 次'),
-        ln('motion', 1, '移動 <span class="pm-v par">邊長</span> 點'),
-        ln('motion', 1, '右轉 ↻ <span class="pm-v">90</span> 度'),
+        ln('my', 0, '📖 卡片：<b>畫正方形</b> <span class="pm-v par">？</span>', 'hat'),
+        ln('pen', 0, '把筆放下'),
+        ln('control', 0, '做 <span class="pm-v">4</span> 次'),
+        ln('motion', 1, '走 <span class="pm-v par">？</span> 步'),
+        ln('motion', 1, '向右轉 <span class="pm-v">90</span> 度'),
         ln('control', 0, '&nbsp;', 'end'),
-        ln('pen', 0, '停筆'),
+        ln('pen', 0, '把筆收起來'),
         { gap: true },
         ln('my', 0, '畫正方形 <span class="pm-v">' + c.ref + '</span>'),
         ln('my', 0, '畫正方形 <span class="pm-v now" id="pm-call">' + call + '</span>')
@@ -186,7 +186,7 @@
         body += sq(c.ask, '#f97316', 'stroke-width="2" stroke-dasharray="6 4" opacity=".55"') +
           sq(val, '#2563eb', 'stroke-width="3"');
       }
-      body += '<text x="' + X0 + '" y="' + (Y0 - 8) + '" font-size="18">🐱</text>';
+      body += '<text x="' + X0 + '" y="' + (Y0 - 8) + '" font-size="18">🤖</text>';
       return '<svg viewBox="' + VB + '" id="pm-svg" role="img" aria-label="舞台">' + body + '</svg>';
     }
     function needHtml() {
@@ -199,8 +199,8 @@
         ? '<div class="ph">① 先預測：「畫正方形 (' + c.ask + ')」會畫多大？</div>' +
           '灰色的是已經畫好的「畫正方形 (' + c.ref + ')」。把橘色虛線框右下角的 ● <b>拖到</b>你覺得的大小，再按「▶ 執行」對答案。' +
           '（拖不順可以用 −／＋ 按鈕）'
-        : '<div class="ph">② 同一個副程式，換一個參數就換一個大小</div>' +
-          '拉滑桿改「畫正方形 ( )」的參數：<b>最小、最大都拉到</b>看看，再讓<b>藍色</b>正方形和<b>灰色</b>的一樣大 —— 灰色的邊長是多少，要你自己找。';
+        : '<div class="ph">② 同一張卡片，填不同的數字</div>' +
+          '拉滑桿改「畫正方形 ( )」裡面填的數字：<b>最小、最大都拉到</b>看看，再讓<b>藍色</b>正方形和<b>灰色</b>的一樣大 —— 灰色的邊長是多少，要你自己找。';
       host.innerHTML = '<div class="pm-tip">' + tip + '</div>' +
         '<div class="pm-cols">' + codeHtml() +
           '<div><div class="pm-stage" id="pm-stage">' + stageSvg() + '</div>' +
@@ -208,8 +208,8 @@
             ? '<div class="pm-row"><button class="pm-btn ghost" data-nudge="-10">−10</button><button class="pm-btn ghost" data-nudge="10">＋10</button>' +
               '<span style="font-weight:700;color:#c2410c">' + (pred == null ? '還沒預測' : '我預測：邊長約 ' + pred) + '</span>' +
               '<button class="pm-btn" id="pm-run">▶ 執行</button></div>'
-            : '<div class="pm-row" style="display:block"><input type="range" class="pm-sl" id="pm-sl" min="' + c.min + '" max="' + c.max + '" step="10" value="' + val + '" aria-label="參數（邊長）">' +
-              '<div style="font-weight:800;color:#9f1239">參數（邊長）＝ <span id="pm-val">' + val + '</span></div></div>' + needHtml()) +
+            : '<div class="pm-row" style="display:block"><input type="range" class="pm-sl" id="pm-sl" min="' + c.min + '" max="' + c.max + '" step="10" value="' + val + '" aria-label="填的數字">' +
+              '<div style="font-weight:800;color:#9f1239">填的數字 ＝ <span id="pm-val">' + val + '</span></div>' + (opts.shell && !matched ? '<button class="pm-btn" id="pm-same">✔ 藍色和灰色一樣大了</button>' : '') + '</div>' + needHtml()) +
           '</div></div>' +
         '<div id="pm-msgbox">' + msgHtml() + '</div><div id="pm-sumbox">' + sumHtml() + '</div>';
       bind();
@@ -218,9 +218,9 @@
     function msgHtml() { return msg ? '<div class="pm-msg ' + msg.c + '" id="pm-msg">' + msg.t + '</div>' : ''; }
     function sumHtml() {
       if (!(phase() === 2 && touched.lo && touched.hi && matched)) return '';
-      return '<div class="pm-sum">★ <b>參數</b>就是副程式上多開的那一格：副程式只寫一次「移動 (邊長) 點」，' +
-        '呼叫的時候填多少，它就走多少。<br>沒有參數的話，50、100、150、200 要寫成<b>四個</b>副程式（畫正方形50、畫正方形100…）；' +
-        '有參數，<b>一個</b>就夠了。<div><button class="pm-next" id="pm-next">看懂了，下一步 →</button></div></div>';
+      return '<div class="pm-sum">★ 卡片上空了一格<b>「？」</b>：做法只寫一次，' +
+        '用的時候填多少，它就走多少。<br>沒有這一格的話，50、100、150、200 就要寫<b>四張</b>卡片；' +
+        '空一格，<b>一張</b>就夠了。<div><button class="pm-next" id="pm-next">看懂了，下一步 →</button></div></div>';
     }
 
     function setPred(s) {
@@ -233,10 +233,10 @@
     }
     function run() {
       if (ran || passed) return;
-      if (pred == null) { say('先把橘色虛線框<b>拖到</b>你預測的大小，再按「▶ 執行」。', 'bad'); return render(); }
-      ran = true; err = Math.abs(pred - c.ask);
+      if (pred == null) { say('先把橘色虛線框<b>拖到</b>你預測的大小，再按「▶ 執行」。', 'info'); return render(); }
+      ran = true; err = Math.abs(pred - c.ask); if (opts.onStage) opts.onStage(); if (err > 30 && opts.onMiss) opts.onMiss();
       say('▶ 實際畫出來是 <b>' + c.ask + '</b>（橘色虛線）—— 你預測 ' + pred + '，' + feelOf(pred, c.ask) +
-          '<br>★ 參數 ' + c.ask + ' 就是「移動 ' + c.ask + ' 點」：邊長從 ' + c.ref + ' 變 ' + c.ask + '，正方形就大了 ' +
+          '<br>★ 填 ' + c.ask + ' 就是走 ' + c.ask + ' 步：邊長從 ' + c.ref + ' 變 ' + c.ask + '，正方形就大了 ' +
           (Math.round(c.ask / c.ref * 10) / 10) + ' 倍。', err <= 10 ? 'good' : 'info');
       render();
     }
@@ -245,7 +245,7 @@
       val = Number(v);
       if (val <= c.min) touched.lo = true;
       if (val >= c.max) touched.hi = true;
-      if (final && val === c.target && !matched) { matched = true; say('✅ 一樣大了 —— 灰色的就是「畫正方形 (' + c.target + ')」。', 'good'); }
+      if (final && !opts.shell && val === c.target && !matched) { matched = true; say('✅ 一樣大了 —— 灰色的就是「畫正方形 (' + c.target + ')」。', 'good'); }
       /* ⚠️ 拖滑桿的時候**絕對不整頁重畫** —— 滑桿元素被換掉，手指底下的拖曳就斷了
          （Playwright 實際拖過：拖過 160 那一格時整頁重畫，滑桿停在 160，拉不到最大）。
          ⇒ 只換舞台、數字、打勾、訊息、總結。 */
@@ -259,6 +259,13 @@
     }
 
     /* ── 拖曳預測框（純幾何：量 SVG 的位置換成舞台座標）── */
+    /* 關卡頁裡：要自己按「一樣大了」才算，拉過去剛好經過不算；按錯少一顆愛心 */
+    function same() {
+      if (matched || passed) return;
+      if (val === c.target) { matched = true; say('✅ 一樣大了 —— 灰色的就是「畫正方形 (' + c.target + ')」。', 'good'); }
+      else { say('還沒一樣大：藍色比灰色<b>' + (val > c.target ? '大' : '小') + '</b>了一點，再拉拉看。', 'bad'); if (opts.onMiss) opts.onMiss(); }
+      render();
+    }
     var drag = false;
     function svgPoint(e) {
       var s = host.querySelector('#pm-svg'), b = s && s.getBoundingClientRect();
@@ -282,6 +289,7 @@
         b.addEventListener('click', function () { setPred((pred == null ? 80 : pred) + Number(b.getAttribute('data-nudge'))); });
       });
       var r = host.querySelector('#pm-run'); if (r) r.addEventListener('click', run);
+      var eq = host.querySelector('#pm-same'); if (eq) eq.addEventListener('click', same);
       var sl = host.querySelector('#pm-sl');
       if (sl) { sl.addEventListener('input', function () { setVal(sl.value); }); sl.addEventListener('change', function () { setVal(sl.value, true); }); }
       bindNext();
@@ -314,7 +322,9 @@
     };
   }
 
+  function vary(l) { var r = 40 + 10 * Math.floor(Math.random() * 3), a, t; do { a = 80 + 10 * Math.floor(Math.random() * 8); t = 80 + 10 * Math.floor(Math.random() * 11); } while (a === t || t === (l || {}).max); return { ref: r, ask: a, target: t }; }
   global.PARAMLAB = {
+    vary: vary, STAY: true,
     goal: goal,
     VERSION: VERSION,
     RULE: RULE,

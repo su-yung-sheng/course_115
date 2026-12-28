@@ -22,9 +22,9 @@ section('① 程式地圖：一關 4⭐ 不可以把整張地圖弄壞');
   const card = S.slice(S.indexOf("stage-grid').innerHTML"), S.indexOf('function renderTotal'));
   ok(!/repeat\(3 - s\)|repeat\(3 - q\)/.test(card.replace(/\/\*[\s\S]*?\*\//g, ' ')), '卡片裡不再有 repeat(3 - s)／repeat(3 - q)');
   const text = S.replace(/<!--[\s\S]*?-->/g, ' ');
-  ok(!/上傳作品拿到/.test(text) && /程式拼圖拼對<\/b>就通關/.test(text), '說明：拼圖拼對就通關（不是「上傳作品拿到 2⭐」）');
+  ok(!/上傳作品拿到/.test(text) && /積木拼圖基本題<\/b>過關就通關/.test(text) && !/上傳/.test(text.slice(0, text.indexOf('<script>'))), '說明：基本題過關就通關，沒有上傳作品這件事');
   ok(!/確認理解/.test(text) && /動手試一次/.test(text) && /概念檢測/.test(text), '說明：步驟是現在的樣子（沒有「確認理解」，有動手試一次、概念檢測）');
-  ok(!/流程圖/.test(text.replace(/\/\*[\s\S]*?\*\//g, ' ')), '說明：不再提「流程圖」（那是上學期）');
+  ok(/拼流程圖 → 積木拼圖/.test(text), '說明：步驟有「拼流程圖 → 積木拼圖」（2026-12-25 和上學期同一套）');
   ok(/副程式/.test(text) && /排序/.test(text) && /搜尋/.test(text), '學習目標：副程式、排序、搜尋都有');
 }
 
@@ -47,7 +47,7 @@ section('④ 闖關基地的說明跟著現況');
   const H = read('11502/hub.html');
   const mods = H.slice(H.indexOf('const MODULES = ['), H.indexOf('const STAND_IN'));
   ok(!/五節課 PBL/.test(mods) && /title:'智慧家居機電專題'/.test(mods), 'Arduino 卡：和 5016b.html 同名、同規格（四節實作＋第五節專題）');
-  ok(!/把流程圖寫成/.test(mods) && /拼對就通關/.test(mods), 'Scratch 卡：拼圖拼對就通關、上傳是加分');
+  ok(!/把流程圖寫成/.test(mods) && /基本題過關就通關/.test(mods) && !/上傳/.test(mods.slice(0, mods.indexOf('ethics'))), 'Scratch 卡：基本題過關就通關，沒有上傳');
   ok(/再做（寫程式、讀第五章）/.test(H), '學習地圖：有閱讀 5-1～5-5 的那一站不只寫「寫程式」');
 }
 
@@ -69,7 +69,8 @@ section('⑥ 實驗室的積木和程式拼圖同一種外形（第 8 項）');
     return m ? m[1] : null;
   });
   ok(shapes.every(Boolean) && shapes.every(x => x === shapes[0]), '三支實驗室的積木榫頭一模一樣');
-  ok(read('shared/blocks.js').replace(/\s+/g, '').includes(shapes[0].replace(/\s+/g, '').slice(0, 60)), '　而且和程式拼圖（blocks.js 的 .bk）同一組數字');
+  /* 2026-12-24：拼圖的凹槽淺了 0.6px（接起來才沒有白線），比對時當成同一組 */
+  ok(read('shared/blocks.js').replace(/\s+/g, '').replace(/5\.4px/g, '6px').includes(shapes[0].replace(/\s+/g, '').slice(0, 60)), '　而且和程式拼圖（blocks.js 的 .bk）同一組數字');
   ['editlab', 'paramlab', 'anglelab'].forEach(f => ok(/function stackHtml\(L, P\)/.test(read('shared/' + f + '.js')) && /-mouth/.test(read('shared/' + f + '.js')),
     f + '：「重複」是 C 型、把裡面的積木包起來'));
 }
@@ -91,7 +92,7 @@ section('⑧ 教師端：下學期不再有「繳交審核（程式錄影 +1⭐�
 section('⑨ 每個實驗室各記一筆（labDone）');
 {
   const L = read('11502/level.html');
-  ok(/window\.saveLab\(unit\.id, badge, l\.kind\)/.test(L), '關卡頁把「哪一個實驗室」一起交給 saveLab');
+  ok(/window\.saveLab\(unit\.id, badge, kind\)/.test(L) && /list\[k\]\.cfg\.kind/.test(read('shared/labshell.js')), '關卡頁把「哪一個實驗室」一起交給 saveLab');
   ok(/upd\.labDone = \{ \[unitId\]: \{ \[kind\]: b \} \}/.test(L), '★ labDone[關卡][種類]：0 也寫（排序大比拼過關給 0，原本因此沒有紀錄）');
   const reset = L.slice(L.indexOf('window.resetLevel = '), L.indexOf('window.resetLevel = ') + 1600);
   ok(/labDone: \{ \[unitId\]: deleteField\(\) \}/.test(reset), '　重置一關也清掉 labDone');

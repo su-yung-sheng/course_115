@@ -68,6 +68,8 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const odd = A.simOdd(prog);
   ok(odd.length === 2 && odd.some(x => x.unit === '4-2-2' && /沒按「執行」/.test(x.why)) && odd.some(x => x.unit === '4-2-3' && /8 秒/.test(x.why)),
      '★★ 列出「沒按過執行就拼對」「幾秒就拼對」；正常拼的不列');
+  const o2 = A.simOdd({ a: { scratchVerified: { puzzle: { '4-2-1': { v: 1, p0: { at: 1, tries: 1, runs: 0, secs: 90, away: 3 }, p1: { at: 2, tries: 2, runs: 3, secs: 60 }, p2: { at: 3, tries: 1, runs: 1, secs: 5 } } } } } });
+  ok(o2.length === 2 && /^基本題：一次都沒按/.test(o2[0].why) && o2[0].away === 3 && /^變化題②：.*5 秒/.test(o2[1].why), '★ 積木拼圖：三題各看各的，離開視窗幾次一起帶出來');
   ok(A.simOdd({ x: { modules: {} } }).length === 0, '沒有模擬器紀錄（上學期）⇒ 沒東西');
   const au = read('shared/audit.html');
   ok(/function simBox\(\)/.test(au) && /\$\{simBox\(\)\}/.test(au) && /if \(!state\.hasSim\) return '';/.test(au), '★ 可疑紀錄頁多了 ⑥（上學期沒有模擬器紀錄就不顯示）');

@@ -315,7 +315,10 @@
       '講到 <b>' + full() + ' 題</b>拿 2 顆星，<b>五題全講到</b>拿 3 顆星。<br>' +
       '<span class="qz-note">這不是作文，也不是考試分數 —— ' +
       '它算的是 🧠 概念星，和作品的 🧩 星星分開。重寫幾次都可以。</span></p>' +
-      '<ol class="qz-list">' + items.map(function (it, i) {
+      '<ol class="qz-list">' + items.map(function (it, i) { return liHtml(it, i); }).join('') + '</ol>' +
+      '<button id="qz-go" class="qz-btn" disabled>還有 ' + items.length + ' 題沒寫</button>' +
+      '<div id="qz-out"></div>';
+    function liHtml(it, i) {
         if (it.kind) return '<li class="qz-do"><div class="qz-q">' + it.q + '</div>' + doHtml(it, i) +
           '<button class="qz-hint" data-h="' + i + '">💡 提示</button>' +
           '<div class="qz-hintbox" id="qz-h' + i + '"></div>' +
@@ -337,14 +340,13 @@
           '<button class="qz-hint" data-h="' + i + '">💡 提示（回頭看問題分析）</button>' +
           '<div class="qz-hintbox" id="qz-h' + i + '"></div>' +
           '<div class="qz-fb" id="qz-f' + i + '"></div></li>';
-      }).join('') + '</ol>' +
-      '<button id="qz-go" class="qz-btn" disabled>還有 ' + items.length + ' 題沒寫</button>' +
-      '<div id="qz-out"></div>';
+    }
 
     /* 提示：卡住的時候給方向，不是給答案。
        ★ 按了不扣分 —— 罰他求助的話，他就只會亂寫。 */
     var opened = {};                     // 哪幾題按過提示（判「是不是抄提示」要用）
-    host.querySelectorAll('.qz-hint').forEach(function (b) {
+    host.querySelectorAll('.qz-hint').forEach(wireHint);
+    function wireHint(b) {
       b.onclick = function () {
         var i = +b.dataset.h;
         opened[i] = true;
@@ -352,7 +354,7 @@
           esc(items[i].hint || '再讀一次情境那一段。') + refBox(lv, items[i].ref);
         b.style.display = 'none';
       };
-    });
+    }
 
     /* ── 字數的即時回饋 ───────────────────────────────
        ★ 三種狀態，刻意分清楚：
@@ -394,9 +396,25 @@
       go.disabled = n > 0;
       go.textContent = n > 0 ? ('還有 ' + n + ' 題沒做') : '送出';
     }
-    host.querySelectorAll('.qz-ta').forEach(function (t) {
-      t.addEventListener('input', function () { paintCount(t); refreshGo(); });
-    });
+    host.querySelectorAll('.qz-ta').forEach(wireText);
+    function wireText(t) { t.addEventListener('input', function () { paintCount(t); refreshGo(); }); }
+    /* ★ 2026-12-25（老師：上下學期都用相同限制）：離開畫面 ⇒ 題目蓋起來；
+         回來時，還沒動筆的題目從題庫換掉（題庫每關 6 題，能換的有限，換不到的就調換位置）。寫了字的不動。 */
+    if (host.__qzGuard) host.__qzGuard.stop();                  // 同一塊 host 重新出題：舊的要停，不然會蓋兩層
+    var sent = false, guard = host.__qzGuard = global.AWAYGUARD ? global.AWAYGUARD.watch(host, { text: '點一下這裡回來，還沒寫的題目會換一題', when: function () { return !sent && !!host.querySelector('.qz-list'); }, back: swapLeft }) : null;
+    function swapLeft() {
+      var idx = items.map(function (it, i) { return i; }).filter(function (i) { return !items[i].kind && !String((host.querySelector('.qz-ta[data-i="' + i + '"]') || {}).value || '').trim(); });
+      if (!idx.length) return;
+      var old = idx.map(function (i) { return items[i]; }), spare = shuffle(((lv && lv.quiz) || []).filter(function (q) { return items.indexOf(q) < 0; }));
+      var now = shuffle(spare.concat(shuffle(old).slice(0, Math.max(0, idx.length - spare.length))));
+      idx.forEach(function (i, k) {
+        items[i] = now[k]; opened[i] = false;
+        var box = document.createElement('ol'); box.innerHTML = liHtml(items[i], i);
+        var li = box.firstChild, was = host.querySelector('.qz-ta[data-i="' + i + '"]').closest('li');
+        was.parentNode.replaceChild(li, was); wireText(li.querySelector('.qz-ta')); wireHint(li.querySelector('.qz-hint'));
+      });
+      refreshGo();
+    }
     /* ── 動手題的狀態與操作 ─────────────────────────────
        ⚠️ 拖的時候只搬那一張卡片／只動滑桿旁的數字，不整段重畫（重畫會把寫到一半的作答清掉）。 */
     var doState = {};
@@ -410,6 +428,7 @@
     host.querySelector('#qz-go').onclick = function () {
       var go = host.querySelector('#qz-go');
       if (go.disabled) return;
+      sent = true; if (guard) guard.stop();
       go.disabled = true;
       go.textContent = '批改中…';
       var answers = items.map(function (it, i) {
@@ -543,7 +562,7 @@
           ? '這一關拿到 <b>🧠 ' + cap + ' 顆概念星</b>' +
             (cap < 3 ? '（五題全講到就是 3 顆，可以再寫一次）' : '') +
             (host.__quizLv && host.__quizLv.goal
-              ? '<div class="qz-sub">作品的 🧩 星星另外算：下一步「程式拼圖」拼對拿 2 顆。</div>' : '')
+              ? '<div class="qz-sub">🧩 星星另外算：後面的積木拼圖，基本題過關拿 2 顆。</div>' : '')
           : '還不到 ' + pass() + ' 題。<b>回去把情境和問題分析再看一遍</b>，再來一次。' +
             '<div class="qz-sub">這不是分數，重寫幾次都可以。</div>') +
       '</div>' +

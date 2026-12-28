@@ -105,6 +105,7 @@
 <script src="../shared/grading.js"></script>
 <script src="../shared/route.js"></script>   <!-- 闖關路線：程式 5、8 關要先過 Stage 的「先做」 -->
 <script src="../shared/simsubmit.js"></script>   <!-- 模擬器拼對 → 送後端確認（拼對＝通關 2⭐，2026-11-18） -->
+<script src="../shared/awayguard.js"></script>    <!-- 離開畫面就收起題目（上下學期共用，2026-12-25） -->
 <script src="../shared/readhold.js"></script>
 <script src="../shared/blocks.js"></script>
 <script src="../shared/derive.js"></script>
@@ -116,6 +117,7 @@
      ⚠️ 規則只有一份。兩份的話，改一邊忘一邊，
         而學生只會覺得自己記錯。 -->
 <script src="../shared/labtest.js"></script>
+<script src="../shared/labshell.js"></script>   <!-- 十關「動手試一次」的共用外框（愛心、操作框、換題） -->
 <script src="../shared/sortlab.js"></script>
 <script src="../shared/searchlab.js"></script>
 <script src="../shared/logiclab.js"></script>
@@ -123,7 +125,7 @@
 <script src="../shared/editlab.js"></script>   <!-- 第 1 關「改需求大挑戰」（2026-12-17） -->
 <script src="../shared/birdlab.js"></script>   <!-- 第 4 關「小鳥試驗場」（2026-12-17） -->
 <script src="../shared/paramlab.js"></script>  <!-- 第 2 關「參數調音台」（2026-12-17） -->
-<script src="../shared/anglelab.js"></script>  <!-- 第 3 關「小貓繞一圈」（2026-12-17） -->
+<script src="../shared/anglelab.js"></script>  <!-- 第 3 關「機器人繞一圈」（2026-12-17） -->
 <script src="../shared/tracelab.js"></script>  <!-- 第 7 關「當一次電腦」（2026-12-17） -->
 <script src="../shared/insertlab.js"></script> <!-- 第 7 關「拖牌插入」（2026-12-17） -->
 <script src="../shared/seqlab.js"></script>    <!-- 第 8 關「當一次電腦（循序搜尋）」（2026-12-18） -->
@@ -140,6 +142,18 @@
 <script src="../shared/answer.js"></script>
 <script src="../shared/quiz.js"></script>
 <script src="content/blocks.js"></script>
+<!-- 積木拼圖新制（config.PUZZLE，2026-12-25）：和上學期同一套零件；puzzlepage.js 一定要最後載（它會把題目從 window 收走） -->
+<script src="../shared/drawjudge.js"></script>
+<script src="../shared/algojudge.js"></script>
+<script src="../shared/flowguide.js"></script>
+<script src="../shared/stepguide.js"></script>
+<script src="../shared/puzzle-levels.js"></script>
+<script src="../shared/puzzlejudge.js"></script>
+<script src="../shared/puzzlestore.js"></script>
+<script src="../shared/puzzleui.js"></script>
+<script src="../shared/flowhint.js"></script>
+<script src="../shared/flowbuild.js"></script>
+<script src="../shared/puzzlepage.js"></script>
 <link rel="stylesheet" href="../shared/theme.css">
 </head>
 
@@ -176,6 +190,26 @@ const wantId = new URLSearchParams(location.search).get('unit') || '';
 const unit = UNITS.filter(u => u.id === wantId)[0] || null;
 const lv = unit ? (window.BLOCK_LEVELS || {})[unit.id] : null;
 
+/* ── 積木拼圖新制（config.PUZZLE，2026-12-25；和上學期同一套）──
+   拼流程圖 → 三題積木拼圖（2⭐＋1＋1），後端重新執行才給星。沒載到檔案就退回舊的程式拼圖，不可以少一步。
+   ★ 舊拼圖的標準答案（goal…）在新制用不到 ⇒ 從這一頁拿掉。 */
+const PUZ_ON = !!(window.CONFIG.PUZZLE && window.PUZZLEPAGE && window.PUZZLEPAGE.ready);
+let puzMap = {}, puzVer = {};             // 學生自己的紀錄 modules.scratch.puzzle／後端確認過的 scratchVerified.puzzle
+const PZ = PUZ_ON ? window.PUZZLEPAGE.make({
+  term: window.CONFIG.TERM, sid: sid(), map: () => puzMap, verified: () => puzVer,
+  getToken: () => (window.getIdTok ? window.getIdTok() : ''),
+  write: async (u, part) => { puzMap[u] = Object.assign({}, puzMap[u], part); return window.savePuzzle ? await window.savePuzzle(u, part) : !sid(); }
+}) : null;
+const isPuz = u => !!(PZ && u && PZ.has(u.id));
+if (PZ) Object.values(window.BLOCK_LEVELS || {}).forEach(l => { if (l.goal) l.goal = []; ['sprites', 'alts', 'loose', 'palette'].forEach(k => { delete l[k]; }); });
+/** 開關卡用的星數：後端給的為準；後端還沒確認、但存著的基本題現在重跑是對的 ⇒ 也先開下一關（不是給星） */
+function gateStars(s) {
+  if (!PZ) return s;
+  const o = Object.assign({}, s);
+  UNITS.forEach(u => { if ((Number(o[u.id]) || 0) < 2 && PZ.has(u.id) && PZ.store.opened(u.id)) o[u.id] = 2; });
+  return o;
+}
+
 /* ★ 兩組星星，各自算各自的（和 11501 的流程圖／Scratch 一樣）：
      🧩 作品星 unitStars —— Colab 批改寫入，**依序開放只看它**
      🧠 概念星         —— 由 quizDone 的分數現算，是成就不是通行證
@@ -204,13 +238,15 @@ function routeCap() {
   return (window.ROUTE && ROUTE.unitCap) ? ROUTE.unitCap(RT, UNITS) : Infinity;
 }
 function seqOpen(no) {
-  return GATE ? GATE.isOpen(no, UNITS, true, null, unitStars, playDone, RT && RT.assumeCleared) : (no === 1);
+  return GATE ? GATE.isOpen(no, UNITS, true, null, gateStars(unitStars), playDone, RT && RT.assumeCleared) : (no === 1);
 }
 function unitOpen(no) {
   if (OPEN_ALL) return true;
   return seqOpen(no) && no <= routeCap();
 }
 window.applyRoute = function (docData, roster) {
+  const sc0 = ((docData || {}).modules || {}).scratch;
+  if (PZ && sc0) docData = Object.assign({}, docData, { modules: Object.assign({}, docData.modules, { scratch: Object.assign({}, sc0, { unitStars: gateStars(sc0.unitStars || {}) }) }) });
   RT = (window.ROUTE && ROUTE.forDoc) ? ROUTE.forDoc(docData, roster, window.CONFIG) : null;
   render();
 };
@@ -249,6 +285,13 @@ function finishMod(fin) {
 function labList(lab) {
   if (!lab) return [];
   return Array.isArray(lab) ? lab.slice() : [lab];
+}
+
+let labMap = {};              // 每一關做完了哪幾個互動（modules.scratch.labDone）
+/** 互動的名稱：關卡資料可以寫 title，沒有就用模組的 INFO */
+function labTitle(l) {
+  const m = labMod(l), info = (m && m.INFO && m.INFO[l.mode]) || {};
+  return l.title || ((info.icon || '🕹️') + ' ' + (info.name || '動手試一次'));
 }
 
 function labMod(lab) {
@@ -290,12 +333,19 @@ function steps() {
         條件判斷是那一關第一次出現的東西，而它光讀是讀不會的。
         另外三關的主角仍然是程式拼圖。
      ⚠️ 只有宣告 lab 的關卡才有 —— 每一關都放的話就變成點擊過場。 */
-  if (lv && lv.lab && labMod(lv.lab)) out.push({ key:'lab', icon:'🕹️', name:'動手試一次' });
+  if (lv && lv.lab && labMod(lv.lab) && window.LABSHELL) out.push({ key:'lab', icon:'🕹️', name:'動手試一次' });
   /* 概念檢測排在程式拼圖**之前**：
      先確定他懂了，再讓他動手拼 —— 反過來的話，拼對了就沒有人會回頭讀。
      ⚠️ 題庫不到 5 題的關卡就不辦（AI 出事時要退得回題庫）。 */
   if (lv && (lv.quiz || []).length >= (window.QUIZ ? window.QUIZ.N_TOTAL : 5)) {
     out.push({ key:'quiz', icon:'🧠', name:'概念檢測' });
+  }
+  /* 第 5、10 關不寫程式，但一樣要拼流程圖（2026-12-25） */
+  if (PZ && !isPuz(unit) && PZ.hasFlow(unit.id)) out.push({ key:'flow', icon:'🧩', name:'拼流程圖' });
+  if (isPuz(unit)) {
+    out.push({ key:'flow', icon:'🧩', name:'拼流程圖' });
+    out.push({ key:'puzzle', icon:'🧱', name:'積木拼圖' });
+    return out;                                        // 新制到這裡就結束，沒有上傳作品那一步
   }
   if (lv && lv.goal)   out.push({ key:'blocks', icon:'🧩', name:'程式拼圖' });
   /* ⚠️ 最後一步不一定是「實作測試」：
@@ -323,10 +373,15 @@ function steps() {
 /* 這一步做完了沒。沒有判定條件的步驟（情境、推導）看過就算。 */
 function stepDone(i) {
   const S = steps();
+  if (S[i] && S[i].key === 'flow') return PZ.flowDone(unit.id);
   if (i >= S.length - 1) return false;             // 最後一步不標完成
   return ready[i] === true || i < at;
 }
-function canGo(i) { return i <= at || stepDone(i - 1); }
+function canGo(i) {
+  const S = steps(), f = S.findIndex(x => x.key === 'flow');
+  if (f >= 0 && i > f && !PZ.flowDone(unit.id)) return false;      // 流程圖沒拼好，不能先跳去拼積木
+  return i <= at || stepDone(i - 1);
+}
 
 /* 走到下一步 —— 順便把記錄點存起來。
    ⚠️ 有七個地方要前進。各寫一次的話，漏掉的那一個**不會有任何症狀**：
@@ -345,6 +400,7 @@ function advance(scroll) {
 function render() {
   stopHold();               // ⚠️ 見 nextBtn：不清的話計時器會愈疊愈多
   document.body.classList.remove('wide-puz');
+  if (PZ) PZ.stop();        // 存草稿、收掉工作區
   if (!unit) {
     $('app').innerHTML = card('❓ 找不到這一關',
       '網址裡的 <code>unit</code> 不在課程清單裡。回<a class="underline font-bold" href="scratch.html">闖關地圖</a>重選一關。');
@@ -363,8 +419,9 @@ function render() {
   }
 
   const S = steps();
+  if (S[at].key === 'puzzle' && !PZ.flowDone(unit.id)) at--;       // 舊的記錄點可能指到流程圖的後面
   const s = S[at];
-  document.body.classList.toggle('wide-puz', s.key === 'blocks');   // 程式拼圖那一步加寬（見上面的樣式）
+  document.body.classList.toggle('wide-puz', s.key === 'blocks' || s.key === 'puzzle');   // 程式拼圖那一步加寬（見上面的樣式）
   $('app').innerHTML = `
     <header class="mb-4">
       <span class="text-xs font-bold px-2.5 py-1 rounded-full border border-orange-300 bg-orange-50 text-orange-700">
@@ -520,7 +577,7 @@ function nextBtn(label, wantHold) {
   $('foot').innerHTML = `<button id="go" ${needHold ? 'disabled' : ''}
     class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white
     font-black text-lg rounded-2xl px-6 py-4 shadow-md transition">${label} →</button>` +
-    (nf > 0 ? `<p class="text-xs text-amber-600 font-bold mt-2 text-center">⏱ 這一關今天程式拼圖沒拼對 ${nf} 次，` +
+    (nf > 0 ? `<p class="text-xs text-amber-600 font-bold mt-2 text-center">⏱ 這一關今天${PZ ? '流程圖檢查錯太多次' : '程式拼圖沒拼對'} ${nf} 次，` +
               `閱讀時間是 ${holdSecFor()} 秒（明天會重新從 ${HOLD_STEPS[0]} 秒算）</p>` : '');
 
   const btn = $('go');
@@ -583,7 +640,7 @@ const STEP_GOAL = {
     why: '先看清楚「這一關要做出什麼」。不知道成品長什麼樣的話，' +
          '後面的分析等於在拆一段不知道要幹嘛的程式。',
     pass: '讀完，按下面的按鈕。' +
-          '<br>（第一次做這一關的話，按鈕會等你 <b>10 秒</b>；今天程式拼圖沒拼對過，會變成 20、最多 30 秒 —— ' +
+          '<br>（第一次做這一關的話，按鈕會等你 <b>10 秒</b>；今天' + (PZ ? '流程圖檢查錯太多次' : '程式拼圖沒拼對過') + '，會變成 20、最多 30 秒 —— ' +
           '不是懲罰，是讓「讀完」真的發生過。已經通關過就不會等。）'
   },
   combo: {
@@ -618,6 +675,18 @@ const STEP_GOAL = {
           '包在裡面的那幾塊也要在對的地方。' +
           '<br>（調色盤裡有故意放錯的誘餌，拿錯會被擋下來並說明差在哪。）'
   },
+  flow: {
+    why: '寫程式之前，先把「<b>先做什麼、再做什麼、什麼時候重複</b>」排清楚。' +
+         '等一下拼積木，就是照著這一張圖。',
+    pass: '把用得到的卡片拖進空格（也可以點卡片、再點格子），按「檢查流程圖」全部正確。' +
+          '<br>有 <b>3 張</b>是用不到的。檢查錯太多次，要回到第 1 步重新讀一遍。'
+  },
+  puzzle: {
+    why: '把流程圖換成<b>真的程式</b>。沒有標準答案 —— 寫法不只一種，' +
+         '電腦會把你的程式<b>跑一遍</b>，看做出來的結果對不對。',
+    pass: '<b>基本題</b>過關就通關（🧩 2⭐），下一關跟著打開。' +
+          '<br><b>變化題①、②</b>各再 +1⭐，可以晚點再回來做。檢查幾次都可以，不扣分。'
+  },
   test: {
     /* 2026-12-23 改：原本寫「作品星只有這裡拿得到」「批改完才會開下一關」——
        那是模擬器通關（2026-11-18）以前的規則，現在拼圖拼對就有 2⭐、就開下一關。 */
@@ -643,27 +712,13 @@ function stepGoal(key) {
     return (window.FINALTEST && typeof window.FINALTEST.goal === 'function')
       ? window.FINALTEST.goal() : null;
   }
+  /* ★ 十關同一段話：規則都在 labshell.js，每一關只有題數不同。這裡不講程式用語（玩完才翻成積木）。 */
   if (key === 'lab') {
-    const mod = labMod(lv && lv.lab);
-    /* 兩個實驗室的話，目標與過關標準要**兩份都講** ——
-       只講第一個的話，學生做完第一個會以為可以往下走了。 */
-    const labs = labList(lv && lv.lab);
-    if (labs.length > 1) {
-      const gs = labs.map(l => {
-        const m = labMod(l);
-        return (m && typeof m.goal === 'function') ? m.goal(l) : null;
-      }).filter(Boolean);
-      if (gs.length) {
-        return {
-          why: gs.map((g, i) => '<b>' + (i + 1) + '.</b> ' + g.why).join('<br><br>'),
-          pass: gs.map((g, i) => '<b>' + (i + 1) + '.</b> ' + g.pass).join('<br>')
-        };
-      }
-    }
-    /* ⚠️ 模組沒有 goal() 就回 null（不畫），不要自己編一份 ——
-       編出來的和模組真正的判定不一樣的話，比不寫更糟。 */
-    return (mod && typeof mod.goal === 'function') ? mod.goal(lv.lab) : null;
+    const n = labList(lv && lv.lab).filter(l => labMod(l)).length;
+    return n ? { why: '先<b>親手做一次</b>等一下要學的事。現在不用管程式怎麼寫，做完會告訴你。',
+      pass: '<b>' + n + ' 題</b>都完成。每一題有幾顆愛心 ❤️，做錯少一顆；用完先看說明，再換一題新的。<br>切到別的視窗，題目會收起來，回來換一題。' } : null;
   }
+  if (key === 'flow' && !isPuz(unit)) return { why: '把剛才做的事，排成<b>先做什麼、再做什麼、什麼情況走哪一條路</b>。', pass: STEP_GOAL.flow.pass };      // 第 5、10 關後面沒有積木
   return STEP_GOAL[key] || null;
 }
 
@@ -685,8 +740,23 @@ function drawGoal(s) {
     </div>`;
 }
 
+/* ★ 2026-12-25 老師：「應該都是擷圖後使用側邊欄或開另一分頁(上下學期都使用相同限制)」
+     切到別的分頁、視窗、側邊欄 ⇒ 這一步的內容先蓋起來（shared/awayguard.js），回來點一下才打開。
+     ⚠️ 不蓋：情境解說（本來就是拿來讀的）、實作測試（要切到 Scratch 存檔再回來上傳）。
+     ⚠️ 概念檢測、期末檢核由模組自己蓋（它們要換題），這裡不要再蓋一層。 */
+let awayBack = null, awayGuard = null;
+function guardOn(s) {
+  if (awayGuard) awayGuard.stop();                         // 每走一步 #body 都是新的，舊的要停
+  awayGuard = null; awayBack = null;
+  if (!window.AWAYGUARD || !/^(combo|lab|analysis|derive|blocks|play)$/.test(s.key)) return;
+  awayGuard = AWAYGUARD.watch($('body'), {
+    text: /lab/.test(s.key) ? '點一下這裡回來' : '點一下這裡回來，做到一半的還在',
+    back: () => { if (awayBack) awayBack(); }
+  });
+}
 function draw(s) {
   const body = $('body');
+  guardOn(s);
   $('foot').innerHTML = '';
   drawGoal(s);
 
@@ -737,120 +807,17 @@ function draw(s) {
          反過來的話，他只能猜我想看什麼字。
        ⚠️ 通過條件由模組自己決定（例如搜尋要找得到、找不到各走一次）——
           寫在這裡的話，模組和關卡頁會各有一套規則。 */
-    const labs = labList(lv.lab);
-    const mod = labMod(lv.lab);
-    /* ★★ 一關可以掛**兩個**實驗室（第 10 關：先比排序、再比搜尋）。
-       ⚠️ 兩個都做完才往下走 —— 只要第一個過就 advance 的話，
-          第二個等於沒有人做（那正是老師 2026-08-17 指出的缺口：
-          「動手試一次就只有搜尋，沒有排序」）。 */
-    const multiLab = labs.length > 1;
-    const labTitle = l => {
-      const m = labMod(l);
-      const info = (m && m.INFO && m.INFO[l.mode]) || {};
-      /* ★ 2026-12-17：沒有 INFO 的實驗室（條件判斷實驗室）可以在關卡資料寫 title */
-      return l.title || ((info.icon || '🕹️') + ' ' + (info.name || '動手試一次'));
-    };
-    body.innerHTML =
-      '<h2 class="text-xl font-black mb-1">🕹️ 動手試一次</h2>' +
-      '<p class="text-sm text-slate-600 leading-relaxed mb-4">' +
-      /* ★ 2026-12-17：第 4 關也掛兩個了（條件判斷實驗室＋小鳥試驗場）——
-         下面那段說明是第 10 關專用的（排序、搜尋、動畫），別關要在關卡資料寫 labIntro。 */
-      (lv.labIntro ? lv.labIntro : multiLab
-        ? '這一關要比<b>兩組</b>：前面第 6、7 關的<b>排序</b>，' +
-          '和第 8、9 關的<b>搜尋</b>。兩組都比過才算走完。' +
-          /* ★ 2026-08-18 老師：「怎麼找不到可以看動畫的位置？只有一個動畫嗎？」
-             ⚠️ 兩段動畫都藏在按鈕後面，而按鈕在畫面下半部 ——
-                頁面最上面完全沒有提到「這裡會有動畫」。 */
-          '<br>🎬 兩組各有一段動畫：' +
-          '<b>排序</b>選好資料量與資料長相後按「▶ 播放排序過程」；' +
-          '<b>搜尋</b>選一個資料量、砍完之後按「🏁 讓兩種搜尋比一場」。' +
-          /* ★ 老師 2026-08-18：「可以真實體驗大量數據排列的過程」——
-             兩邊的資料量選鈕就是那個入口，但它長得像設定，不像內容。 */
-          '<br>💥 兩邊都可以<b>把資料量調大</b>：' +
-          '排序看的是一整片資料被排好，搜尋看的是一整排資料被刷掉。'
-        : '先自己跑一遍這個演算法。等一下的題目問的就是你在這裡看到的事。') +
-      '</p>' +
-      labs.map((l, i) =>
-        (multiLab
-          ? '<div id="lab-head' + i + '" class="text-sm font-black text-indigo-600 mt-6 mb-2">' +
-            (i + 1) + '／' + labs.length + '　' + labTitle(l) + '<span class="lab-ok"></span></div>'
-          : '') +
-        '<div id="lab-host' + i + '"></div>' +
-        (multiLab ? '<div id="lab-left' + i + '" class="hidden mt-3 rounded-xl border border-emerald-300 bg-emerald-50 ' +
-                    'text-emerald-800 text-sm font-bold px-4 py-3"></div>' : '')).join('');
-    /* ★ big:true —— 這一步是這幾關的主角，畫面上就該長得像主角。
-       ⚠️ 放大的是**高度和字級**，不是頁寬。
-          頁寬和闖關地圖一樣是 4xl（見上面版面容器那段說明）——
-          ⚠️ 這裡不要寫出 main 的標籤字樣：check.py 會把它算進標籤數，
-             整頁就被判成「開合不對稱」。
-          只有這一步變寬的話，前後翻步驟會「跳一下」。
-       ⚠️ 放大的規格寫在各模組自己的 CSS（.qs-big／.sl-big／.lg-big），
-          不寫在這一頁：尺寸和它畫的東西要放在一起，
-          分開的話改了一邊另一邊不會跟。 */
-    /* ★ 每一個實驗室各自 mount，各自回報。
-       ⚠️ 兩個都過才 advance —— 用一個計數器收，不要在第一個的 onPass 裡就走。 */
-    const labDone = {};
-    labs.forEach((l, i) => {
-      const m = labMod(l);
-      if (!m) return;
-      m.mount($('lab-host' + i), Object.assign({}, l, {
-        big: true,
-        /* onPass 會帶回挑戰拿到幾顆星（0～3）。
-           ⚠️⚠️ 這**不是**系統的星數。系統只有兩組，各有唯一的寫入者：
-                🧩 作品星 unitStars（Colab 批改）、🧠 概念星（quiz 現算）。
-                再開第三組會讓 hub 的分母錯掉，也會讓「這顆星是誰給的」說不清楚。
-           ⇒ 這裡只存到 modules.scratch.lab 給老師看，不進任何星數統計。
-              存不進去照樣放行（和其他存檔一樣）。 */
-        onPass: (badge) => {
-          labDone[i] = true;
-          if (window.saveLab) window.saveLab(unit.id, badge, l.kind);
-          if (labs.every((_, k) => labDone[k])) labAll(i, l.kind);
-          else labLeft(i);
-        }
-      }));
-    });
-    /* ★ 2026-12-18：兩個實驗室的話，做完一個要**講出來還差哪一個**。
-       ⚠️ 原本做完第一個畫面上什麼都不變（advance 要兩個都過才走）——
-          學生看到自己那一個寫「過關」，卻不知道為什麼沒往下走，
-          而第二個常常在下面一整個畫面之外（手機上更遠）。
-          反過來先做第二個的話，也要提醒上面那一個還沒做。 */
-    /* ⚠️ 寫成 function 宣告（會提升），放在 forEach 後面也叫得到；
-          放在前面的話會把上面那句 onPass 擠出 searchlab.test 檢查的範圍。 */
-    /* ★ 2026-12-24：驗收挑戰型的實驗室（排序、搜尋、找最小值、條件判斷）答對最後一題就直接換頁，
-         「為什麼是這個答案」的說明一眼都沒看到 ⇒ 留一顆按鈕讓學生看完再走。
-         自己有「看懂了，下一步」的（拖曳型）照舊直接往下。 */
-    function labAll(i, kind) {
-      if (!/^(sort|search|min|logic)$/.test(kind)) { advance(); return; }
-      const h = $('lab-head' + i);
-      if (h) h.querySelector('.lab-ok').textContent = '　✅ 完成';
-      let b = $('lab-go');
-      if (!b) {
-        b = document.createElement('button');
-        b.id = 'lab-go'; b.type = 'button';
-        b.className = 'mt-4 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-xl px-4 py-3';
-        b.textContent = '✅ 動手試一次完成！看完說明，按這裡下一步 →';
-        b.onclick = () => { b.disabled = true; advance(); };
-        $('lab-host' + (labs.length - 1)).after(b);
-      }
-      const r = b.getBoundingClientRect();
-      if (r.bottom > innerHeight || r.top < 0) b.scrollIntoView({ behavior: 'smooth', block: 'end' });
-    }
-    function labLeft(i) {
-      const h = $('lab-head' + i);
-      if (h) h.querySelector('.lab-ok').textContent = '　✅ 完成';
-      const rest = labs.map((_, k) => k).filter(k => !labDone[k]);
-      const box = $('lab-left' + i);
-      if (!box || !rest.length) return;
-      const k = rest[0];
-      box.innerHTML = '✅ 這一個做完了！還差 <b>' + (k + 1) + '／' + labs.length + '　' + labTitle(labs[k]) +
-        '</b>（在' + (k > i ? '下面' : '上面') + '）。 <button type="button" class="underline text-indigo-700">帶我去 ' +
-        (k > i ? '↓' : '↑') + '</button>';
-      box.classList.remove('hidden');
-      box.querySelector('button').onclick = () => {
-        const t = $('lab-head' + k);
-        if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      };
-    }
+    /* ★ 2026-12-25 老師：「任選一課來測試,就能評斷整個系統都是相同標準」⇒ 十關共用 shared/labshell.js：
+         一次一題、愛心、操作框、離開換題、玩完才翻成積木。一關有兩個互動的，就是兩題，全部做完才往下。 */
+    const list = labList(lv.lab).map(l => ({ mod: labMod(l), cfg: l, title: labTitle(l) })).filter(x => x.mod);
+    let from = 0;                                        // 上次做完幾題就從那裡接（下課也不用重做）
+    while (from < list.length && list.length > 1 && ((labMap[unit.id] || {})[list[from].cfg.kind] != null)) from++;
+    body.innerHTML = '<div id="lab-host"></div>';
+    const shell = window.LABSHELL.mount($('lab-host'), list, { unit: unit.id, from,
+      /* 徽章（0～3）不是系統的星數，只存給老師看（modules.scratch.lab、labDone），存不進去照樣放行 */
+      onPass: (i, badge, kind) => { labMap[unit.id] = Object.assign({}, labMap[unit.id], { [kind]: Number(badge) || 0 }); if (window.saveLab) window.saveLab(unit.id, badge, kind); },
+      onAll: () => { advance(); } });
+    awayBack = () => shell.away();
     /* ⚠️ 這裡不設倒數也不給跳過 —— 過關條件就是「真的做完」，
        再加時間限制是雙重處罰（和套餐工廠同一個道理）。 */
     return;
@@ -916,6 +883,25 @@ function draw(s) {
         held = {};
         at = 0; render(); window.scrollTo({top:0,behavior:'smooth'});
       }
+    });
+    return;
+  }
+
+  /* ── 新制：拼流程圖 → 積木拼圖（零件和上學期同一套，見 shared/puzzlepage.js；離開畫面的蓋板由它們自己掛）── */
+  if (s.key === 'flow') {
+    PZ.flow(body, unit.id, {
+      onDone: () => { markPre(); advance(); },
+      onOut: n => {
+        simWrong(unit.id); held = {}; at = 0; render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+        setTimeout(() => alert('檢查錯了 ' + n + ' 次，先回到第 1 步把這一關再讀一遍（這次要讀 ' + holdSecFor() + ' 秒）。前面做過的不用重做。'), 50);
+      }
+    });
+    return;
+  }
+  if (s.key === 'puzzle') {
+    PZ.puzzle(body, unit.id, {
+      next: { text: '回闖關地圖', go: () => { location.href = 'scratch.html'; } },
+      onPass: (i, x) => { if (x.r && x.r.ok) { unitStars[unit.id] = Math.max(Number(unitStars[unit.id]) || 0, Number(x.r.star) || 0); puzVer[unit.id] = x.r.rec || puzVer[unit.id]; } }
     });
     return;
   }
@@ -1107,6 +1093,16 @@ window.applyProgress = function (stars, pre, quiz, step, play) {
   render();
 };
 
+/* 積木拼圖新制：讀到進度之後交進來（要在 applyProgress 之前，開關卡和「流程圖拼好了沒」都看它） */
+window.applyLabs = function (m) { labMap = JSON.parse(JSON.stringify(m || {})); };
+window.applyPuzzle = function (map, verified) { puzMap = JSON.parse(JSON.stringify(map || {})); puzVer = JSON.parse(JSON.stringify(verified || {})); };
+window.retryPuzzle = async function () {
+  if (!PZ) return;
+  const res = await PZ.store.retry(), good = res.filter(x => x.r && x.r.ok);
+  good.forEach(x => { unitStars[x.unit] = Math.max(Number(unitStars[x.unit]) || 0, Number(x.r.star) || 0); puzVer[x.unit] = x.r.rec || puzVer[x.unit]; });
+  if (good.length) simToast('✅ 之前先存著的積木拼圖，後端已經確認通過了：第 ' + [...new Set(good.map(x => (UNITS.find(u => u.id === x.unit) || {}).no))].join('、') + ' 關', 'ok');
+};
+
 function sid() {
   try { return sessionStorage.getItem('sid' + window.CONFIG.TERM) || ''; } catch (e) { return ''; }
 }
@@ -1182,6 +1178,8 @@ render();
         return;
       }
       window.applyReadFails((mods.scratch && mods.scratch.readFails) || {});   // 先交次數，applyProgress 重畫時才算得對
+      if (window.applyPuzzle) window.applyPuzzle((mods.scratch && mods.scratch.puzzle) || {}, ((snap.exists() && snap.data().scratchVerified) || {}).puzzle || {});
+      if (window.applyLabs) window.applyLabs((mods.scratch && mods.scratch.labDone) || {});
       window.applyProgress((mods.scratch && mods.scratch.unitStars) || {},
                            (mods.scratch && mods.scratch.pre) || {},
                            (mods.scratch && mods.scratch.quiz) || {},
@@ -1201,6 +1199,8 @@ render();
       } catch (e) {
         if (window.applyRoute) window.applyRoute(snap.exists() ? snap.data() : {}, null);
       }
+      /* 積木拼圖：之前後端沒開、還沒確認的，補送一次 */
+      if (window.retryPuzzle) window.retryPuzzle();
       /* 模擬器通關：之前後端沒開時先記下來的，補送一次（後端確認後會刪掉那一筆） */
       if (window.SIMSUBMIT && snap.exists()) {
         const res = await SIMSUBMIT.retryPending(snap.data(), { sid, getToken: getIdToken });
@@ -1219,6 +1219,16 @@ render();
       console.error('讀進度失敗', e);
     }
   });
+
+  /* ── 積木拼圖新制（2026-12-25）── 存在 modules.scratch.puzzle[關卡]（見 shared/puzzlestore.js；這裡沒有星星） */
+  window.savePuzzle = async function (unitId, part) {
+    if (!sid) return true;
+    try {
+      await setDoc(doc(db, window.CONFIG.COLLECTIONS.PROGRESS, sid), { modules: { scratch: { puzzle: { [unitId]: part } } } }, { merge: true });
+      return true;
+    } catch (e) { console.error('積木拼圖沒存進去', e); return false; }
+  };
+  window.getIdTok = () => (auth.currentUser ? auth.currentUser.getIdToken() : '');
 
   /* ── 模擬器通關送後端（2026-11-18）──
      後端要 Google 登入憑證確認是本人；沒開的話先記在自己的進度（simPending，那不是星星），之後補送。 */

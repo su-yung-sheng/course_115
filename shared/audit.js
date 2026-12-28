@@ -198,22 +198,28 @@
    * ⑥ 模擬器通關的過程很不尋常（下學期，老師 2026-11-18）
    * ★ 模擬器拼對＝通關，後端會重新判定、也確認是本人 —— 但擋不住「照著虛擬碼自己組請求送出答案」。
    *   後端記下了拼對時的過程（檢查幾次、執行幾次、花幾秒），這裡列出不像人在拼的：
-   *     · 一次都沒按過「執行」就拼對（正常的學生會先執行看看小貓怎麼動）
+   *     · 一次都沒按過「執行」就拼對（正常的學生會先執行看看角色怎麼動）
    *     · 從打開到拼對不到 SIM_FAST_SECS 秒
    * ⚠️ 只列出來給老師看，不自動扣分：手很快、或在別台電腦先拼過一次的學生也可能出現在這裡。
-   * 回傳 [{ sid, unit, at, tries, runs, secs, why }]
+   * 回傳 [{ sid, unit, at, tries, runs, secs, away, why }]
    */
   var SIM_FAST_SECS = 20;
   function simOdd(progressById) {
     var out = [];
     Object.keys(progressById || {}).forEach(function (sid) {
       var sim = (((progressById[sid] || {}).scratchVerified) || {}).sim || {};
-      Object.keys(sim).forEach(function (unit) {
-        var r = sim[unit] || {}, why = [];
+      /* 積木拼圖（2026-12-25 起）：每一關三題，各記各的過程；多記一個「離開視窗幾次」（只顯示，不當成理由） */
+      var pz = (((progressById[sid] || {}).scratchVerified) || {}).puzzle || {}, all = [];
+      Object.keys(sim).forEach(function (unit) { all.push([unit, sim[unit], '']); });
+      Object.keys(pz).forEach(function (unit) {
+        ['基本題', '變化題①', '變化題②'].forEach(function (name, i) { if ((pz[unit] || {})['p' + i]) all.push([unit, pz[unit]['p' + i], name]); });
+      });
+      all.forEach(function (x) {
+        var unit = x[0], r = x[1] || {}, why = [];
         var runs = Number(r.runs) || 0, secs = Number(r.secs) || 0, tries = Number(r.tries) || 0;
         if (!runs) why.push('一次都沒按「執行」就拼對');
         if (secs < SIM_FAST_SECS) why.push('從打開到拼對只花 ' + secs + ' 秒');
-        if (why.length) out.push({ sid: sid, unit: unit, at: Number(r.at) || 0, tries: tries, runs: runs, secs: secs, why: why.join('、') });
+        if (why.length) out.push({ sid: sid, unit: unit, at: Number(r.at) || 0, tries: tries, runs: runs, secs: secs, away: Number(r.away) || 0, why: (x[2] ? x[2] + '：' : '') + why.join('、') });
       });
     });
     return out;

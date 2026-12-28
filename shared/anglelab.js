@@ -164,12 +164,12 @@
 
     function codeHtml() {
       return '<div class="ag-code">' + stackHtml([
-        { c: '#0fbd8c', ind: 0, t: '下筆' },
-        { c: '#ffab19', ind: 0, t: '重複 <span class="ag-v">' + n + '</span> 次' },
-        { c: '#4c97ff', ind: 1, t: '移動 <span class="ag-v">' + side + '</span> 點' },
-        { c: '#4c97ff', ind: 1, t: '右轉 ↻ <span class="ag-v now" id="ag-code-a">' + ang + '</span> 度' },
+        { c: '#0fbd8c', ind: 0, t: '把筆放下' },
+        { c: '#ffab19', ind: 0, t: '做 <span class="ag-v">' + n + '</span> 次' },
+        { c: '#4c97ff', ind: 1, t: '走 <span class="ag-v">' + side + '</span> 步' },
+        { c: '#4c97ff', ind: 1, t: '向右轉 <span class="ag-v now" id="ag-code-a">' + ang + '</span> 度' },
         { c: '#ffab19', ind: 0, end: true },
-        { c: '#0fbd8c', ind: 0, t: '停筆' }
+        { c: '#0fbd8c', ind: 0, t: '把筆收起來' }
       ], 'ag') + '</div>';
     }
     /* 旋鈕：從正上方順時針量；扇形＝轉了多少 */
@@ -206,12 +206,12 @@
         body += '<text x="0" y="40" font-size="14" fill="#94a3b8" text-anchor="middle">轉好旋鈕，按「▶ 走一圈」</text>';
       }
       body += '<circle cx="' + X0 + '" cy="' + Y0 + '" r="4" fill="#16a34a"/>' +
-        '<text x="' + (X0 - 30) + '" y="' + (Y0 - 6) + '" font-size="18">🐱</text>';
+        '<text x="' + (X0 - 30) + '" y="' + (Y0 - 6) + '" font-size="18">🤖</text>';
       return '<svg viewBox="-180 -110 360 260" role="img" aria-label="舞台">' + body + '</svg>';
     }
     function render() {
       host.innerHTML =
-        '<div class="ag-tip"><div class="ph">小貓要畫<b>正' + '五六七八九十'.charAt(n - 5) + '邊形</b>：走一條邊、轉一個角，重複 ' + n + ' 次</div>' +
+        '<div class="ag-tip"><div class="ph">機器人要畫<b>正' + '五六七八九十'.charAt(n - 5) + '邊形</b>：走一條邊、轉一個角，一共做 ' + n + ' 次</div>' +
           '<b>轉旋鈕</b>（拖橘色的點）決定每次右轉幾度，按「▶ 走一圈」看看圖形有沒有<b>剛好合起來</b>。轉不順可以用 −／＋ 按鈕。</div>' +
         '<div class="ag-cols"><div>' + codeHtml() +
           dialSvg() + '<div class="ag-read">右轉 <span id="ag-read">' + ang + '</span> 度</div>' +
@@ -225,11 +225,11 @@
            '<div><button class="ag-next" id="ag-next">看懂了，下一步 →</button></div></div>' +
            '<div class="ag-star">' + (star
              ? '🌟 加碼也完成了：轉 ' + starAng + ' 度畫出星形 —— ' + n + ' × ' + starAng + ' ＝ ' + (n * starAng) + ' 度，<b>繞了兩圈</b>才回到原來的方向，所以也合得起來。'
-             : '🌟 加碼（不做也可以）：同一支程式，轉到某個<b>更大</b>的角度，會畫出一顆<b>星星</b> —— 找找看是幾度？') + '</div>' : '');
+             : '🌟 加碼（不做也可以）：同樣的走法，轉到某個<b>更大</b>的角度，會畫出一顆<b>星星</b> —— 找找看是幾度？') + '</div>' : '');
       bind();
     }
     var starAng = 0;
-    function say(t, c) { msg = { t: t, c: c || 'info' }; }
+    function say(t, c) { msg = { t: t, c: c || 'info' }; if (c === 'bad' && opts.onMiss) opts.onMiss(); }
     function setAng(a) {
       ang = Math.max(MIN, Math.min(MAX, Math.round(a)));
       /* ⚠️ 轉的時候不整頁重畫（旋鈕元素被換掉的話，拖曳就斷了）—— 只換數字和指針 */
@@ -251,12 +251,12 @@
         else say('合起來了，但畫出來是<b>星形</b>：' + n + ' × ' + ang + ' ＝ ' + v.total + ' 度，繞了 <b>' + v.turns + ' 圈</b>。' +
                  '正' + '五六七八九十'.charAt(n - 5) + '邊形只能繞<b>一圈</b>（360 度）—— 每次要轉<b>小一點</b>。', 'info');
       } else if (ang === 0) {
-        say('轉 0 度 ⇒ 小貓一直往前走，一條直線。先把旋鈕轉起來。', 'bad');
+        say('轉 0 度 ⇒ 機器人一直往前走，一條直線。先把旋鈕轉起來。', 'bad');
       } else {
         var d = v.total - 360;
         say('❌ 沒合起來：' + n + ' 次 × ' + ang + ' 度 ＝ ' + v.total + ' 度，比一整圈 360 ' +
             (d < 0 ? '<b>少了 ' + (-d) + ' 度</b> —— 每次要轉<b>多一點</b>。' : '<b>多了 ' + d + ' 度</b> —— 每次要轉<b>少一點</b>。') +
-            '<br>（小貓要回到起點、也面向原來的方向，總共要轉幾度？）', 'bad');
+            '<br>（機器人要回到起點、也面向原來的方向，總共要轉幾度？）', 'bad');
       }
       render();
     }
@@ -307,22 +307,24 @@
     };
   }
 
-  var RULE = '小貓繞一圈回到原來的方向，一共轉 360 度；正 N 邊形分成 N 個角，每次轉 360 ÷ N 度。';
+  var RULE = '機器人繞一圈回到原來的方向，一共轉 360 度；正 N 邊形分成 N 個角，每次轉 360 ÷ N 度。';
 
   function goal(lab) {
     var n = (lab && lab.n) || 5;
     return {
       why: '推導算出了「360 ÷ 邊數」，這一步親手轉一次：角度差一點，圖形就合不起來 —— 而且誤差會一路累積。',
-      pass: '<b>轉旋鈕</b>決定每次右轉幾度，讓小貓畫的<b>正' + '五六七八九十'.charAt(n - 5) + '邊形</b>（' + n + ' 條邊）<b>剛好合起來</b>。' +
+      pass: '<b>轉旋鈕</b>決定每次右轉幾度，讓機器人畫的<b>正' + '五六七八九十'.charAt(n - 5) + '邊形</b>（' + n + ' 條邊）<b>剛好合起來</b>。' +
             '（加碼：找出畫星星的角度，不做也可以。）'
     };
   }
 
+  function vary(l) { var n = [5, 8, 9, 10][Math.floor(Math.random() * 4)]; return { n: n, side: { 5: 70, 8: 50, 9: 44, 10: 40 }[n], start: [60, 90, 100, 120][Math.floor(Math.random() * 4)] }; }
   global.ANGLELAB = {
+    vary: vary, STAY: true,
     goal: goal,
     VERSION: VERSION,
     RULE: RULE,
-    INFO: { angle: { icon: '🔄', name: '小貓繞一圈', rule: RULE } },
+    INFO: { angle: { icon: '🔄', name: '機器人繞一圈', rule: RULE } },
     mount: mount,
     _walk: walk,
     _gapOf: gapOf,

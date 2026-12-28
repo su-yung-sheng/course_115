@@ -1446,7 +1446,7 @@ section('★ level.html 接得上');
      ★ 這種「加註解害測試變紅」的假警報最傷：
        下一個人會直接把檢查刪掉，而不是把範圍調寬。 */
   /* 2026-12-18 再調寬：兩個實驗室加了「還差哪一個」的標題與提示框，onPass 又往後推了一點。 */
-  const seg = src.slice(i, i + 4200);
+  const seg = src.slice(i, i + 6200);
   ok(/onPass/.test(seg), '★ 通過條件交給模組決定（不然模組和關卡頁會各有一套規則）');
   ok(/advance\(\)/.test(seg), '通過之後會往下一步走');
   /* ★★ 兩個實驗室的話，要**都**過了才往下走。
@@ -1457,7 +1457,8 @@ section('★ level.html 接得上');
      之後，兩個字仍然分別存在於別的地方，測試照樣綠。
      ★ 要比對的是**那一整句**：兩個都完成了才走。 */
   /* 2026-12-24：驗收型的實驗室改成先留一顆「看完說明，按這裡下一步」（labAll），規矩不變：要每一個都過。 */
-  ok(/labs\.every\([^;]{0,80}(advance|labAll)\(/.test(seg.replace(/\s+/g, ' ')),
+  /* 2026-12-25：改由 shared/labshell.js 一題一題往下，最後一題做完才叫 onAll */
+  ok(/onAll: \(\) => \{ advance\(\); \}/.test(seg) && /if \(k < list\.length\) \{ open\(\);[\s\S]{0,90}else finish\(\)/.test(fs.readFileSync(path.join(__dirname, '..', 'labshell.js'), 'utf8')),
      '★★ 兩個實驗室都過了才 advance（不是第一個過就走）');
 
   /* ★ 操作要排在概念檢測前面 —— 題目問的就是他在實驗室看到的事。

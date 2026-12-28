@@ -41,8 +41,8 @@
   var KIND = {
     side:  '邊長',
     gap:   '<b>%v</b> 是畫完一個正方形、<b>往旁邊移動</b>的距離（正方形之間的間隔），不是邊長。' +
-           '邊長是「重複 4 次」<b>裡面</b>那個「移動」。',
-    turn:  '<b>%v</b> 是轉角 —— 改了正方形就合不起來。邊長是「重複 4 次」裡面的<b>「移動」</b>。',
+           '邊長是「做 4 次」<b>裡面</b>那個「走」。',
+    turn:  '<b>%v</b> 是轉角 —— 改了正方形就合不起來。邊長是「做 4 次」裡面的<b>「走」</b>。',
     times4:'<b>%v</b> 是正方形有 4 條邊（走 4 次、轉 4 次），不是邊長。',
     times6:'<b>%v</b> 是要畫<b>幾個</b>正方形，不是邊長。',
     pos:   '這是第一個正方形的<b>起點位置</b>，不用動。'
@@ -52,37 +52,35 @@
      每一行 { t: 文字（%f＝數字格）, f: [{k: 種類, v: 值, i: 第幾份}], ind: 縮排, c: 分類 } */
   function leftProgram(cfg) {
     var L = [];
-    L.push({ c: 'events', ind: 0, hat: true, t: '當 ' + FLAG + ' 被點擊' });
-    L.push({ c: 'pen', ind: 0, t: '筆跡全部清除' });
-    L.push({ c: 'motion', ind: 0, t: '定位到 x:%f y:%f', f: [{ k: 'pos', v: -140 }, { k: 'pos', v: -20 }] });
+    L.push({ c: 'events', ind: 0, hat: true, t: FLAG + ' 開始' });
+    L.push({ c: 'motion', ind: 0, t: '站到起點 (%f, %f)', f: [{ k: 'pos', v: -140 }, { k: 'pos', v: -20 }] });
     for (var i = 0; i < cfg.copies; i++) {
-      L.push({ c: 'pen', ind: 0, t: '下筆' });
-      L.push({ c: 'control', ind: 0, t: '重複 %f 次', f: [{ k: 'times4', v: 4 }] });
-      L.push({ c: 'motion', ind: 1, t: '移動 %f 點', f: [{ k: 'side', v: cfg.from, i: i }] });
-      L.push({ c: 'motion', ind: 1, t: '右轉 ↻ %f 度', f: [{ k: 'turn', v: 90 }] });
+      L.push({ c: 'pen', ind: 0, t: '把筆放下' });
+      L.push({ c: 'control', ind: 0, t: '做 %f 次', f: [{ k: 'times4', v: 4 }] });
+      L.push({ c: 'motion', ind: 1, t: '走 %f 步', f: [{ k: 'side', v: cfg.from, i: i }] });
+      L.push({ c: 'motion', ind: 1, t: '向右轉 %f 度', f: [{ k: 'turn', v: 90 }] });
       L.push({ c: 'control', ind: 0, end: true, t: '' });
-      L.push({ c: 'pen', ind: 0, t: '停筆' });
-      L.push({ c: 'motion', ind: 0, t: '移動 %f 點', f: [{ k: 'gap', v: cfg.gap }] });
+      L.push({ c: 'pen', ind: 0, t: '把筆收起來' });
+      L.push({ c: 'motion', ind: 0, t: '走 %f 步', f: [{ k: 'gap', v: cfg.gap }] });
     }
     return L;
   }
   /* 右邊：有副程式。邊長只在「定義」裡出現一次。 */
   function rightProgram(cfg) {
     return [
-      { c: 'my', ind: 0, hat: true, t: '定義 <b>畫正方形</b>' },
-      { c: 'pen', ind: 0, t: '下筆' },
-      { c: 'control', ind: 0, t: '重複 %f 次', f: [{ k: 'times4', v: 4 }] },
-      { c: 'motion', ind: 1, t: '移動 %f 點', f: [{ k: 'side', v: cfg.from, i: 0 }] },
-      { c: 'motion', ind: 1, t: '右轉 ↻ %f 度', f: [{ k: 'turn', v: 90 }] },
+      { c: 'my', ind: 0, hat: true, t: '📖 卡片：<b>畫正方形</b>' },
+      { c: 'pen', ind: 0, t: '把筆放下' },
+      { c: 'control', ind: 0, t: '做 %f 次', f: [{ k: 'times4', v: 4 }] },
+      { c: 'motion', ind: 1, t: '走 %f 步', f: [{ k: 'side', v: cfg.from, i: 0 }] },
+      { c: 'motion', ind: 1, t: '向右轉 %f 度', f: [{ k: 'turn', v: 90 }] },
       { c: 'control', ind: 0, end: true, t: '' },
-      { c: 'pen', ind: 0, t: '停筆' },
+      { c: 'pen', ind: 0, t: '把筆收起來' },
       { gap: true },
-      { c: 'events', ind: 0, hat: true, t: '當 ' + FLAG + ' 被點擊' },
-      { c: 'pen', ind: 0, t: '筆跡全部清除' },
-      { c: 'motion', ind: 0, t: '定位到 x:%f y:%f', f: [{ k: 'pos', v: -140 }, { k: 'pos', v: -20 }] },
-      { c: 'control', ind: 0, t: '重複 %f 次', f: [{ k: 'times6', v: cfg.copies }] },
-      { c: 'my', ind: 1, t: '畫正方形' },
-      { c: 'motion', ind: 1, t: '移動 %f 點', f: [{ k: 'gap', v: cfg.gap }] },
+      { c: 'events', ind: 0, hat: true, t: FLAG + ' 開始' },
+      { c: 'motion', ind: 0, t: '站到起點 (%f, %f)', f: [{ k: 'pos', v: -140 }, { k: 'pos', v: -20 }] },
+      { c: 'control', ind: 0, t: '做 %f 次', f: [{ k: 'times6', v: cfg.copies }] },
+      { c: 'my', ind: 1, t: '照卡片「畫正方形」做' },
+      { c: 'motion', ind: 1, t: '走 %f 步', f: [{ k: 'gap', v: cfg.gap }] },
       { c: 'control', ind: 0, end: true, t: '' }
     ];
   }
@@ -269,11 +267,11 @@
     function panelHtml(p) {
       var lock = p === 'R' && !ok.L;
       var title = p === 'L'
-        ? '① 沒有副程式：同一段<b>複製了 ' + cfg.copies + ' 份</b>'
-        : '② 有副程式「畫正方形」';
+        ? '① 同一段做法<b>抄了 ' + cfg.copies + ' 份</b>'
+        : '② 做法寫成<b>一張卡片</b>，要畫的時候照著做';
       return '<div class="ed-pan' + (lock ? ' lock' : '') + '" data-pan="' + p + '">' +
         '<h3>' + title + '</h3>' +
-        (lock ? '<div class="ed-lockmsg">🔒 先把左邊改完、按「▶ 執行」確認六個都變大</div>' : '') +
+        (lock ? '<div class="ed-lockmsg">🔒 先把左邊改完、按「▶ 執行」確認全部變大</div>' : '') +
         '<div class="ed-code' + (p === 'L' ? ' tall' : '') + '">' + codeHtml(p) + '</div>' +
         '<div class="ed-stage">' + stageHtml(p) + '</div>' +
         '<div class="ed-row"><button class="ed-btn" data-run="' + p + '"' + (lock || ok[p] ? ' disabled' : '') + '>▶ 執行</button>' +
@@ -285,11 +283,11 @@
     function countDone(p) { return vals[p].filter(function (v) { return v === cfg.to; }).length; }
 
     function summaryHtml() {
-      return '<div class="ed-sum"><div style="font-weight:900">📊 同一個需求，兩種寫法要改幾個地方</div>' +
-        '<table><tr><td>① 沒有副程式</td><td class="big">' + cfg.copies + ' 處</td><td>拖錯 ' + wrong.L + ' 次、漏改 ' + missed + ' 次</td></tr>' +
-        '<tr><td>② 有副程式</td><td class="big">1 處</td><td>拖錯 ' + wrong.R + ' 次</td></tr></table>' +
-        '★ 副程式把「怎麼畫正方形」收在<b>一個地方</b>，六個正方形都是去<b>呼叫</b>它 —— ' +
-        '需求改了只要改那一個地方，<b>不會漏</b>。複製 6 份的話，6 份都是你的責任。' +
+      return '<div class="ed-sum"><div style="font-weight:900">📊 同一個要求，兩種做法要改幾個地方</div>' +
+        '<table><tr><td>① 抄了好幾份</td><td class="big">' + cfg.copies + ' 處</td><td>拖錯 ' + wrong.L + ' 次、漏改 ' + missed + ' 次</td></tr>' +
+        '<tr><td>② 寫成一張卡片</td><td class="big">1 處</td><td>拖錯 ' + wrong.R + ' 次</td></tr></table>' +
+        '★ 卡片把「怎麼畫正方形」收在<b>一個地方</b>，每一個正方形都是照著它做 —— ' +
+        '要求改了只要改那一個地方，<b>不會漏</b>。抄了 ' + cfg.copies + ' 份的話，每一份都要記得改。' +
         '<div><button class="ed-next" id="ed-next">看懂了，下一步 →</button></div></div>';
     }
 
@@ -299,8 +297,8 @@
     function render() {
       host.innerHTML =
         '<div class="ed-tip"><div class="req">📝 需求改了！老師說：「正方形太小看不清楚，<u>邊長全部改成 ' + cfg.to + '</u>。」</div>' +
-        '把下面的 <b>' + cfg.to + '</b> 貼紙<b>拖到</b>程式裡要改的數字上（拖不順的話：先點貼紙、再點那個數字）。' +
-        '<br>左右兩支程式畫出來的東西一模一樣 —— 先改左邊，再改右邊，比比看哪一邊比較好改。</div>' +
+        '把下面的 <b>' + cfg.to + '</b> 貼紙<b>拖到</b>下面要改的數字上（拖不順的話：先點貼紙、再點那個數字）。' +
+        '<br>左右兩種做法畫出來的東西一模一樣 —— 先改左邊，再改右邊，比比看哪一邊比較好改。</div>' +
         '<div class="ed-bar"><span class="ed-stk' + (held ? ' held' : '') + '" id="ed-stk" role="button" tabindex="0" aria-label="貼紙 ' + cfg.to + '">' + cfg.to + '</span>' +
         '<span style="font-weight:700;color:#64748b">' + (held ? '👉 現在點一下要改的數字' : '← 拖我（或點我）') + '</span></div>' +
         (msg && !msg.p ? msgHtml() : '') +
@@ -309,13 +307,13 @@
       bind();
     }
 
-    function say(t, c, p) { msg = { t: t, c: c || 'bad', p: p || '' }; }
+    function say(t, c, p) { msg = { t: t, c: c || 'bad', p: p || '' }; if (msg.c === 'bad' && opts.onMiss) opts.onMiss(); }
 
     /* 放到某一格上 */
     function dropOn(el) {
       if (!el || passed) return;
       var p = el.getAttribute('data-p'), k = el.getAttribute('data-k');
-      if (p === 'R' && !ok.L) { say('🔒 先把<b>左邊</b>改完、按「▶ 執行」確認六個都變大，再來改右邊。', 'info', p); return render(); }
+      if (p === 'R' && !ok.L) { say('🔒 先把<b>左邊</b>改完、按「▶ 執行」確認全部變大，再來改右邊。', 'info', p); return render(); }
       if (ok[p]) { say('這一邊已經改好了。', 'info', p); return render(); }
       if (k !== 'side') {
         wrong[p]++;
@@ -336,23 +334,23 @@
 
     function run(p) {
       if (passed || ok[p] || (p === 'R' && !ok.L)) return;
-      if (!countDone(p)) { say('還沒改 —— 先把 <b>' + cfg.to + '</b> 貼紙拖到要改的數字上。', 'bad', p); return render(); }
+      if (!countDone(p)) { say('還沒改 —— 先把 <b>' + cfg.to + '</b> 貼紙拖到要改的數字上。', 'info', p); return render(); }
       var sz = sizesOf(p, vals[p], cfg), miss = missOf(sz, cfg.to);
       ran[p] = sz;
       if (miss.length) {
         missed++;
         say('❌ 第 <b>' + miss.join('、') + '</b> 個正方形還是 ' + cfg.from + ' —— <b>漏改了</b>（舞台上紅色虛線那' +
-            (miss.length > 1 ? '幾' : '一') + '個）。<br>複製了 ' + cfg.copies + ' 份，就要找到 ' + cfg.copies +
-            ' 個地方；程式區可以<b>往下捲</b>，一份一份找。', 'bad', p);
+            (miss.length > 1 ? '幾' : '一') + '個）。<br>抄了 ' + cfg.copies + ' 份，就要找到 ' + cfg.copies +
+            ' 個地方；那一格可以<b>往下捲</b>，一份一份找。', 'bad', p);
         return render();
       }
-      ok[p] = true;
+      ok[p] = true; if (p === 'L' && opts.onStage) opts.onStage();
       if (p === 'L') {
-        say('✅ 六個都變成 ' + cfg.to + ' 了。你在左邊改了 <b>' + cfg.copies + ' 處</b>' +
+        say('✅ 全部都變成 ' + cfg.to + ' 了。你在左邊改了 <b>' + cfg.copies + ' 處</b>' +
             (wrong.L || missed ? '（拖錯 ' + wrong.L + ' 次、漏改 ' + missed + ' 次）' : '') +
-            '。<br>現在換<b>右邊</b>：同樣的需求，有副程式的版本要改幾處？', 'good', p);
+            '。<br>現在換<b>右邊</b>：同樣的要求，寫成卡片的做法要改幾處？', 'good', p);
       } else {
-        say('✅ 右邊只改了 <b>1 處</b>，六個就全部變大了 —— 因為六個正方形都是「呼叫」同一個副程式。', 'good', p);
+        say('✅ 右邊只改了 <b>1 處</b>，就全部變大了 —— 因為每一個正方形都是照<b>同一張卡片</b>做的。', 'good', p);
       }
       render();
     }
@@ -408,7 +406,7 @@
       var f = e.type === 'pointercancel' ? null : fieldAt(e.clientX, e.clientY);
       hot(null);
       if (f) dropOn(f);
-      else { say('貼紙要放在程式裡的<b>數字</b>上（白色橢圓那一格）。', 'info'); render(); }
+      else { say('貼紙要放在<b>數字</b>上（白色橢圓那一格）。', 'info'); render(); }
     }
 
     function bind() {
@@ -458,7 +456,9 @@
     };
   }
 
+  function vary() { var a = 20 + 5 * Math.floor(Math.random() * 3); return { from: a, to: a + 10 + 5 * Math.floor(Math.random() * 3), copies: 4 + Math.floor(Math.random() * 3) }; }
   global.EDITLAB = {
+    vary: vary, STAY: true,
     goal: goal,
     VERSION: VERSION,
     KIND: KIND,

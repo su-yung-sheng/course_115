@@ -965,7 +965,7 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
                                                     : `你前面還有 ${myAhead} 張，大約還要 ${WaitTime.fmtQueue(myAhead, ocrAvg)}`}
                                             </div>
                                         )}
-                                        {/* ⚠️⚠️ 2026-09-08 老師遇到的：1410511 十關都傳了、圖也在雲端，
+                                        {/* ⚠️⚠️ 2026-09-08 老師遇到的：有位學生十關都傳了、圖也在雲端，
                                             登入卻什麼都沒更新 —— 因為兩台後端都離線了。
                                             ★ 上傳走的是 GAS 雲端暫存區，**不需要後端**，所以這個
                                               綠色方塊照樣出現；但「辨識 → 寫紀錄」是後端做的。
@@ -1090,7 +1090,7 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
             const [showQueryModal, setShowQueryModal] = useState(false); 
             const [showMyCertsModal, setShowMyCertsModal] = useState(false); 
             const [completedChallenges, setCompletedChallenges] = useState([]); 
-            /* ⛔⛔ 2026-09-22 1410808：上週通過的幾關，登入後一直沒出現。
+            /* ⛔⛔ 2026-09-22 有位學生：上週通過的幾關，登入後一直沒出現。
                ★ 其中一個原因在 handleChallengeComplete：它用
                  [...completedChallenges, id] 算新清單，而 completedChallenges 是
                  **那一次畫面的舊值**。補記迴圈連續補 3 關時，每一次都拿同一份
@@ -1118,7 +1118,7 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
                 return () => { alive = false; };
             }, [user]);
 
-            /* ⛔ 2026-11-13（11501 1411007 那件事，見 11501/thinking.html 的 doSidLogin）：
+            /* ⛔ 2026-11-13（11501 證書在、歷程少一筆那件事，見 11501/thinking.html 的 doSidLogin）：
                通關是兩次寫入 —— 先寫運算思維紀錄（學生端、證書看這份），再 REPORT.unit 寫統一進度
                （教師端逐題進度、每週評分看這份）。第二次沒寫成，兩邊就對不起來，而且沒有人回頭補。
                ⇒ 登入後比一次：運算思維紀錄有、統一進度 units 沒有的，用 REPORT.unit 補（走同一支，不另寫）。

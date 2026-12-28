@@ -39,7 +39,7 @@ section('★★ 和這一關的程式一致');
   /* 2026-12-18 走查：拖邊界在前，搜尋實驗室只留驗收挑戰、在後 */
   ok(Array.isArray(lab) && lab[0].kind === 'bin' && lab[1].kind === 'search' && lab[1].testOnly === true,
      '拖邊界在前、搜尋實驗室（只剩驗收挑戰）在後');
-  ok(/兩個/.test(LV['6-3-2'].labIntro), '★ 有自己的說明');
+  ok(!LV['6-3-2'].labIntro, '說明統一寫在 labshell.js');
   ok(/中間/.test(W.QUIZ._refBox(LV['6-3-2'], 'lab')) && /位置＋1/.test(W.QUIZ._refBox(LV['6-3-2'], 'lab')),
      '★ 概念檢測引「動手試一次」還引得到（中間、＋1／−1）');
 }
@@ -82,7 +82,7 @@ section('★★ 走一遍（13 個數字找 67，再找 50）');
   put(h, 'pos', 7);
   ok(L._state().pos === 7 && L._state().phase === 'cmp' && L._state().cmps === 1, '★ 位置 ＝ 7（(1＋13)÷2）');
   put(h, 'hi', 6);
-  ok(L._state().wrong === 3 && /右半邊/.test($(h, '#bn-msg').textContent) && /開始位置/.test($(h, '#bn-msg').textContent), '★★ 67 比 41 大卻搬結束 ⇒ 講「在右半邊，要搬開始位置」');
+  ok(L._state().wrong === 3 && /右半邊/.test($(h, '#bn-msg').textContent) && /左界/.test($(h, '#bn-msg').textContent), '★★ 67 比 41 大卻搬結束 ⇒ 講「在右半邊，要搬左界」');
   put(h, 'lo', 7);
   ok(L._state().wrong === 4 && /已經比過了/.test($(h, '#bn-msg').textContent) && /不包含/.test($(h, '#bn-msg').textContent), '★★ 開始搬到 7（沒 ＋1）⇒ 講「不包含比過的那一格」');
   put(h, 'lo', 8);
@@ -91,7 +91,7 @@ section('★★ 走一遍（13 個數字找 67，再找 50）');
   put(h, 'pos', 11);
   ok(/10\.5/.test($(h, '#bn-msg').textContent) || L._state().wrong === 5, '   (8＋13)÷2＝10.5 —— 點 11 算錯');
   put(h, 'pos', 12);
-  ok(/無條件捨去/.test($(h, '#bn-msg').textContent) && /⇒ 10/.test($(h, '#bn-msg').textContent), '★★ 第二次算錯 ⇒ 給出 10.5、無條件捨去 ⇒ 10');
+  ok(/小數去掉|把小數去掉/.test($(h, '#bn-msg').textContent) && /⇒ 10/.test($(h, '#bn-msg').textContent), '★★ 第二次算錯 ⇒ 給出 10.5、無條件捨去 ⇒ 10');
   put(h, 'pos', 10);
   put(h, 'lo', 11);                                       // 67 > 62
   put(h, 'pos', 12);                                      // (11+13)/2 = 12 ⇒ 75
@@ -100,7 +100,7 @@ section('★★ 走一遍（13 個數字找 67，再找 50）');
   put(h, 'lo', 12);
   ok(/找到了/.test($(h, '#bn-msg').textContent) && L._state().phase === 'cmp', '★ 第 11 項就是 67 還搬邊界 ⇒ 講找到了要停');
   click($(h, '#bn-stop'));
-  ok(L._state().phase === 'hit' && L._state().cmps === 4 && /循序搜尋要比 11 次/.test($(h, '#bn-msg').textContent), '★★ 找到 67：比了 4 次（循序要 11 次）');
+  ok(L._state().phase === 'hit' && L._state().cmps === 4 && /一個一個找要比 11 次/.test($(h, '#bn-msg').textContent), '★★ 找到 67：比了 4 次（循序要 11 次）');
   click($(h, '#bn-go'));
   ok(L._state().ri === 1 && L._state().lo === 1 && L._state().hi === 13, '第 2 輪：找 50，範圍回到 1～13');
   put(h, 'pos', 7); put(h, 'lo', 8);                      // 50 > 41
@@ -116,7 +116,7 @@ section('★★ 走一遍（13 個數字找 67，再找 50）');
   click($(h, '#bn-stop'));
   ok(L._state().phase === 'miss' && /沒有符合的數字/.test($(h, '#bn-msg').textContent) && /只比了/.test($(h, '#bn-msg').textContent), '★★ 停：沒有符合的數字（不用全部比完）');
   click($(h, '#bn-go'));
-  ok(L._state().finished && /不包含/.test($(h, '.bn-sum').textContent) && /無條件捨去/.test($(h, '.bn-sum').textContent), '★ 總結：不包含比過的、無條件捨去、範圍空了');
+  ok(L._state().finished && /不包含/.test($(h, '.bn-sum').textContent) && /小數去掉|把小數去掉/.test($(h, '.bn-sum').textContent), '★ 總結：不包含比過的、無條件捨去、範圍空了');
   click($(h, '#bn-next'));
   ok(got === 1, '★ onPass（做錯好幾次 ⇒ 徽章 1）');
 }
