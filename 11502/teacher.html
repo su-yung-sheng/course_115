@@ -763,7 +763,7 @@
 
        ★ 學生端（11502/hub.html 的 MODULES）現在只有四張卡：
            ⚖️ 媒體與社會議題 30★　🧠 運算思維 20★
-           🐱 Scratch 程式設計 36★　💡 Arduino 智慧專題（延伸體驗，**不計星**）
+           🐱 Scratch 程式設計 40★　💡 Arduino 智慧專題（延伸體驗，**不計星**）
        ⚠️ 而這裡原本列了八個，其中四個學生端根本不存在：
            · flowchart　2026-08-11 移除（原 flowchart.html 已搬進 _archive）
            · logic／search／sort　三支原檔已刪，玩法收進關卡裡的互動模組
@@ -904,15 +904,14 @@
     /* ⚠️ 只取 scratch —— moduleMax 會一併回傳 flowchart，
        但這一學期**沒有流程圖模組**（2026-08-11 移除）。
        整包 Object.assign 進來的話，分母會多出 30 顆拿不到的星。
-       ⚠️ 一定要把**關卡代號**帶進去：第 5、10 關沒有作品要交，
-          程式的分母要從 40 變 36（見 GRADING.GATE.NO_UPLOAD）。
-          不帶的話教師端算出來的百分比會比學生端低，兩邊對不起來。 */
+       ⚠️ 和學生端 hub 的 scratchMax() 問同一支、帶同一份關卡代號，兩邊才對得起來
+          （2026-12-28 起第 5、10 關也有 4⭐ ⇒ 十關 40）。 */
     const MODULE_MAX = {
       ethics: 30,
       thinking: 20,
       scratch: (window.GRADING && GRADING.moduleMax)
         ? GRADING.moduleMax(10, (window.CONFIG.UNITS || []).map(u => u[0])).scratch
-        : 36
+        : 40
     };
     function subjMax(key){ return MODULE_MAX[key] || 3; }
     function sumSubjMax(subjectList){ return subjectList.reduce((a, s) => a + subjMax(s.key), 0); }
@@ -1689,9 +1688,8 @@
           它們從來沒有被印出來過。★ 有存 ≠ 看得到。
        ★ 為什麼它們不是星星
          系統只有兩組星，各有唯一的寫入者（🧩 Colab 批改／🧠 概念檢測現算）。
-         第 5、10 關沒有作品可以批改，它們的完成證明是「體驗章／證書」——
-         刻意不做成星星，不然 hub 的分母會錯掉。
-       ⇒ 所以要在這裡另外列一行，不然老師只能看到那兩關是 0 顆星。 */
+         第 5、10 關 2026-12-28 起也有星（流程圖 2⭐＋實作體驗 2⭐）；
+         體驗做完了沒、期末檢核考幾題，仍然在這裡另外列一行。 */
     function scratchExtraHtml(student) {
       const sc = (student.__modules && student.__modules.scratch) || {};
       const play = sc.play || {}, lab = sc.lab || {}, fin = sc.final || {};
@@ -2076,7 +2074,7 @@ controlHTML = `<span class="font-bold text-yellow-500 text-lg">⭐ ${currentStar
               responsive: true,
               maintainAspectRatio: false,
               /* ⚠️ 縱軸上限本來寫 subjects.length * 3（＝科目數×3，11501 是 12），
-                 可是總星數的上限是各科分母加起來（11501 是 120、11502 是 82）。
+                 可是總星數的上限是各科分母加起來（11501 是 120、11502 是 90）。
                  Chart.js 的 suggestedMax 不會截掉資料，所以不算錯 ——
                  但刻度間距 3 配上 120 會擠出四十條線，滿分附近整片糊掉。
                  ⇒ 用真正的分母，刻度也跟著資料量走。 */

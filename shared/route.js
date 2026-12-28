@@ -30,7 +30,7 @@
   function unitDone(id, d) {
     var g = G(), need = (g && g.GATE && g.GATE.PASS_STARS) || 2;
     var noUp = g && g.GATE && g.GATE.needsUpload ? !g.GATE.needsUpload(id) : false;
-    if (noUp) return !!(d.play || {})[id];
+    if (noUp) return !!(d.play || {})[id] || (Number((d.unitStars || {})[id]) || 0) >= 4;      // 4⭐＝後端確認過流程圖和體驗
     return (Number((d.unitStars || {})[id]) || 0) >= need;
   }
   function secDone(id, d) { return (Number((d.secStars || {})[id]) || 0) >= 1; }

@@ -212,13 +212,14 @@
       var pz = (((progressById[sid] || {}).scratchVerified) || {}).puzzle || {}, all = [];
       Object.keys(sim).forEach(function (unit) { all.push([unit, sim[unit], '']); });
       Object.keys(pz).forEach(function (unit) {
-        ['基本題', '變化題①', '變化題②'].forEach(function (name, i) { if ((pz[unit] || {})['p' + i]) all.push([unit, pz[unit]['p' + i], name]); });
+        var flow = unit === '6-1-1' || unit === '6-3-3';                              // 只拼流程圖的關卡：沒有「執行」可以按
+        (flow ? ['流程圖', '實作體驗'] : ['基本題', '變化題①', '變化題②']).forEach(function (name, i) { if ((pz[unit] || {})['p' + i]) all.push([unit, pz[unit]['p' + i], name, flow]); });
       });
       all.forEach(function (x) {
         var unit = x[0], r = x[1] || {}, why = [];
         var runs = Number(r.runs) || 0, secs = Number(r.secs) || 0, tries = Number(r.tries) || 0;
-        if (!runs) why.push('一次都沒按「執行」就拼對');
-        if (secs < SIM_FAST_SECS) why.push('從打開到拼對只花 ' + secs + ' 秒');
+        if (!runs && !x[3]) why.push('一次都沒按「執行」就拼對');
+        if (secs < SIM_FAST_SECS) why.push('從打開到' + (x[2] === '實作體驗' ? '做完' : '拼對') + '只花 ' + secs + ' 秒');
         if (why.length) out.push({ sid: sid, unit: unit, at: Number(r.at) || 0, tries: tries, runs: runs, secs: secs, away: Number(r.away) || 0, why: (x[2] ? x[2] + '：' : '') + why.join('、') });
       });
     });

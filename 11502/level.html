@@ -703,7 +703,8 @@ function stepGoal(key) {
      通過條件是模組決定的，關卡頁抄一份就會不同步）。 */
   if (key === 'play') {
     const mod = finishMod(lv && lv.finish);
-    return (mod && typeof mod.goal === 'function') ? mod.goal(lv.finish) : null;
+    const g = (mod && typeof mod.goal === 'function') ? mod.goal(lv.finish) : null;
+    return g ? Object.assign({}, g, { pass: g.pass + '<br>做完就通關，再得 <b>2⭐</b>。' }) : null;
   }
   /* 期末檢核的門檻寫在模組裡（十題全對／4 題以下重置）——
      ⚠️ 這一頁不要再抄一份：抄的那一份和真正的判定不一樣的話，
@@ -718,7 +719,7 @@ function stepGoal(key) {
     return n ? { why: '先<b>親手做一次</b>等一下要學的事。現在不用管程式怎麼寫，做完會告訴你。',
       pass: '<b>' + n + ' 題</b>都完成。每一題有幾顆愛心 ❤️，做錯少一顆；用完先看說明，再換一題新的。<br>切到別的視窗，題目會收起來，回來換一題。' } : null;
   }
-  if (key === 'flow' && !isPuz(unit)) return { why: '把剛才做的事，排成<b>先做什麼、再做什麼、什麼情況走哪一條路</b>。', pass: STEP_GOAL.flow.pass };      // 第 5、10 關後面沒有積木
+  if (key === 'flow' && !isPuz(unit)) return { why: '把剛才做的事，排成<b>先做什麼、再做什麼、什麼情況走哪一條路</b>。', pass: STEP_GOAL.flow.pass + '<br>拼對得 <b>2⭐</b>，最後做完實作體驗再 <b>2⭐</b>。' };      // 第 5、10 關後面沒有積木
   return STEP_GOAL[key] || null;
 }
 
@@ -950,7 +951,7 @@ function draw(s) {
        ⚠️ 這一步**會擋**（做不完進不了下一關）。
           紀錄是學生端自己寫的，按 F12 就能偽造 —— 見 GATE.cleared 的說明。 */
     markPre();
-    const fmod = finishMod(lv && lv.finish);
+    const fmod = finishMod(lv && lv.finish), playAt = Date.now();
     const intro = (lv && lv.finish && lv.finish.kind === 'bigcost')
       /* ⚠️ 2026-08-18 老師：「比起來，實作體驗的內容是不是太弱了？」
          原因是「動手試一次」加厚之後，這一步的前三段變成實驗室的重播。
@@ -980,9 +981,17 @@ function draw(s) {
       fmod.mount($('play-host'), Object.assign({}, lv.finish, {
         big: true,
         nextLabel: hasFinal ? '完成，進入 🏁 期末檢核 →' : '完成，回闖關地圖 →',
-        onPass: () => {
-          if (window.savePlay) window.savePlay(unit.id);
+        onPass: async () => {
+          const u = unit.id;
+          if (window.savePlay) window.savePlay(u);
+          /* ★ 2026-12-28 老師：第 5、10 關也給星（流程圖 2⭐＋實作體驗 2⭐），由後端寫。
+             後端沒開也沒關係：紀錄存好了，回到地圖會自動補送。最多等 6 秒，不讓學生卡在這裡。 */
+          const sent = (PZ && PZ.played) ? PZ.played(u, Math.round((Date.now() - playAt) / 1000)) : null;
           if (hasFinal) { advance(); return; }
+          if (sent) {
+            $('play-host').innerHTML = '<p class="text-center font-bold text-slate-500 py-10">⏳ 正在記錄星星…</p>';
+            await Promise.race([sent.catch(() => null), new Promise(r => setTimeout(r, 6000))]);
+          }
           location.href = 'scratch.html';
         }
       }));
@@ -999,7 +1008,7 @@ function draw(s) {
   /* ── 🏁 期末檢核（整門課的最後一步）─────────────────
      ★ 老師 2026-08-18 指定：十題全對才過；只對 4 題以下要重走第 10 關；
        過了發證書（和第 5 關一樣）。規則與警語寫在模組裡（見 shared/finaltest.js）。
-     ⚠️ 這一步**不給星星** —— 系統只有兩組，各有唯一的寫入者。
+     ⚠️ 期末檢核這一步**不給星星**（第 10 關的 4⭐ 在流程圖和實作體驗）。
         成績存到 modules.scratch.final 給老師看（教師端的闖關明細會列出來）。 */
   if (s.key === 'final') {
     markPre();

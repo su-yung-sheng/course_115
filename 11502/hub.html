@@ -32,7 +32,7 @@
 <script src="../shared/auth.js"></script>
   <!-- ⚠️⚠️ 2026-08-19 補：這一頁**本來沒有載入 grading.js**，
        可是它用了 window.GRADING 十處 —— 全部靜靜地走 fallback：
-         · scratchMax() 退回寫死的 36（正解是 32）→ 分母錯，永遠到不了 100%
+         · scratchMax() 退回寫死的數字 → 分母可能錯
          · 星等門檻被人手抄了一份在下面（GRADING_ethicsStar）
        沒有錯誤訊息，因為每一處都寫成「有就用、沒有就用備援」。 -->
   <script src="../shared/grading.js"></script>
@@ -109,20 +109,13 @@
 
     // ===== 關卡定義（module ID 對應規格文件） =====
     /* 程式設計那張卡的分母。
-       ⚠️⚠️ 這裡**不可以寫死數字**。
-          作品星的滿分＝「要交作品的關卡數 × (3 + 錄影加分)」，
-          而「要交作品的關卡」是 GRADING.GATE.NO_UPLOAD 決定的
-          （第 5 關是觀念導入，沒有程式作品要交）。
-          寫死的話，那份名單一改這裡不會跟 ——
-          進度條會停在 32/36 之類的數字，怎麼做都到不了 100%，
-          而且沒有人會回報「進度條怪怪的」。
-       ★ 2026-08-17 老師問「第五關與第十關都沒有程式，總數是不是會改變」——
-         會。所以改成現算。 */
+       ⚠️ 這裡**不可以寫死數字**，一律問 GRADING.moduleMax（教師端也是），兩邊才不會各算各的。
+       ★ 2026-12-28 起第 5、10 關也有星（流程圖 2⭐＋實作體驗 2⭐）⇒ 十關 × 4 ＝ 40。 */
     function scratchMax() {
       var ids = (window.CONFIG.UNITS || []).map(function (u) { return u[0]; });
       return (window.GRADING && window.GRADING.moduleMax)
         ? window.GRADING.moduleMax(ids.length || 10, ids).scratch
-        : 36;
+        : 40;
     }
     const MODULES = [
       // —— 四大主軸 ——
@@ -142,16 +135,10 @@
            （媒體與社會議題／運算思維／程式設計／Arduino）。
            邏輯挑戰、排序、搜尋三張已經收進關卡 —— 見下面那一段。 */
       /* ⚠️ maxStars 是進度條的分母，要和 GRADING.moduleMax() 對得起來。
-         ⚠️⚠️ 現在是 **32**，不是 40，也不是 36。
-            沒有程式作品要交的關卡不算進分母（見 GRADING.GATE.NO_UPLOAD）：
-              第 5 關 6-1-1（排隊比高矮，觀念導入）
-              第 10 關 6-3-3（總複習，改成資料大爆炸的體驗）
-            那兩關的星永遠拿不到，算進去的話學生怎麼做都到不了 100%。
-         32 ＝ **8 關** × 4⭐（積木拼圖：基本題 2＋變化題 1＋1，2026-12-25）。
-         ★ 這裡寫的是**說明**，實際數字是 scratchMax() 現算的 ——
-           NO_UPLOAD 再增減，程式會自己跟上，但這段文字不會。
-           ⚠️ 2026-08-17 寫 36 的時候 NO_UPLOAD 只有一關；
-              第 10 關加進去之後這段就過期了，而過期的註解沒有人會發現。
+         現在是 **40** ＝ 10 關 × 4⭐：
+              寫程式的 8 關：積木拼圖 基本題 2＋變化題 1＋1（2026-12-25）
+              第 5、10 關：拼流程圖 2＋實作體驗 2（2026-12-28；之前這兩關沒有星，滿分是 32）
+         ★ 這裡寫的是**說明**，實際數字是 scratchMax() 現算的。
          2026-08-11 之前寫 30，漏掉加分那 10 顆 ——
          學生把加分拿滿的話進度條會超過 100%。
          ★ 🧠 概念星是**另一組**，不算在這裡（見 scratch.html 的說明）。
@@ -434,7 +421,7 @@
     function starStr(n){ n=Math.max(0,Math.min(3,n||0)); return '★'.repeat(n)+'☆'.repeat(3-n); }
     // 合併卡（combines）會加總多個模組的星數與狀態；一般卡直接讀自己的模組
     /* 老師審核給的加分星（下學期只有「交程式錄影 +1⭐」，沒有逐關流程圖）。
-       ★ 2026-08-19 盤點補上 —— 這張卡的分母 scratchMax() 是 8 關 ×(3＋1)＝32，
+       ★ 2026-08-19 盤點補上 —— 這張卡的分母 scratchMax() 含加分（現在是 10 關 × 4＝40），
          **含加分**；分子卻只有 modules.scratch.stars（作品星，最多 24）。
          於是學生把作品星全部拿滿也只有 75%，怎麼做都不會滿，
          而「進度條怪怪的」不會有人回報。
@@ -625,7 +612,7 @@
         const done = ROUTE.unitDone(id, d), open = rt.openAll || !!rt.units[id];
         const lbl = `第 ${unitNo(id)} 關 ${unitName(id)}${noUpload(id) ? '<span class="font-medium opacity-70">（體驗）</span>' : ''}`;
         return { done, html: item(done ? 'done' : open ? 'open' : 'lock', '🐱', lbl, open ? 'level.html?unit=' + encodeURIComponent(id) : '',
-                                  done && !noUpload(id) ? stars(Number(d.unitStars[id]) || 0) : '') };
+                                  Number(d.unitStars[id]) > 0 ? stars(Number(d.unitStars[id])) : '') };
       };
       const secItem = (id, no) => {
         const done = secDone(id), open = rt.openAll || !!rt.sections[id];
@@ -705,7 +692,7 @@
             <div class="hidden lg:block absolute left-6 right-6 top-[34px] border-t-4 border-dashed border-slate-200" aria-hidden="true"></div>
             <div class="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">${pins}</div>
           </div>
-          <div class="mt-2 text-[11px] text-slate-400">✅ 完成（點了可以回去複習）　▶️ 開放中（點了直接去做）　🔒 還沒開　· 程式 2⭐ 算完成，閱讀測驗 1⭐ 算完成</div>
+          <div class="mt-2 text-[11px] text-slate-400">✅ 完成（點了可以回去複習）　▶️ 開放中（點了直接去做）　🔒 還沒開　· 程式 2⭐ 算完成（體驗關做完體驗才算），閱讀測驗 1⭐ 算完成</div>
           <div class="mt-3 flex items-center gap-2 flex-wrap text-xs font-bold">
             <span class="text-slate-400">看全部：</span>
             <a href="scratch.html" class="px-2.5 py-1 rounded-full border border-orange-200 bg-orange-50 text-orange-800 hover:bg-orange-100">🐱 程式設計（作品星、概念星）</a>

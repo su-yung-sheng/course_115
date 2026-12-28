@@ -92,7 +92,7 @@ section('★★ 11502：兩邊的總分母要一樣');
 
   /* 學生端：ethics 30 + thinking 20 + scratch（現算）+ arduino 0 */
   const student = 30 + 20 + mm.scratch;
-  ok(student === 82, '學生端 hub 的總分母是 ' + student);
+  ok(student === 90, '學生端 hub 的總分母是 ' + student);
 
   /* 教師端：MODULE_MAX 三個相加 */
   const seg = t.slice(t.indexOf('const MODULE_MAX'), t.indexOf('function subjMax'));
@@ -109,10 +109,10 @@ section('★★ 11502：兩邊的總分母要一樣');
   /* ③ 分母要現算 —— 不可以寫死 */
   ok(/GRADING\.moduleMax\(/.test(seg), '★★ scratch 的分母是現算的');
   ok(/CONFIG\.UNITS/.test(seg),
-     '★★ 而且帶了**關卡代號**進去（第 5、10 關沒有作品要交）');
-  /* 真的跑一次：NO_UPLOAD 有兩關，所以是 8 關 × 4 = 32 */
-  eq(mm.scratch, 32, '★★ 作品星的分母現算是 32（8 關 × 4，不是 9 關 36 也不是 10 關 40）');
-  eq(G.GATE.NO_UPLOAD.length, 2, '　　因為 NO_UPLOAD 有兩關（' +
+     '★★ 而且帶了**關卡代號**進去（和學生端問同一支、帶同一份）');
+  /* 真的跑一次：十關 × 4 = 40（第 5、10 關是流程圖 2＋實作體驗 2，2026-12-28） */
+  eq(mm.scratch, 40, '★★ 作品星的分母現算是 40（10 關 × 4）');
+  eq(G.GATE.NO_UPLOAD.length, 2, '　　不寫程式的仍然是兩關（' +
      G.GATE.NO_UPLOAD.join('、') + '）');
 }
 

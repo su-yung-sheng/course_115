@@ -294,8 +294,7 @@ ok((html.match(/function renderTotal/g) || []).length === 1, 'renderTotal 只定
   const cardSrc = html.slice(html.indexOf("stage-grid').innerHTML"),
                              html.indexOf('function renderTotal'))
                       .replace(/\/\*[\s\S]*?\*\//g, ' ');
-  ok(/🏅 體驗完成/.test(cardSrc), '★★ 沒有作品要交的關卡給一枚**體驗章**');
-  ok(/○ 體驗/.test(cardSrc), '★ 而且未完成時是灰的「○ 體驗」—— 看得出還沒做');
+  ok(!/🏅 體驗完成|○ 體驗/.test(cardSrc) && /\(needUp \? '🧩 ' : '🎮 '\) \+ starRow\(s, 4\)/.test(cardSrc), '★★ 第 5、10 關也是四顆星（老師 2026-12-28：「加星星,因為也是有體驗活動的過程」）');
   /* ⚠️ 先去註解再比對 —— 註解裡正好寫著「原本這一欄寫🧩 免交作品」，
      那是給人看的說明，不是會顯示的東西。
      ★ 這個 repo 的鐵律：「不可以再出現 X」的檢查**一律先去註解**。
@@ -305,23 +304,13 @@ ok((html.match(/function renderTotal/g) || []).length === 1, 'renderTotal 只定
   ok(!/🧩 免交作品/.test(htmlCode),
      '★★ 畫面上不再只寫「免交作品」—— 那是規則，不是成就');
 
-  /* ★★ 最要緊的一條：體驗章**不可以**變成第三組星星。
-     系統只有兩組（作品星、概念星），各有唯一的來源；
-     再開一組會讓 hub 的分母、教師端的統計都要跟著改，
-     而且「這顆星是誰給的」會說不清楚。 */
-  /* ⚠️ 不要寫「整個卡片區不可以有 ★」—— 作品星和概念星本來就在那裡畫 ★。
-     那樣寫會**永遠紅**，而且紅得沒有道理。
-     ⇒ 只看**章那兩行**。（第一版就是寫太寬，一改完就自己紅了。） */
-  const badge = (cardSrc.split('\n').filter(l => /🏅|○ 體驗/.test(l)).join(' '));
-  ok(!/★|☆/.test(badge),
-     '★★ 章的那兩行完全沒有星號（' + badge.replace(/\s+/g, ' ').trim().slice(0, 60) + '…）');
   ok(/done \?/.test(html) && /playDone/.test(html),
-     '★ 章亮不亮看的是「實作體驗做完了沒」（playDone）');
+     '★ 通關看的是「實作體驗做完了沒」（只拼完流程圖拿到 2⭐，還不算通關）');
 
   /* 圖例要講清楚，不然老師和學生都會問「那兩關的星星呢」 */
   ok(/第 5、10 關沒有程式作品要交/.test(html), '★ 圖例點名是哪兩關');
-  ok(/8 關/.test(html) && /32/.test(html),
-     '★★ 而且更新了滿分（8 關 32⭐）—— 兩關免交之後的正確數字');
+  ok(/<b>10 關<\/b>（40⭐）/.test(html) && /拼對流程圖 <b>2⭐<\/b>/.test(html),
+     '★★ 滿分 10 關 40⭐，而且寫明那兩關的星怎麼來');
 }
 
 console.log('通過 ' + pass + '／失敗 ' + fail);

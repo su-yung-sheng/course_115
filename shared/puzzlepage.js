@@ -11,6 +11,7 @@
      P.flow(host, 關卡, { onDone, onOut(次數) })
      P.puzzle(host, 關卡, { next:{text,go}, onPass(i, 結果) })
      P.store                puzzlestore 的那幾支（opened、retry、flush…）
+     P.played(關卡, 秒數)     只拼流程圖的關卡（第 5、10 關）：最後的實作體驗做完了 ⇒ 送後端給星
      P.stop()               換畫面之前叫：存草稿、收掉工作區
    ===================================================================== */
 (function (global) {
@@ -32,7 +33,8 @@
     /* 第 5、10 關（下學期）只拼流程圖、沒有積木：題目在 FLOWLEVELS */
     function flowOnly(u) { return o.term === '11502' && (KIT.FLOWLEVELS || []).filter(function (L) { return L.unit === u; })[0] || null; }
     function level(u) { return KIT.PUZZLEJUDGE.levelOf(o.term, u) || flowOnly(u); }
-    function flowDone(u) { return S.record(u).v != null; }
+    /* 第 5、10 關的流程圖要送後端給星 ⇒ 「拼好了」＝有存下拼好的那一份 */
+    function flowDone(u) { return flowOnly(u) ? S.count(u) > 0 : S.record(u).v != null; }
     /* 流程圖還沒拼好之前，每次打開、每次離開再回來都是新的版本；拼好那一刻跟著存 */
     function ver(u) { if (flowDone(u)) return Number(S.record(u).v) || 0; if (rnd[u] == null) rnd[u] = 1 + Math.floor(Math.random() * 1e6); return rnd[u]; }
     function task(u) { return level(u).tasks(Number(o.sid) || 0, ver(u))[0]; }
@@ -42,19 +44,32 @@
 
     function flow(host, u, c) {
       stop();
-      host.innerHTML = '<div class="pg-top"></div><div class="pg-flow"></div><button type="button" class="pg-go" style="display:none">' + (flowOnly(u) ? '看懂了，下一步 →' : '照著流程圖拼積木 →') + '</button>';
-      var T = host.children[0], F = host.children[1], go = host.children[2]; go.onclick = function () { c.onDone(); };
+      host.innerHTML = '<div class="pg-top"></div><div class="pg-flow"></div><div class="pg-save" style="margin:12px 0 0" aria-live="polite"></div><button type="button" class="pg-go" style="display:none">' + (flowOnly(u) ? '看懂了，下一步 →' : '照著流程圖拼積木 →') + '</button>';
+      var T = host.children[0], F = host.children[1], sv = host.children[2], go = host.children[3], t0 = Date.now(), away = 0; go.onclick = function () { c.onDone(); };
       if (flowDone(u)) { T.innerHTML = head(task(u)); F.innerHTML = '<div style="background:#faf5ff;border:3px solid #a78bfa;border-radius:12px;padding:12px">' + KIT.FLOWBUILD.picture(task(u).guide) + '</div>'; go.style.display = 'block'; return; }
       function deal(tried, note) {
         var t = task(u), max = KIT.FLOWBUILD.nodes(t.guide).length <= 4 ? TRIES_FEW : TRIES; if (fb) fb.stop(); T.innerHTML = head(t);
         fb = KIT.FLOWBUILD.mount(F, { unit: u, okText: flowOnly(u) ? '這就是正確的流程圖。' : '', parts: t.guide, any: t.flow.any, traps: t.flow.traps, batches: 1, give: 1, max: max, tries: Math.min(tried, max - 1), note: note,
-          onBack: function (s) { other(u); deal(s.tries, '你剛剛離開了這個畫面，<b>題目和流程圖都換了一份</b>。先看上面的題目，再重新拼。'); },
+          onBack: function (s) { away++; other(u); deal(s.tries, '你剛剛離開了這個畫面，<b>題目和流程圖都換了一份</b>。先看上面的題目，再重新拼。'); },
           onOut: function () { stop(); c.onOut(max); },
-          onOk: function () { go.style.display = 'block'; o.write(u, { v: ver(u), at: new Date().toISOString() }); } });
+          onOk: function () {
+            go.style.display = 'block'; if (!flowOnly(u)) { o.write(u, { v: ver(u), at: new Date().toISOString() }); return; }
+            var x = fb.state; send(sv, u, 0, [{ p: x.put.map(function (id) { return { id: 'flow.card', args: [x.cards[id].t] }; }) }], { tries: x.tries + 1, secs: Math.round((Date.now() - t0) / 1000), away: away });
+          } });
       }
       deal(0, '看懂上面的題目，把<b>用得到的卡片</b>拖進流程圖。有幾張是用不到的。');
       top = global.AWAYGUARD ? global.AWAYGUARD.watch(T, { plain: true, when: function () { return fb && !fb.state.done; } }) : null;
     }
+
+    /* 第 5、10 關給星：流程圖 2⭐（後端重新核對）＋實作體驗 2⭐ */
+    function send(box, u, i, state, log) {
+      if (box) { box.className = 'pg-save'; box.textContent = '⏳ 正在存檔，送到後端確認…'; }
+      return S.pass(u, i, state, log, ver(u)).then(function (x) {
+        if (box) { var m = KIT.PUZZLESTORE.tell(x), ok = x.saved && (x.r || {}).ok; box.className = 'pg-save ' + m[0]; box.textContent = m[1].replace('程式存好了', '流程圖存好了') + (ok && i === 0 && x.r.star < 4 ? '，做完最後的實作體驗再 +2⭐' : ''); }
+        return x;
+      });
+    }
+    function played(u, secs) { return flowOnly(u) && S.count(u) > 0 ? send(null, u, 1, [{ p: [{ id: 'play.done', args: [] }] }], { tries: 1, secs: secs }) : Promise.resolve(null); }
 
     function puzzle(host, u, c) {
       stop();
@@ -73,7 +88,7 @@
         onPass: function (i, programs, log) { submit(i, ui.state.saved[i] || [], log); } });
     }
     d.addEventListener('visibilitychange', function () { if (d.hidden) S.flush(); }); global.addEventListener('pagehide', S.flush);
-    return { has: function (u) { return !!KIT.PUZZLEJUDGE.levelOf(o.term, u); }, hasFlow: function (u) { return !!level(u); }, flowDone: flowDone, flow: flow, puzzle: puzzle, stop: stop, store: S };
+    return { has: function (u) { return !!KIT.PUZZLEJUDGE.levelOf(o.term, u); }, hasFlow: function (u) { return !!level(u); }, flowDone: flowDone, flow: flow, puzzle: puzzle, played: played, stop: stop, store: S };
   }
   global.PUZZLEPAGE = Object.freeze({ make: make, ready: !!(KIT.PUZZLELEVELS && KIT.PUZZLEUI && KIT.FLOWBUILD && KIT.PUZZLEJUDGE && KIT.PUZZLESTORE) });
 })(typeof window !== 'undefined' ? window : this);

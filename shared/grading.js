@@ -114,12 +114,9 @@ window.GRADING = {
   moduleMax: function (units, unitIds) {
     units = units || 10;
     var scratchUnits = units;
-    if (unitIds && unitIds.length) {
-      var self = this;
-      scratchUnits = unitIds.filter(function (id) {
-        return self.GATE.needsUpload(id);
-      }).length;
-    }
+    /* 2026-12-28 老師：「第 5、10 關 加星星,因為也是有體驗活動的過程」
+       ⇒ 每一關都是 4⭐（第 5、10 關＝流程圖 2＋實作體驗 2），不再扣掉不寫程式的那兩關。 */
+    if (unitIds && unitIds.length) scratchUnits = unitIds.length;
     return {
       flowchart: units * (this.FLOWCHART_PER_UNIT + this.BONUS.img),
       scratch:   scratchUnits * (3 + this.BONUS.vid)   // AI 批改單關最高 3★
@@ -248,7 +245,7 @@ window.GRADING = {
   unitCleared: function (mods, key, unitId, history) {
     if (key === 'scratch') {
       var m = (mods || {}).scratch || {};
-      if (!this.GATE.needsUpload(unitId)) return !!(m.play || {})[unitId];
+      if (!this.GATE.needsUpload(unitId)) return this.GATE.played(unitId, m.play, m.unitStars);
       return (Number((m.unitStars || {})[unitId]) || 0) >= this.GATE.PASS_STARS;
     }
     return this.unitStar(mods, key, unitId, history) > 0;
@@ -616,9 +613,15 @@ window.GRADING = {
     /* ⚠️ 2026-08-17 再加第 10 關（6-3-3 資料大爆炸）：
        它比的是第 8、9 關寫過的那兩支程式的效能，自己不該再寫一支
        —— 原本那支「兩個停止條件」的完整版循序搜尋已搬到第 8 關。
-       ⇒ 作品星的滿分因此從 9 關（36）變成 **8 關（32）**。
-          分母是現算的（GRADING.moduleMax(關數, 關卡代號)），會自己跟上。 */
+       ★ 2026-12-28 起這兩關也有星：拼流程圖 2⭐＋實作體驗 2⭐（後端寫入），十關滿分 40。
+          這份清單現在只決定「不寫程式、看實作體驗做完了沒」，和星數無關。 */
     NO_UPLOAD: ['6-1-1', '6-3-3'],
+    PLAY_FULL: 4,
+
+    /** 不寫程式的關卡完成了沒：實作體驗做完（學生頁面記的），或後端已經給滿 4⭐ */
+    played: function (unitId, playDone, unitStars) {
+      return !!(playDone || {})[unitId] || (Number((unitStars || {})[unitId]) || 0) >= this.PLAY_FULL;
+    },
 
     /** 這一關要不要上傳程式作品 */
     needsUpload: function (unitId) {
@@ -655,7 +658,7 @@ window.GRADING = {
               老師 2026-08-17 知情並選擇要擋。
          ⚠️ 沒有傳 playDone 進來就當作沒做（回 false）——
             寧可多擋，也不要「以為擋著其實沒擋」。 */
-      if (!this.needsUpload(unitId)) return !!(playDone || {})[unitId];
+      if (!this.needsUpload(unitId)) return this.played(unitId, playDone, unitStars);
       var flow = (flowDone === null) ? true : !!(flowDone || {})[unitId];
       var stars = Number((unitStars || {})[unitId]) || 0;
       return flow && stars >= this.PASS_STARS;

@@ -862,6 +862,25 @@ ok(pv.index('core.check_identity(') < pv.index('core.puzzle_record(') and '}), 4
 ok('env={"PATH"' in cell('%%writefile core11502.py'), '★ 金鑰不會傳給跑判定的 node')
 
 # ══════════════════════════════════════════════════════════════
+section('⑲ 第 5、10 關給星（老師 2026-12-28：「加星星,因為也是有體驗活動的過程」）')
+fs = FakeFS(); core.HTTP = fs.http; fs.docs['roster/1420101'] = core.fs_encode({'name': 'x', 'cls': '801'})['mapValue']['fields']
+got = []
+def _askf(q):
+    got.append(q); p = (q['programs'] or [[]])[0]
+    return {'ok': bool(p) and p[0]['id'] == ('flow.card' if q['part'] == 0 else 'play.done'), 'code': 'x', 'msg': '流程圖和題目對不起來'}
+core._puzzle_ask = _askf
+FL, PL = [[{'id': 'flow.card', 'args': ['甲']}]], [[{'id': 'play.done', 'args': []}]]
+Q = lambda part, p, u='6-1-1', t=1000: core.puzzle_record('11502', '1420101', u, part, 5, p, {'tries': 1, 'secs': 40}, now_ms=t)
+r = Q(1, PL); ok(r['code'] == 'order' and '流程圖' in r['msg'], '★★ 流程圖還沒拼對 ⇒ 體驗的星不收')
+ok(Q(0, [[{'id': 'x', 'args': []}]])['code'] == 'wrong' and '11502-progress/1420101' not in fs.docs, '★★ 流程圖核對不過 ⇒ 不寫')
+r = Q(0, FL); ok(r['ok'] and r['star'] == 2 and r['done'] == 0, '★★★ 流程圖拼對 ⇒ 2⭐，但還不算通關')
+r = Q(1, PL, t=2000); ok(r['star'] == 4 and r['gain'] == 2 and r['done'] == 1, '★★★ 做完實作體驗 ⇒ 4⭐，算通關')
+ok(Q(1, PL, t=3000)['gain'] == 0, '★ 重做體驗不會再加星')
+ok(core.puzzle_star({'p0': {}, 'p1': {}}, '4-2-1') == 3 and core.puzzle_star({'p0': {}, 'p1': {}}, '6-3-3') == 4, '　寫程式的關照舊 2＋1＋1')
+d = dec('11502-progress/1420101'); ok([g['stars'] for g in d['scratchVerified']['gains']] == [2, 2] and d['modules']['scratch']['unitStars']['6-1-1'] == 4, '★ 每週評分的得星紀錄也有')
+core._puzzle_ask = real_ask
+
+# ══════════════════════════════════════════════════════════════
 section('⑱ 闖關排行賽（2026-12-28 搬進下學期後端）')
 import random as _rnd
 CORE_SRC = cell('%%writefile core11502.py')

@@ -38,12 +38,12 @@ section('算術：拿滿了就要是 100%');
 {
   ok(!!G && !!G.starsWithBonus, 'GRADING.starsWithBonus 存在');
 
-  /* 11502：十關裡有兩關沒有作品要交（GATE.NO_UPLOAD），所以是 8 關。 */
+  /* 11502：十關都是 4⭐（第 5、10 關不交作品，給流程圖 2＋體驗 2；老師 2026-12-28）。 */
   const ids = ['6-1-1','6-1-2','6-1-3','6-2-1','6-2-2','6-2-3','6-3-1','6-3-2','6-3-3','6-2-4'];
   const max = G.moduleMax(10, ids).scratch;
-  const need = ids.filter(id => G.GATE.needsUpload(id));
+  const need = ids;
   ok(max === need.length * (3 + G.BONUS.vid),
-     '11502 程式的分母 = 要交作品的關數 ×(3＋錄影加分) = ' + max);
+     '11502 程式的分母 = 十關 × 4 = ' + max);
 
   /* 全部作品 3⭐、全部錄影加分都給 → 應該剛好等於分母 */
   const unitStars = {}, vidUnits = {};
