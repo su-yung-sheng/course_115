@@ -22,7 +22,14 @@
     });
   }
   /** 工作區的存檔 → 每個角色一份程式 */
-  function programsOf(state) { return (Array.isArray(state) ? state : []).map(function (x) { return clean(Array.isArray(x) ? x : ((x && x.d) || []).concat((x && x.p) || []), 0); }); }
+  /* 單獨放在程式區的條件、數值（最外層的橢圓、六角形）不會跑，判定不算 —— 和 blocks.js 的 solidOf 同一條規則。
+     ⚠️ 這裡沒有載 blocks.js（後端也是跑這一份），只能照代號認；puzzlejudge 認得的和 BLOCKS.DEFS 對不對得上，blocks.test.js 會查。 */
+  var LOOSE = /^(op\.|arg\.|data\.var$|sensing\.(?!ask$)|list\.(item|length|contents|contains|indexof)$)/;
+  function programsOf(state) {
+    return (Array.isArray(state) ? state : []).map(function (x) {
+      return clean((Array.isArray(x) ? x : ((x && x.d) || []).concat((x && x.p) || [])).filter(function (n) { return n && !LOOSE.test(String(n.id)); }), 0);
+    });
+  }
   function levelOf(term, unit) { return (SETS[String(term)] || []).filter(function (L) { return L.unit === unit; })[0] || null; }
   function check(o) {
     try {
@@ -35,5 +42,5 @@
     } catch (e) { return { ok: false, code: 'error', msg: '這份程式跑不起來' }; }
   }
   function stars(p) { p = p || {}; return p.p0 ? STARS[0] + (p.p1 ? STARS[1] : 0) + (p.p2 ? STARS[2] : 0) : 0; }
-  global.PUZZLEJUDGE = { check: check, stars: stars, levelOf: levelOf, programsOf: programsOf, STARS: STARS };
+  global.PUZZLEJUDGE = { check: check, stars: stars, levelOf: levelOf, programsOf: programsOf, LOOSE: LOOSE, STARS: STARS };
 })(typeof window !== 'undefined' ? window : this);

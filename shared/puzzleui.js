@@ -148,7 +148,7 @@
         var a = api.state, k = JSON.stringify(a);
         if (k === last) return;
         last = k;
-        if (guide) guide.update(a.map(function (x) { return x.d.concat(x.p); }));
+        if (guide) guide.update(a.map(function (x) { return x.d.concat(x.p.filter(function (n) { return BLOCKS.DEFS[n.id] && BLOCKS.DEFS[n.id].shape !== 'reporter'; })); }));   // 還單獨放著的條件不算放好
         var was = step; if (guide) { var k0 = guide._state().ok; for (step = 0; step < k0.length && k0[step]; step++); }
         if (first) { first = false; return; }
         if (guide && step > was) keep(i, { n: step, s: a });

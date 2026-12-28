@@ -78,19 +78,19 @@
     /* ★ 2026-12-21 積木外形統一（整體檢查第 8 項）：照程式拼圖（shared/blocks.js）的 Scratch 外形 ——
        上凹下凸的榫頭、帽子是圓頂、重複是 C 型（左邊一條臂把裡面的積木包起來）。
        原本是扁平圓角條，同一關「動手試一次」和「程式拼圖」的積木長得不一樣。
-       ⚠️ editlab／paramlab／anglelab 三支用同一組外形（clip-path 數字和 blocks.js 的 .bk 相同；
-          review1221.test.js 會比對三支一模一樣）。 */
+       ⚠️ editlab／paramlab／anglelab 三支用同一組外形：2026-12-28 起由 blocks.js 的 BLOCKS.SHAPE 給
+          （曲線、深色邊線），這裡只留大小和間距。 */
     '.ag-ln{display:block;width:max-content;min-width:44px;box-sizing:border-box;color:#fff;font-weight:600;font-size:13px;line-height:1.25;',
     '  white-space:nowrap;padding:8px 12px 12px;margin:0;border-radius:0;',
     '  font-family:"Helvetica Neue",Helvetica,"Noto Sans TC","Microsoft JhengHei",sans-serif;',
-    '  clip-path:polygon(0 3px,3px 0,9px 0,15px 6px,30px 6px,36px 0,calc(100% - 3px) 0,100% 3px,100% calc(100% - 9px),calc(100% - 3px) calc(100% - 6px),36px calc(100% - 6px),30px 100%,15px 100%,9px calc(100% - 6px),3px calc(100% - 6px),0 calc(100% - 9px))}',
+    '  }',
     '.ag-ln + .ag-ln,.ag-ln + .ag-cb,.ag-cb + .ag-ln,.ag-cb + .ag-cb{margin-top:-6px}',
-    '.ag-ln.hat{padding-top:20px;clip-path:polygon(0 14px,6px 6px,16px 1px,30px 0,44px 1px,54px 6px,60px 14px,calc(100% - 3px) 14px,100% 17px,100% calc(100% - 9px),calc(100% - 3px) calc(100% - 6px),36px calc(100% - 6px),30px 100%,15px 100%,9px calc(100% - 6px),3px calc(100% - 6px),0 calc(100% - 9px))}',
+    '.ag-ln.hat{padding-top:20px}',
     '.ag-cb{display:flex;flex-direction:column;width:max-content}',
     '.ag-cb > .ag-ln{width:auto}',
-    '.ag-ln.ctop{padding-bottom:8px;clip-path:polygon(0 3px,3px 0,9px 0,15px 6px,30px 6px,36px 0,calc(100% - 3px) 0,100% 3px,100% 100%,0 100%)}',
+    '.ag-ln.ctop{padding-bottom:8px}',
     '.ag-mouth{border-left:16px solid var(--c);min-height:22px}',
-    '.ag-ln.cfoot{height:16px;padding:0;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 3px) calc(100% - 6px),36px calc(100% - 6px),30px 100%,15px 100%,9px calc(100% - 6px),3px calc(100% - 6px),0 calc(100% - 9px))}',
+    '.ag-ln.cfoot{height:16px;padding:0}',
     '.ag-sp{height:12px}',
     '.ag-v{display:inline-block;min-width:26px;text-align:center;background:#fff;color:#334155;border-radius:999px;padding:2px 7px;margin:0 3px;font-weight:800}',
     '.ag-v.now{box-shadow:0 0 0 3px #f97316}',
@@ -112,10 +112,12 @@
     '.ag-big .ag-read{font-size:21px}',
     '.ag-big .ag-msg{font-size:15px;padding:12px 15px}'
   ].join('');
+  var SH = global.BLOCKS && global.BLOCKS.SHAPE;        // 積木外形（blocks.js；沒載到就是沒有凸榫的長條）
+  function skin(c) { return SH ? SH.skin(c) : 'background:' + c; }
   function ensureStyle() {
     if (document.getElementById('ag-style')) return;
     var s = document.createElement('style');
-    s.id = 'ag-style'; s.textContent = CSS;
+    s.id = 'ag-style'; s.textContent = CSS + (SH ? SH.labCss('ag') : '');
     document.head.appendChild(s);
   }
 
@@ -137,12 +139,12 @@
           i++;
           var inner = block(ln.ind + 1);
           if (i < L.length && L[i].end && L[i].ind === ln.ind) i++;
-          h += '<div class="' + P + '-cb" style="--c:' + ln.c + '">' +
-               '<span class="' + P + '-ln ctop" style="background:' + ln.c + '">' + ln.t + '</span>' +
+          h += '<div class="' + P + '-cb" style="' + skin(ln.c) + ';background:none">' +
+               '<span class="' + P + '-ln ctop" style="' + skin(ln.c) + '">' + ln.t + '</span>' +
                '<div class="' + P + '-mouth">' + inner + '</div>' +
-               '<span class="' + P + '-ln cfoot" style="background:' + ln.c + '"></span></div>';
+               '<span class="' + P + '-ln cfoot" style="' + skin(ln.c) + '"></span></div>';
         } else {
-          h += '<span class="' + P + '-ln' + (ln.hat ? ' hat' : '') + '" style="background:' + ln.c + '">' + (ln.t || '&nbsp;') + '</span>';
+          h += '<span class="' + P + '-ln' + (ln.hat ? ' hat' : '') + '" style="' + skin(ln.c) + '">' + (ln.t || '&nbsp;') + '</span>';
           i++;
         }
       }

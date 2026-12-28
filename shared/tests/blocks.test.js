@@ -172,7 +172,7 @@ const onStage = s => s.x0 >= 0 && s.x1 <= 480 && s.y0 >= 0 && s.y1 <= 360;
    ['motion.point', '面朝 [90] 度'],
    ['motion.setx', 'x 設為 [0]'],
    ['my.callp', '[畫正方形] [50]'],
-   ['data.var', '[我的變數]'],
+   ['data.var', '(我的變數)'],          // 變數橢圓只有名字，沒有輸入框（2026-12-28 起；抓著名字也拖得動）
    ['op.div', '[360] / [4]'],
    /* 第 4 關「小鳥吃蟲」起要用的遊戲類積木。
       ⚠️ 名稱一定要和 Scratch 官方繁中一模一樣 ——
@@ -208,7 +208,7 @@ const onStage = s => s.x0 >= 0 && s.x1 <= 480 && s.y0 >= 0 && s.y1 <= 360;
     return [...document.querySelectorAll('.bk-pal .bk-rep')].find(n => n.dataset.id === id);
   }
   is(!!repEl('arg.param'), true, '參數畫成橢圓（.bk-rep），不是方塊');
-  is(repEl('arg.param').querySelector('input').value, '邊長',
+  is(repEl('arg.param').querySelector('.bk-name').textContent, '邊長',
     '橢圓上寫的就是定義裡宣告的參數名');
   is(!!repEl('data.var'), true, '變數畫成橢圓');
   const cParam = repEl('arg.param').style.getPropertyValue('--c');
@@ -236,7 +236,7 @@ const onStage = s => s.x0 >= 0 && s.x1 <= 480 && s.y0 >= 0 && s.y1 <= 360;
   document.getElementById('sim').innerHTML = '';
   const simP = B.mount(document.getElementById('sim'), { palette: L['4-2-3'].palette, goal: g3 });
   const ovals = () => [...document.querySelectorAll('.bk-pal .bk-rep')]
-    .filter(n => n.dataset.id === 'arg.param').map(n => n.querySelector('input').value);
+    .filter(n => n.dataset.id === 'arg.param').map(n => n.querySelector('.bk-name').textContent);
   is(ovals(), [], '函式區還是空的 → 沒有參數橢圓');
   is(!!document.querySelector('.bk-parahint'), true,
     '改成一句提示，而不是給一顆空橢圓讓學生亂猜名字');
@@ -703,12 +703,19 @@ const onStage = s => s.x0 >= 0 && s.x1 <= 480 && s.y0 >= 0 && s.y1 <= 360;
     B.mount(host, { palette: ids, goal: [], defArea: false });
     const css = W.document.getElementById('blocks-style').textContent;
     const rule = sel => { const i = css.indexOf(sel + '{'); return i < 0 ? '' : css.slice(i, css.indexOf('}', i)); };
-    const NOTCH = /9px 0,\s*15px 5\.4px,\s*30px 5\.4px,\s*36px 0/;
-    is(NOTCH.test(rule('.bk')), true, '一般積木的上緣有缺角');
-    is(NOTCH.test(rule('.bk-c')), true, '★★ 重複、如果這一類（C 型）的上緣也有缺角');
-    is(NOTCH.test(rule('.bk.bk-cap:not(.bk-c)')), true, '分身刪除（底是平的）上緣有缺角');
-    is(NOTCH.test(rule('.bk:not(.hat):not(.bk-def)::after')), true, '★ 沿著缺角有一條深色邊線：同色的積木接在一起也看得出接縫');
-    is(/(^|[^>])\.bk-slot::before\{content:""[^}]*clip-path/m.test(css), true, '嘴巴上緣有凸榫');
+    /* 2026-12-28 起外形由 BLOCKS.SHAPE 產生（曲線取點）。守住接點的位置：左邊 9～36px、深 6px —— 改了吸附就會跑掉 */
+    const S = B.SHAPE, P = o => S.poly(o), at = (poly, x, y) => poly.replace('polygon(', '').split(',').includes(x + ' ' + y);
+    const stack = P({ top: 'notch', bottom: 'tab' });
+    is(at(stack, '18px', '5.4px') && at(stack, '27px', '5.4px') && at(stack, '9px', '0px') && at(stack, '36px', '0px'), true, '上緣的缺角在 9～36px、深 5.4px');
+    is(at(stack, '18px', 'calc(100% - 0px)') && at(stack, '27px', 'calc(100% - 0px)') && at(stack, '9px', 'calc(100% - 6px)'), true, '下緣的凸榫在同一個位置、凸 6px');
+    is(rule('.bk').includes(stack), true, '一般積木用這個外形');
+    is(rule('.bk-c').includes(P({ top: 'notch', bottom: 'tab', wide: 1 })), true, '★★ 重複、如果這一類（C 型）上緣有缺角、下緣有凸榫');
+    is(rule('.bk.bk-cap:not(.bk-c)').includes(P({ top: 'notch', bottom: 'flat' })), true, '分身刪除（底是平的）上緣有缺角');
+    is(rule('.bk:not(.bk-def)::before').includes(P({ top: 'notch', bottom: 'tab', w: 1 })), true, '★ 四周 1px 深色邊線：同色的積木接在一起也看得出接縫');
+    is(rule('.bk-c.bk-cap').includes(P({ top: 'notch', bottom: 'flat', wide: 1 })), true, '重複無限次的底是平的');
+    is(css.includes('.bk-else::after{content:"";position:absolute;left:13px;top:100%') && css.includes(S.lip(0)) && css.includes(S.lip(1)), true, '嘴巴上緣有凸榫（否則那一格也有）');
+    is(['ed', 'pm', 'ag'].every(p => S.labCss(p).includes(stack)), true, '★ 互動裡的積木（改需求、填數字、繞一圈）是同一個外形');
+    is(/NaN|undefined/.test(css + S.labCss('x')), false, '產生出來的樣式沒有算壞的數字');
     const bad = [], el = {};
     host.querySelectorAll('.bk').forEach(e => { if (!el[e.dataset.id]) el[e.dataset.id] = e; });
     ids.forEach(id => {
@@ -718,6 +725,37 @@ const onStage = s => s.x0 >= 0 && s.x1 <= 480 && s.y0 >= 0 && s.y1 <= 360;
       if ((sh === 'c' || sh === 'c2') !== e.classList.contains('bk-c')) bad.push(id + ' 形狀不對');
     });
     is(bad, [], `★★ ${ids.length} 種積木逐一檢查`);
+    host.remove();
+  }
+
+  /* ── ★ 條件、變數的組裝（老師 2026-12-28：「將變數放到判斷式內，或是條件的放置也都是重點」） ──
+     jsdom 沒有座標，吸附的準度用真的瀏覽器量（16 種放法 × 抓左中右 × 手抖 7 次 = 336 次，全部正確）；
+     這裡守住：名字抓得動、單獨放著的條件會留著也不會被當成過關。 */
+  section('★ 條件、變數的組裝');
+  {
+    const host = W.document.createElement('div'); W.document.body.appendChild(host);
+    let passed = 0, asked = 0, verdict = true, sent = null;
+    const gt = { id: 'op.gt', args: [{ id: 'data.var', args: ['分數'] }, 60] };
+    const mount = p => { host.innerHTML = ''; B.mount(host, { palette: [{ id: 'data.var', args: ['分數'] }, 'op.gt', 'control.if'], vars: ['分數'], goal: [], defArea: false,
+      initial: [{ d: [], p }], judge: () => { asked++; return { ok: verdict, msg: 'ok' }; }, onPass: (a, b) => { passed++; sent = b; } }); };
+    const press = () => [...host.querySelectorAll('button')].find(b => /檢查答案/.test(b.textContent)).click();
+    mount([{ id: 'events.whenflag', args: [] }, { id: 'control.if', args: [''], children: [] }, Object.assign({ x: 300, y: 200, brk: 1 }, gt)]);
+    is([...host.querySelectorAll('.bk-rep[data-id="data.var"]')].every(e => !e.querySelector('input') && e.querySelector('.bk-name').textContent === '分數'), true,
+       '★★ 變數的名字是文字，不是輸入框（輸入框會把拖曳吃掉，抓著名字拖不動）');
+    is(host.querySelectorAll('.bk-seg-r > .bk-rep[data-id="op.gt"]').length, 1, '★ 條件可以先單獨放在程式區');
+    is(host.querySelectorAll('.bk-seg-r .bk-drop').length, 0, '　它的上下不能接積木');
+    press();
+    is([passed, sent.length, sent[0].some(n => n.id === 'op.gt')], [1, 1, false], '★★ 單獨放著的條件不會跑，判定和送出都不算它（和 Scratch 一樣）');
+    verdict = false; mount([{ id: 'events.whenflag', args: [] }, Object.assign({ x: 300, y: 200, brk: 1 }, gt)]); press();
+    is(/忘了放進格子裡/.test(host.textContent), true, '★ 答錯時提醒還有單獨放著的'); verdict = true; passed = asked = 0;
+    mount([{ id: 'events.whenflag', args: [] }, { id: 'control.if', args: [gt], children: [] }]);
+    press();
+    is([passed, asked], [1, 1], '放好了 ⇒ 正常判定');
+    const src = read('shared/blocks.js');
+    { const w = {}; new Function('window', read('shared/puzzlejudge.js'))(w); const J = w.PUZZLEJUDGE;
+      is(Object.keys(B.DEFS).filter(k => J.LOOSE.test(k) !== (B.DEFS[k].shape === 'reporter')), [], '★★ 後端認得的「單獨放著的」和積木定義一致（不然前端過關、後端不給星）');
+      is(J.programsOf([{ d: [], p: [{ id: 'events.whenflag' }, { id: 'op.gt', args: [1, 2], brk: 1 }] }])[0].map(n => n.id), ['events.whenflag'], '　送到後端的程式也不含單獨放著的'); }
+    is(/k === 'value' \|\| \(k === 'bool' && !!BOOL\[node\.id\]\)/.test(src), true, '★ 六角形的條件格只收條件；下拉選單、積木名字不收');
     host.remove();
   }
 

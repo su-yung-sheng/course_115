@@ -63,14 +63,11 @@ section('⑤ 實驗室配色：任務框一律橘、規則框一律靛（第 7 �
 
 section('⑥ 實驗室的積木和程式拼圖同一種外形（第 8 項）');
 {
-  const shapes = ['editlab:ed', 'paramlab:pm', 'anglelab:ag'].map(x => {
-    const [f, p] = x.split(':'); const src = read('shared/' + f + '.js');
-    const m = src.match(new RegExp("'\\." + p + "-ln\\{[\\s\\S]*?clip-path:(polygon\\([^)]*\\)[^']*)\\}'"));
-    return m ? m[1] : null;
-  });
-  ok(shapes.every(Boolean) && shapes.every(x => x === shapes[0]), '三支實驗室的積木榫頭一模一樣');
-  /* 2026-12-24：拼圖的凹槽淺了 0.6px（接起來才沒有白線），比對時當成同一組 */
-  ok(read('shared/blocks.js').replace(/\s+/g, '').replace(/5\.4px/g, '6px').includes(shapes[0].replace(/\s+/g, '').slice(0, 60)), '　而且和程式拼圖（blocks.js 的 .bk）同一組數字');
+  /* 2026-12-28 起外形只有一份：blocks.js 的 BLOCKS.SHAPE；三支互動不再各抄一組數字 */
+  ['editlab:ed', 'paramlab:pm', 'anglelab:ag'].forEach(x => { const [f, p] = x.split(':'), src = read('shared/' + f + '.js');
+    ok(src.includes("SH.labCss('" + p + "')") && /SH\.skin\(c\)/.test(src) && !/clip-path:polygon/.test(src), f + '：外形用 blocks.js 那一份'); });
+  { const L = read('11502/level.html'), at = f => L.indexOf('../shared/' + f + '.js"');
+    ok(['editlab', 'paramlab', 'anglelab'].every(f => at('blocks') > 0 && at('blocks') < at(f)), '關卡頁先載 blocks.js 再載互動（外形才拿得到）'); }
   ['editlab', 'paramlab', 'anglelab'].forEach(f => ok(/function stackHtml\(L, P\)/.test(read('shared/' + f + '.js')) && /-mouth/.test(read('shared/' + f + '.js')),
     f + '：「重複」是 C 型、把裡面的積木包起來'));
 }

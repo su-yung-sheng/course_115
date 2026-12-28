@@ -58,7 +58,7 @@
     list:    { name: '清單',   color: '#ff661a', dark: '#e64d00' },  // Scratch 把清單放在「變數」裡，顏色是這個
     operator:{ name: '運算',   color: '#59c059', dark: '#389438' },  // CATEGORY_OPERATORS
     sensing: { name: '偵測',   color: '#5cb1d6', dark: '#2e8eb8' },  // CATEGORY_SENSING
-    my:      { name: '函式積木', color: '#ff6680', dark: '#ff4d6a' }, // CATEGORY_MYBLOCKS（不是「我的積木」）
+    my:      { name: '函式積木', color: '#ff6680', dark: '#ff3355' }, // CATEGORY_MYBLOCKS（不是「我的積木」）
     pen:     { name: '畫筆',   color: '#0fbd8c', dark: '#0b8e69' }   // pen.categoryName
   };
 
@@ -459,6 +459,88 @@
   }
 
   /** 一次注入樣式（多個模擬器共用同一份） */
+  /* ── 積木的外形（2026-12-28 老師：「繼續調整目前的積木，讓質感更好」）──
+     照 Scratch（zelos）的曲線、縮成 0.75 倍：圓角、凸榫、帽子都是弧線，每一塊四周有 1px 深色邊線。
+     ★ 只用 clip-path 的 polygon（曲線取點），不用 path()：path() 不能寫 calc(100% - …)，積木的寬度會隨字變。
+     ★ 接點的位置、深度和以前一樣（左邊 9～36px、深 6px），所以吸附、間距都沒有變。
+     每一塊畫兩層：底層是邊線的顏色（--d），上面一層往內縮 1px 是積木的顏色（--c）。 */
+  var SHAPE = (function () {
+    var N = function (v) { return Math.round(v * 100) / 100; };
+    function bez(a, b, c, d, n) { var o = []; for (var i = 1; i <= n; i++) { var t = i / n, u = 1 - t; o.push([0, 1].map(function (k) { return u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k]; })); } return o; }
+    /* 凸榫的曲線：從 (9,0) 到 (36,0)，最深 6 */
+    var TAB = [[9, 0]].concat(bez([9, 0], [10.5, 0], [11.25, .75], [12, 1.5], 4), [[15, 4.5]], bez([15, 4.5], [15.75, 5.25], [16.5, 6], [18, 6], 4),
+      [[27, 6]], bez([27, 6], [28.5, 6], [29.25, 5.25], [30, 4.5], 4), [[33, 1.5]], bez([33, 1.5], [33.75, .75], [34.5, 0], [36, 0], 4));
+    /* 缺角比凸榫淺 0.6：上一塊的凸榫會被蓋住一點點，任何縮放比例都不會漏出白線 */
+    var NOTCH = TAB.map(function (q) { return [q[0], Math.max(0, q[1] - .6)]; });
+    /* 折線往旁邊平移 w（w > 0 ＝ 往下、往內） */
+    function off(L, w) {
+      if (!w) return L;
+      return L.map(function (q, i) { var a = L[Math.max(0, i - 1)], b = L[Math.min(L.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], m = Math.sqrt(dx * dx + dy * dy) || 1; return [q[0] - dy / m * w, q[1] + dx / m * w]; });
+    }
+    var X = function (v) { return N(v) + 'px'; }, XR = function (v) { return 'calc(100% - ' + N(v) + 'px)'; };
+    function arc(r, w, n) { var o = []; for (var i = 0; i <= n; i++) { var t = Math.PI / 2 * i / n; o.push([r - (r - w) * Math.cos(t), r - (r - w) * Math.sin(t)]); } return o; }   // 左上角：由左往上
+    /* 下緣的凸榫，由右往左；up ＝ 兩邊的底線在哪個高度 */
+    function tabUp(b, up) {
+      var L = off(TAB, -b).slice().reverse().map(function (q) { return [X(q[0]), XR(6 - q[1])]; });
+      return up === 6 ? L : [['36px', XR(up)]].concat(L, [['9px', XR(up)]]);
+    }
+    /**
+     * o.top：notch 缺角｜hat 帽子｜round 大圓角（定義）；o.bottom：tab 凸榫｜flat 平的；o.w：往內縮多少；
+     * o.open：下緣不縮（下面還有接積木時，邊線由下一塊畫就好，不然會變成兩條）；o.wide：右邊不切（C 型：嘴巴裡的積木會往右凸出去）
+     */
+    function poly(o) {
+      var w = o.w || 0, r = o.top === 'round' ? 14 : 4, y0 = o.top === 'hat' ? 14 : 0, P = [], wb = o.open ? 0 : w;
+      if (o.top === 'hat') P = off([[0, 14]].concat(bez([0, 14], [18.75, -4.6], [53.25, -4.6], [72, 14], 14)), w).map(function (q, i) { return [X(Math.max(w, q[0])), X(q[1])]; });
+      else {
+        P = arc(r, w, r > 4 ? 7 : 4).map(function (q) { return [X(q[0]), X(q[1])]; });
+        if (o.top === 'notch') off(NOTCH, w).forEach(function (q) { P.push([X(q[0]), X(q[1])]); });
+      }
+      arc(r, w, r > 4 ? 7 : 4).reverse().forEach(function (q) { P.push([XR(q[0]), X(y0 + q[1])]); });
+      if (o.wide) P.push(['100%', '16px'], ['9999px', '16px'], ['9999px', XR(12)], ['100%', XR(12)]);
+      var up = o.bottom === 'tab' ? (o.open ? 5 : 6) : 0;                          // 平的下緣在凸榫上面 6px；下面還有積木時多留 1px 給它蓋住，縮放時才不會有細縫
+      var br = arc(4, w, 4).map(function (q) { return [q[0], wb ? q[1] : q[1] - w]; });
+      br.forEach(function (q) { P.push([XR(q[0]), XR(Math.max(0, q[1]) + up)]); });
+      if (o.bottom === 'tab') P = P.concat(tabUp(wb, up));
+      br.reverse().forEach(function (q) { P.push([X(q[0]), XR(Math.max(0, q[1]) + up)]); });
+      return 'polygon(' + P.map(function (q) { return q[0] + ' ' + q[1]; }).join(',') + ')';
+    }
+    /* 嘴巴上緣的凸榫：自己一小塊（左上角是凸榫的起點） */
+    function lip(w) { return 'polygon(' + [[0, 0]].concat(off(TAB, -w).map(function (q) { return [q[0] - 9, Math.max(0, q[1])]; }), [[27, 0]]).map(function (q) { return X(q[0]) + ' ' + X(q[1]); }).join(',') + ')'; }
+    /* ── 下學期互動裡的積木（editlab、paramlab、anglelab：只看不拖）用同一套外形 ──
+       那三支的 C 型是三片拼起來的：上臂 ctop、左邊一條 mouth、下臂 cfoot。P ＝ 各自的 class 字首。 */
+    function str(L) { return 'polygon(' + L.map(function (q) { return q[0] + ' ' + q[1]; }).join(',') + ')'; }
+    function ctop(w) {
+      var L = arc(4, w, 4).map(function (q) { return [X(q[0]), X(q[1])]; }).concat(off(NOTCH, w).map(function (q) { return [X(q[0]), X(q[1])]; }), arc(4, w, 4).reverse().map(function (q) { return [XR(q[0]), X(q[1])]; }));
+      return str(L.concat([[XR(w), XR(w)], ['16px', XR(w)], ['16px', '100%'], [X(w), '100%']]));
+    }
+    function cfoot(w, open) {
+      var b = open ? 0 : w, c = arc(4, w, 4).map(function (q) { return [q[0], b ? q[1] : q[1] - w]; }), up = open ? 5 : 6;
+      return str([[X(w), '0px'], ['16px', '0px'], ['16px', X(w)], [XR(w), X(w)]].concat(c.map(function (q) { return [XR(q[0]), XR(q[1] + up)]; }),
+        tabUp(b, up), c.slice().reverse().map(function (q) { return [X(q[0]), XR(q[1] + up)]; })));
+    }
+    function labCss(P) {
+      var ln = '.' + P + '-ln', cb = '.' + P + '-cb', mo = '.' + P + '-mouth', st = '.' + P + '-stack', nx = function (x) { return x + ':has(+ ' + ln + '),' + x + ':has(+ ' + cb + ')'; };
+      var both = function (sel, o, extra) { var q = JSON.parse(JSON.stringify(o)); q.w = 1; return sel + '{clip-path:' + poly(o) + '}' + sel.split(',').map(function (x) { return x + '::before'; }).join(',') + '{clip-path:' + poly(q) + '}'; };
+      return [
+        ln + '{position:relative;font-weight:500}',
+        ln + '::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:var(--c);z-index:-1;pointer-events:none}',
+        both(ln, { top: 'notch', bottom: 'tab' }), both(nx(ln), { top: 'notch', bottom: 'tab', open: 1 }),
+        ln + '.hat{min-width:86px}' + both(ln + '.hat', { top: 'hat', bottom: 'tab' }), both(nx(ln + '.hat'), { top: 'hat', bottom: 'tab', open: 1 }),
+        ln + '.ctop' + ln + '{clip-path:' + ctop(0) + '}' + ln + '.ctop' + ln + '::before{clip-path:' + ctop(1) + '}',
+        ln + '.cfoot' + ln + '{clip-path:' + cfoot(0) + ';z-index:-1}' + ln + '.cfoot' + ln + '::before{clip-path:' + cfoot(1) + '}',
+        nx(cb).split(',').map(function (x) { return x + '>' + ln + '.cfoot' + ln; }).join(',') + '{clip-path:' + cfoot(0, 1) + '}',
+        nx(cb).split(',').map(function (x) { return x + '>' + ln + '.cfoot' + ln + '::before'; }).join(',') + '{clip-path:' + cfoot(1, 1) + '}',
+        cb + '{position:relative;isolation:isolate;filter:none}',
+        mo + '{position:relative;margin:-1px 0 -7px}',
+        mo + '::before{content:"";position:absolute;left:9px;top:0;width:27px;height:6px;background:var(--c);clip-path:' + lip(0) + '}',
+        mo + '::after{content:"";position:absolute;left:-16px;top:0;bottom:0;width:1px;background:var(--d)}'
+      ].join('');
+    }
+    /* 一塊積木的顏色：底層邊線、上層積木色 */
+    function skin(c) { var d = ''; Object.keys(CATS).forEach(function (k) { if (CATS[k].color === c) d = CATS[k].dark; }); d = d || c; return '--c:' + c + ';--d:' + d + ';background:' + d; }
+    return { poly: poly, lip: lip, labCss: labCss, skin: skin };
+  })();
+
   function ensureStyle() {
     if (document.getElementById('blocks-style')) return;
     var s = el('style');
@@ -474,20 +556,20 @@
       '.bk{position:relative;display:block;width:max-content;min-width:48px;box-sizing:border-box;color:#fff;font-weight:500;',
       '    font-family:"Helvetica Neue",Helvetica,"Noto Sans TC","Microsoft JhengHei",sans-serif;',
       '    font-size:13px;line-height:1.25;padding:8px 12px 12px;margin:0;cursor:grab;',
-      '    background:var(--c);user-select:none;touch-action:none;white-space:nowrap;',
-      '    clip-path:polygon(0 3px, 3px 0, 9px 0, 15px 5.4px, 30px 5.4px, 36px 0, calc(100% - 3px) 0, 100% 3px,',
-      '                      100% calc(100% - 9px), calc(100% - 3px) calc(100% - 6px), 36.6px calc(100% - 6px), 30.6px 100%,',
-      '                      14.4px 100%, 8.4px calc(100% - 6px), 3px calc(100% - 6px), 0 calc(100% - 9px))}',
+      '    background:var(--d);user-select:none;touch-action:none;white-space:nowrap;clip-path:' + SHAPE.poly({ top: 'notch', bottom: 'tab' }) + '}',
+      '.bk:not(.bk-def)::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:var(--c);pointer-events:none;z-index:-1;clip-path:' + SHAPE.poly({ top: 'notch', bottom: 'tab', w: 1 }) + '}',
+      '.bk:not(.bk-def):has(+ .bk-drop + .bk){clip-path:' + SHAPE.poly({ top: 'notch', bottom: 'tab', open: 1 }) + '}',
+      '.bk:not(.bk-def):has(+ .bk-drop + .bk)::before{clip-path:' + SHAPE.poly({ top: 'notch', bottom: 'tab', w: 1, open: 1 }) + '}',
       /* ★ 2026-12-16 對照 Scratch（Blockly zelos 渲染器）：下一塊往上疊 6px，上一塊的凸榫剛好填進下一塊的凹槽 */
       '.bk + .bk-drop + .bk{margin-top:-6px}',
       /* 帽子積木：上緣是圓弧，沒有凹槽 */
-      '.bk.hat{padding-top:20px;',
-      '    clip-path:polygon(0 14px, 6px 6px, 16px 1px, 30px 0, 44px 1px, 54px 6px, 60px 14px, calc(100% - 3px) 14px, 100% 17px,',
-      '                      100% calc(100% - 9px), calc(100% - 3px) calc(100% - 6px), 36.6px calc(100% - 6px), 30.6px 100%,',
-      '                      14.4px 100%, 8.4px calc(100% - 6px), 3px calc(100% - 6px), 0 calc(100% - 9px))}',
+      '.bk.hat{padding-top:20px;clip-path:' + SHAPE.poly({ top: 'hat', bottom: 'tab' }) + '}',
+      '.bk.hat::before{clip-path:' + SHAPE.poly({ top: 'hat', bottom: 'tab', w: 1 }) + ' !important}',
+      '.bk.hat.hat:has(+ .bk-drop + .bk){clip-path:' + SHAPE.poly({ top: 'hat', bottom: 'tab', open: 1 }) + '}',
+      '.bk.hat.hat:has(+ .bk-drop + .bk)::before{clip-path:' + SHAPE.poly({ top: 'hat', bottom: 'tab', w: 1, open: 1 }) + ' !important}',
       '.bk-row{display:flex;align-items:center;flex-wrap:wrap;gap:2px}',
       '.bk-ghost{position:fixed;z-index:9999;pointer-events:none;opacity:1;',
-      '          filter:drop-shadow(0 6px 10px rgba(0,0,0,.3))}',
+      '          filter:drop-shadow(0 1px 1px rgba(15,23,42,.25)) drop-shadow(0 8px 12px rgba(15,23,42,.28))}',
       /* 參數欄位：Scratch 是白色圓角膠囊 */
       /* ★ 空格的寬度是**照內容算**的（見 fitIn()），這裡只給預設值。
          ⚠️ 原本固定 42px：「-140」「0.2」「200」都塞不下，
@@ -495,7 +577,7 @@
             而組合區右邊本來就空著一大片 —— 沒有理由省那幾十像素。 */
       '.bk-in{width:42px;border:0;border-radius:12px;padding:3px 8px;margin:0 3px;',
       '       font:inherit;font-size:12px;font-weight:500;color:#575e75;text-align:center;',
-      '       background:#fff;outline:0}',
+      '       background:#fff;outline:0;box-shadow:0 0 0 1px var(--d,transparent)}',
       '.bk-in.s{width:82px}',
       /* 數字框的上下小箭頭吃掉一半空間，而且點下去很容易誤改數值 —— 拿掉。
          學生要改數字用打的就好。 */
@@ -505,65 +587,66 @@
       /* ★ 橢圓形的回報值積木（Scratch 的圓角膠囊） */
       '.bk-rep{display:inline-flex;align-items:center;gap:3px;background:var(--c);',
       '        color:#fff;border-radius:999px;padding:2px 4px;margin:0 3px;font-size:12px;',
-      '        font-weight:700;line-height:1.6;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);',
+      '        font-weight:500;line-height:1.6;box-shadow:inset 0 0 0 1px var(--d,rgba(0,0,0,.15));',
       '        cursor:grab;white-space:nowrap}',
       '.bk-rep .bk-in{width:38px;margin:0 1px;font-size:11px;padding:1px 6px}',
       '.bk-rep .bk-in.s{width:64px}',
       '.bk-rep>span{padding:0 4px}',
+      '.bk-rep{font-family:"Helvetica Neue",Helvetica,"Noto Sans TC","Microsoft JhengHei",sans-serif;user-select:none;touch-action:none}',
+      '.bk-rep>.bk-tok-ans{background:none;box-shadow:none;margin:0;padding:1px 5px}',      // 「詢問的答案」本身就是橢圓，裡面不用再一圈
+      '.bk-name{padding:2px 5px;line-height:1.3;min-width:1em;text-align:center}',
       /* 空格（可以填數字，也可以塞一顆橢圓積木進來） */
       '.bk-hole{display:inline-flex;align-items:center;border-radius:999px}',
-      'body.bk-dragging.bk-rep-drag .bk-script .bk-hole{box-shadow:0 0 0 2px rgba(255,255,255,.7)}',
-      'body.bk-dragging.bk-rep-drag .bk-script .bk-hole.on{box-shadow:0 0 0 3px #ffd400}',
+      /* 拖橢圓、六角形的時候：放得進去的格子亮起來，要放的那一格黃色 */
+      'body.bk-rep-drag .bk-script .bk-hole.bk-ok:not(.bk-hole-b)>.bk-in{box-shadow:0 0 0 2px rgba(255,255,255,.85)}',
+      'body.bk-rep-drag .bk-script .bk-hole.bk-ok>.bk-hb{background:rgba(255,255,255,.55)}',
+      'body.bk-rep-drag .bk-script .bk-hole.bk-ok.on>.bk-in{background:#fff3a3;box-shadow:0 0 0 3px #ffd400}',
+      'body.bk-rep-drag .bk-script .bk-hole.bk-ok.on>.bk-hb{background:#ffd400}',
+      'body.bk-rep-drag .bk-script .bk-hole.bk-ok.on>.bk-rep{filter:brightness(1.12) saturate(1.1);--d:#ffd400 !important;box-shadow:inset 0 0 0 2px #ffd400}',
+      '.bk-seg-r{min-width:0}',
+
       '.bk-in:focus{box-shadow:0 0 0 2px rgba(0,0,0,.25)}',
 
       /* ★ C 型積木：左側直條 ＋ 上下臂，中間的嘴巴露出程式區底色 */
       /* ★ 2026-12-24 老師：「函式積木接重複，無法完全吻合」⇒ C 型積木原本上緣是平的、沒有凹槽。
          ⚠️ 不能像一般積木整塊裁切：嘴巴裡比較長的積木會往右凸出去。
             這裡只挖掉上緣那一個凹槽，其他地方往外多留（框紅、選取的外框才看得到）。 */
-      '.bk-c{padding-bottom:0;padding-right:0;border-radius:4px 4px 0 0;',
-      '  clip-path:polygon(-6px -6px, 9px -6px, 9px 0, 15px 5.4px, 30px 5.4px, 36px 0, 36px -6px, 9999px -6px, 9999px calc(100% + 6px), -6px calc(100% + 6px))}',
+      '.bk-c{padding-bottom:0;padding-right:0;clip-path:' + SHAPE.poly({ top: 'notch', bottom: 'tab', wide: 1 }) + '}',
+      '.bk-c.bk-c:not(.bk-def):has(+ .bk-drop + .bk){clip-path:' + SHAPE.poly({ top: 'notch', bottom: 'tab', wide: 1, open: 1 }) + '}',
+      '.bk-c.bk-cap{clip-path:' + SHAPE.poly({ top: 'notch', bottom: 'flat', wide: 1 }) + '}',
       /* 右邊不留邊：Scratch 的「嘴巴」右側是開口的，不是一圈框 */
-      '.bk-c>.bk-row{padding-bottom:4px;padding-right:12px}',
+      '.bk-c>.bk-row{padding-bottom:4px;padding-right:12px;position:relative}',
+      /* 嘴巴上緣的凸榫（扣進裡面第一塊的缺角）：底層邊線、上層積木色 */
+      '.bk-c:not(.bk-def)>.bk-row::before,.bk-c:not(.bk-def)>.bk-row::after,.bk-else::before,.bk-else::after{content:"";position:absolute;left:13px;top:100%;width:27px;height:6px;pointer-events:none;',
+      '  background:var(--d);clip-path:' + SHAPE.lip(0) + '}',
+      '.bk-c:not(.bk-def)>.bk-row::after,.bk-else::after{background:var(--c);clip-path:' + SHAPE.lip(1) + '}',
+      '.bk-c:not(.bk-def)>.bk-row:has(+ .bk-slot.bk-has)::after,.bk-else:has(+ .bk-slot.bk-has)::after{clip-path:' + SHAPE.lip(0) + '}',
       '.bk-c>.bk-else{padding-left:0;padding-right:12px}',
       '.bk-c.bk-def{background:transparent;padding:0;border-radius:0;clip-path:none}',
-      '.bk-def>.bk-row{background:var(--c);padding:18px 12px 10px;',
-      '  clip-path:polygon(0 14px,4px 6px,12px 2px,26px 0,calc(100% - 26px) 0,calc(100% - 12px) 2px,calc(100% - 4px) 6px,100% 14px,',
-      '                    100% calc(100% - 9px),calc(100% - 3px) calc(100% - 6px),36.6px calc(100% - 6px),30.6px 100%,14.4px 100%,8.4px calc(100% - 6px),3px calc(100% - 6px),0 calc(100% - 9px))}',
-      '.bk-def>.bk-slot,.bk-def>.bk-slot.bk-has{margin:0;background:none;min-height:6px}',
-      '.bk-def>.bk-slot::before{display:none}',
+      '.bk-def>.bk-row{position:relative;background:var(--d);padding:18px 12px 10px;clip-path:' + SHAPE.poly({ top: 'round', bottom: 'tab' }) + '}',
+      '.bk-def>.bk-row::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:var(--c);pointer-events:none;z-index:-1;clip-path:' + SHAPE.poly({ top: 'round', bottom: 'tab', w: 1 }) + '}',
+      '.bk-def>.bk-row:has(+ .bk-slot.bk-has){clip-path:' + SHAPE.poly({ top: 'round', bottom: 'tab', open: 1 }) + '}',
+      '.bk-def>.bk-row:has(+ .bk-slot.bk-has)::before{clip-path:' + SHAPE.poly({ top: 'round', bottom: 'tab', w: 1, open: 1 }) + '}',
+      '.bk-def>.bk-slot,.bk-def>.bk-slot.bk-has{margin:0;background:none;box-shadow:none;min-height:6px}',
       '.bk-def>.bk-slot>.bk-drop:first-child + .bk,.bk-def>.bk-slot>.bk-drop:first-child>.bk-shadow{margin-top:-6px}',   // 第一塊也要往上扣進「定義」的凸榫
       '.bk-def>.bk-foot{display:none}',
-      '.bk.bk-cap:not(.bk-c){padding-bottom:8px;clip-path:polygon(0 3px,3px 0,9px 0,15px 5.4px,30px 5.4px,36px 0,calc(100% - 3px) 0,100% 3px,100% calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,0 calc(100% - 3px))}',
-      '.bk-cap>.bk-foot{clip-path:none;height:12px;border-radius:0 0 4px 4px}',
+      '.bk.bk-cap:not(.bk-c){padding-bottom:8px;clip-path:' + SHAPE.poly({ top: 'notch', bottom: 'flat' }) + '}',
+      '.bk.bk-cap::before{clip-path:' + SHAPE.poly({ top: 'notch', bottom: 'flat', w: 1 }) + ' !important}',
+      '.bk-cap>.bk-foot{height:12px}',
       /* C 型積木的寬度只看上面那一條（和 Scratch 一樣），裡面包的積木比較長就往右凸出去 ——
          contain:inline-size 讓「嘴巴」裡的積木不會把整塊 C 型積木撐寬。 */
-      '.bk-slot{min-height:24px;margin:0 -1px 0 4px;padding:0;contain:inline-size;',
-      '         background:var(--bk-canvas);border-radius:4px 0 0 4px}',
-      /* 嘴巴上緣的凸榫（扣進裡面第一塊的凹槽）；裡面有積木時，下臂往上靠 6px，最後一塊的凸榫才不會露出白底 */
-      '.bk-slot::before{content:"";display:block;width:28.2px;height:6px;margin:0 0 -6px 8.4px;background:var(--c);transform:translateY(-.6px);',
-      '                 clip-path:polygon(0 0,100% 0,22.2px 100%,6px 100%)}',
-      '.bk-slot.bk-has{margin-bottom:-6px;background:linear-gradient(var(--bk-canvas),var(--bk-canvas)) 0 0/100% calc(100% - 6px) no-repeat}',
-      '.bk-c>.bk-foot{position:relative;z-index:-1}',
-      /* 裡面有積木時：凸榫多往下一點（被積木蓋住，不留白線），左邊和上緣墊一條同色的底，積木的缺角才不會露白 */
-      '.bk-slot.bk-has::before{height:8px;margin-bottom:-8px;transform:none;clip-path:polygon(0 0,100% 0,22.2px 6.4px,22.2px 100%,6px 100%,6px 6.4px)}',
-      '.bk-slot.bk-has{background:linear-gradient(var(--c),var(--c)) 0 0/3px 100% no-repeat,linear-gradient(var(--c),var(--c)) 0 0/100% 1px no-repeat,',
-      '                linear-gradient(var(--bk-canvas),var(--bk-canvas)) 0 0/100% calc(100% - 7px) no-repeat;border-radius:0}',
-      /* ★ 2026-12-28 老師：「重複積木無缺角，拼接的時候不順」⇒ 缺角有切，但上下同色（重複接重複、重複包重複）時
-         整個糊在一起，看不出接縫。Scratch 每塊積木都有一條深色邊線 ⇒ 沿著上緣的缺角、C 型的左緣、
-         嘴巴裡最後一塊的下緣各畫一條 1px 深色線。只是畫線，不影響大小和吸附位置。 */
-      '.bk:not(.hat):not(.bk-def)::after{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:var(--d);pointer-events:none;',
-      '  clip-path:polygon(0 3px,3px 0,9px 0,15px 5.4px,30px 5.4px,36px 0,calc(100% - 3px) 0,100% 3px,100% 4.4px,calc(100% - 3.4px) 1px,36.4px 1px,30.4px 6.4px,14.6px 6.4px,8.6px 1px,3.4px 1px,0 4.4px)}',
-      '.bk-c:not(.bk-def)::before{content:"";position:absolute;left:0;top:3px;bottom:9px;width:1px;background:var(--d);pointer-events:none;z-index:1}',
-      '.bk-slot>.bk:nth-last-child(2):not(.bk-c):not(.bk-cap)::before,.bk-slot>.bk-c:nth-last-child(2):not(.bk-cap)>.bk-foot::after{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;',
-      '  background:var(--d);pointer-events:none;clip-path:polygon(0 1px,3px 4px,8.4px 4px,14.4px 10px,30.6px 10px,36.6px 4px,calc(100% - 3px) 4px,100% 1px,100% 0,calc(100% - 3.4px) 3px,36.2px 3px,30.2px 9px,14.8px 9px,8.8px 3px,3.4px 3px,0 0)}',
+      '.bk-slot{min-height:24px;margin:0 0 0 4px;padding:0;contain:inline-size;',
+      '         background:var(--bk-canvas);border-radius:4px 0 0 4px;box-shadow:inset 1px 1px 0 var(--d),inset 0 -1px 0 var(--d)}',
+      /* 裡面有積木：下臂往上靠 6px（最後一塊的凸榫扣進下臂）。左邊墊一條同色的底，積木的圓角才不會露白；上下兩條邊線露在積木沒蓋到的地方 */
+      '.bk-slot.bk-has{margin-bottom:-6px;border-radius:0;box-shadow:none;',
+      '  background:linear-gradient(var(--c),var(--c)) 0 0/4px 100% no-repeat,linear-gradient(var(--d),var(--d)) 0 0/100% 1px no-repeat,',
+      '             linear-gradient(var(--d),var(--d)) 0 calc(100% - 6.8px)/100% 1px no-repeat,linear-gradient(var(--bk-canvas),var(--bk-canvas)) 0 0/100% calc(100% - 7.8px) no-repeat}',
       '.bk-slot.bk-has + .bk-else{padding-top:10px}',
       /* 「否則」那一條：夾在兩個容器中間，用同一個積木色 ——
          要看得出是同一塊積木的一部分，不是兩塊疊在一起。 */
-      '.bk-else{background:var(--c);color:#fff;font-size:13px;font-weight:500;',
+      '.bk-else{position:relative;color:#fff;font-size:13px;font-weight:500;',
       '        padding:4px 12px;line-height:1.4}',
-      '.bk-foot{height:14px;background:var(--c);',
-      '         clip-path:polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 3px) calc(100% - 6px), 36.6px calc(100% - 6px),',
-      '                           30.6px 100%, 14.4px 100%, 8.4px calc(100% - 6px), 3px calc(100% - 6px), 0 calc(100% - 9px))}',
+      '.bk-foot{height:14px}',
 
       /* ★ 積木之間不留縫 —— 有榫頭又有縫會很怪 */
       '.bk-stack>.bk{margin:0}',
@@ -576,7 +659,7 @@
       '.bk + .bk-drop>.bk-shadow{margin-top:-6px}',
       /* ★ 2026-12-16 程式區改成 Scratch 那樣可以自由擺放：每一疊積木各自有位置 */
       '.bk-script.bk-free{position:relative;overflow-x:auto;overflow-y:hidden}',
-      '.bk-seg{position:absolute;width:max-content;min-width:170px}',
+      '.bk-seg{position:absolute;width:max-content;min-width:170px;filter:drop-shadow(0 1px 1px rgba(15,23,42,.2))}',
       '.bk-seg>.bk{margin:0}',
 
       /* ★ 調色盤：分類清單，積木直向排列（和真的 Scratch 一樣） */
@@ -584,13 +667,14 @@
       '        color:#575e75;margin:10px 0 6px}',
       '.bk-cat:first-child{margin-top:0}',
       '.bk-dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto}',
-      '.bk-pal{display:flex;flex-direction:column;gap:8px;align-items:flex-start}',
+      '.bk-pal{display:flex;flex-direction:column;gap:8px;align-items:flex-start;filter:drop-shadow(0 1px 1px rgba(15,23,42,.2))}',
       /* ★ 2026-12-16 操作改善：刪除區、選取、框錯、縮放、座標、清單編輯 */
       '.bk-palbox.bk-trash{background:#fee2e2 !important;outline:2px dashed #ef4444;outline-offset:-2px}',
       '.bk-palbox.bk-trash::before{content:"🗑 放開就刪除";display:block;font-weight:800;color:#b91c1c;font-size:12px;padding:2px 4px 6px}',
-      '.bk.bk-picked,.bk-rep.bk-picked{outline:2px solid #2563eb;outline-offset:1px}',
-      '@keyframes bkbad{50%{outline-color:transparent}}',
-      '.bk.bk-bad,.bk-rep.bk-bad{outline:3px solid #ef4444;outline-offset:2px;animation:bkbad .5s 3}',
+      '.bk.bk-picked{--d:#1e293b !important}',      // 積木是切出來的形狀，外框（outline）會被切掉 ⇒ 換邊線的顏色
+      '.bk-rep.bk-picked{outline:2px solid #2563eb;outline-offset:1px}',
+      '@keyframes bkbad{50%{outline-color:transparent;filter:brightness(1.35)}}',
+      '.bk-rep.bk-bad{outline:3px solid #ef4444;outline-offset:2px}','.bk.bk-bad,.bk-rep.bk-bad{animation:bkbad .5s 3}',
       '.bk-zoom{display:inline-flex;align-items:center;gap:2px;margin-left:auto;font-size:12px;color:#475569}',
       '.bk-zoom button{border:1px solid #cbd5e1;background:#fff;border-radius:6px;min-width:28px;height:28px;font-weight:800;cursor:pointer;color:#334155}',
       '.bk-zoom span{min-width:42px;text-align:center;font-variant-numeric:tabular-nums}',
@@ -683,20 +767,21 @@
       '           padding:5px 10px;font-size:12px;color:#1f2937;max-width:150px;z-index:5}',   // 要在清單面板（z-index 4）上面：第 8、9 關的答案原本被清單蓋住一半
       /* ===== 2026-12-14 下學期全面升級 ===== */
       /* 正在跑的那一塊：整塊變亮黃（積木是 clip-path 切的，外框和陰影都會被切掉，只能換底色） */
-      '.bk.bk-run{--c:#ffd500 !important;color:#3a2e00}',
+      '.bk.bk-run{--c:#ffd500 !important;--d:#c99a00 !important;color:#3a2e00}',
       '.bk.bk-run .bk-in,.bk.bk-run .bk-sel{box-shadow:0 0 0 2px #b38f00}',
       /* 檢查答案指出的那一塊（2026-12-24）：原本只畫紅外框，和上面同一個理由被切掉、看不到 ⇒ 整塊變紅 */
-      '.bk.bk-bad:not(.bk-c){--c:#dc2626 !important;color:#fff}',
+      '.bk-c.bk-bad{--d:#dc2626 !important}','.bk-c.bk-bad:not(.bk-def)::before,.bk-def.bk-bad>.bk-row::before{box-shadow:inset 7px 0 0 #dc2626,inset 0 3px 0 #dc2626}',
+      '.bk.bk-bad:not(.bk-c){--c:#dc2626 !important;--d:#7f1d1d !important;color:#fff}',
       /* 外面包著它的迴圈／如果／定義：上下臂描黃邊 */
-      '.bk.bk-act:not(.bk-def),.bk-def.bk-act>.bk-row{box-shadow:inset 5px 0 0 #ffe34d}',   // 正在跑的迴圈：左邊一條亮黃（原本框在字的外面，看起來像破圖）
-      '.bk.hat.bk-glowhat{--c:#ffd500 !important;color:#3a2e00}',
+      '.bk.bk-act:not(.bk-def)::before,.bk-def.bk-act>.bk-row::before{box-shadow:inset 5px 0 0 #ffe34d}',   // 正在跑的迴圈：左邊一條亮黃（原本框在字的外面，看起來像破圖）
+      '.bk.hat.bk-glowhat{--c:#ffd500 !important;--d:#c99a00 !important;color:#3a2e00}',
       /* 六角形判斷 */
-      '.bk-rep.bk-bool{border-radius:0;padding:2px 13px;box-shadow:none;',
+      '.bk-rep.bk-bool{position:relative;border-radius:0;padding:2px 13px;box-shadow:none;background:var(--d);',
       '  clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%)}',
-      '.bk-hb{display:inline-block;width:38px;height:18px;margin:0 3px;background:rgba(0,0,0,.2);',
-      '  clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%)}',
-      'body.bk-dragging.bk-rep-drag .bk-script .bk-hole.bk-hole-b{box-shadow:none}',
-      'body.bk-dragging.bk-rep-drag .bk-script .bk-hole.bk-hole-b.on .bk-hb{background:#ffd400}',
+      '.bk-rep.bk-bool::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:var(--c);pointer-events:none;z-index:-1;',
+      '  clip-path:polygon(10.4px 1px,calc(100% - 10.4px) 1px,calc(100% - 1.4px) 50%,calc(100% - 10.4px) calc(100% - 1px),10.4px calc(100% - 1px),1.4px 50%)}',
+      '.bk-hb{display:inline-block;width:40px;height:21px;margin:0 3px;background:rgba(0,0,0,.2);',
+      '  clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%)}',
       /* 下拉選單 */
       /* ★ 2026-12-16 下拉選單照 Scratch：積木色再深一點的圓角框、白字、右邊一個 ▾ ——
          一眼看得出「這格是用選的，不是打字的」（老師：變數有兩個就會變成可選擇，標示要清楚）。 */
@@ -713,7 +798,7 @@
       /* 定義：裡面那一塊是「原型」（深一點的粉紅），參數是粉紅色橢圓；呼叫積木的名字就是字，不是白色格子 */
       '.bk-def>.bk-row .bk-in{background:#ff4d6a;color:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}',
       '.bk-def>.bk-row .bk-hole:first-of-type .bk-in{background:#ff3355;border-radius:4px}',
-      '.bk-callname{background:transparent !important;color:#fff !important;padding:3px 2px !important;font-weight:500}',
+      '.bk-callname{box-shadow:none !important;background:transparent !important;color:#fff !important;padding:3px 2px !important;font-weight:500}',
       '.bk-rep .bk-sel{font-size:11px;padding:1px 16px 1px 5px}',
       '.bk-sel.bk-swatch{color:#fff;text-shadow:0 0 2px rgba(0,0,0,.5);border:2px solid #fff;border-radius:4px}',
       /* 積木上的固定字：變數（橘色橢圓）、清單名稱（下拉）、詢問的答案（淺藍橢圓）、數字與文字（白色橢圓） */
@@ -1449,6 +1534,10 @@
         hole.appendChild(renderReporter(v, false, node, idx));
       } else if (menuOf(node.id, idx)) {
         hole.appendChild(renderSelect(node, idx, menuOf(node.id, idx), isTemplate));
+      } else if ((node.id === 'data.var' || node.id === 'arg.param') && idx === 0) {
+        /* ★ 2026-12-28 變數、參數的名字就是字，不是輸入框：原本是（唯讀的）輸入框，**抓著名字拖不動**，
+           學生最自然就是抓名字。參數改名在「定義」上改，這裡會跟著變（renameParam）。 */
+        hole.appendChild(el('span', 'bk-name', v == null || v === '' ? '　' : String(v)));
       } else if ((BOOL_ARGS[node.id] || []).indexOf(idx) >= 0) {
         hole.classList.add('bk-hole-b');                  // 空的判斷格：六角形、不能打字
         hole.appendChild(el('span', 'bk-hb'));
@@ -1456,7 +1545,6 @@
         var i = el('input', 'bk-in' + (kind === '%s' ? ' s' : ''));
         i.value = v == null ? '' : v;
         if (CALL_IDS[node.id] != null && idx === 0) i.classList.add('bk-callname');   // 呼叫積木的名字在 Scratch 就是字
-        if (node.id === 'data.var' && idx === 0) { i.classList.add('bk-callname'); i.readOnly = true; }   // 變數橢圓：名字是固定的（從積木盒拿）
         if (kind === '%n' && !(typeof v === 'string' && v.trim() !== '' && isNaN(Number(v)))) i.type = 'number';     // 先填好文字的（例如 狀態 設為「搬運中」）就當文字格
         /* ⚠️ 橢圓（回報值）裡的空格要用小一號的尺寸。
            這裡不能靠 closest('.bk-rep') 判斷 —— 這個時候
@@ -1479,7 +1567,8 @@
           if (!isTemplate) changed();
         });
         i.addEventListener('blur', function () { i._rem = false; });
-        i.addEventListener('pointerdown', function (e) { e.stopPropagation(); }); // 打字不要觸發拖曳
+        /* 正在打字的格子留給它選字；還沒在打字的格子，按著拖就是拖整塊積木、點一下才是打字（Scratch 也是）——見 press() */
+        i.addEventListener('pointerdown', function (e) { if (document.activeElement === i) e.stopPropagation(); });
         hole.appendChild(i);
       }
       return hole;
@@ -1609,6 +1698,7 @@
       var d = DEFS[node.id], c = CATS[d.tint || d.cat];
       var r = el('span', 'bk-rep' + (BOOL[node.id] ? ' bk-bool' : ''));
       r.style.setProperty('--c', c.color);
+      r.style.setProperty('--d', c.dark || c.color);
       r.draggable = false;
       r.addEventListener('dragstart', function (ev) { ev.preventDefault(); });
       r.dataset.uid = node.uid;
@@ -1623,6 +1713,7 @@
         e.stopPropagation();                       // 不要連帶把外層的整塊積木拖走
         press(e, node, r, isTemplate, owner, oidx);
       });
+      if (!isTemplate) r.addEventListener('contextmenu', function (e) { e.preventDefault(); e.stopPropagation(); ctxMenu(e, node); });
       return r;
     }
 
@@ -1752,7 +1843,9 @@
         seg.style.left = head._pos.x + 'px';
         seg.style.top = head._pos.y + 'px';
         // 疊的最上面也可以接（帽子、定義上面不行）
-        if (DEFS[head.id].shape !== 'hat' && !isDefine(head.id)) { var tz = dropZone(list, g.start); tz._top = head; seg.appendChild(tz); }
+        if (DEFS[head.id].shape === 'reporter') {                           // 單獨放著的橢圓、六角形：上下都不能接積木
+          seg.classList.add('bk-seg-r'); seg.appendChild(renderBlock(head, false)); g.end = g.start;
+        } else if (DEFS[head.id].shape !== 'hat' && !isDefine(head.id)) { var tz = dropZone(list, g.start); tz._top = head; seg.appendChild(tz); }
         for (var i = g.start; i < g.end; i++) {
           seg.appendChild(renderBlock(list[i], false));
           seg.appendChild(dropZone(list, i + 1));
@@ -1865,6 +1958,7 @@
       document.addEventListener('dragstart', stopNativeDrag);
       moveGhost(e);
       if (!isTemplate) redraw();
+      if (isRep) areas().forEach(function (a) { [].slice.call(a.querySelectorAll('.bk-hole')).forEach(function (h) { h.classList.toggle('bk-ok', fits(moving, h)); }); });
       if (from) onMove(e);            // 從「按下後移動」才開始拖：馬上找一次放置點（不必等下一次移動）
 
       document.addEventListener('pointermove', onMove);
@@ -1887,25 +1981,71 @@
        不問瀏覽器任何事，就沒有被誰擋住的問題。
        水平距離只給兩成權重，因為 C 型積木的凹槽是靠縮排區分的，
        主要仍看垂直位置。 */
-    /* 橢圓積木要找的是「空格」，不是積木之間的縫。
-       ⚠️ 不能塞進自己裡面（把一顆積木拖進它自己的空格會變成無限巢狀），
-          也不能塞進調色盤上的樣板。 */
+    /* 橢圓、六角形積木要找的是「格子」，不是積木之間的縫。
+       ★ 2026-12-28 老師：「組裝的完整度特別留意」「將變數放到判斷式內，或是條件的放置也都是重點」⇒ 照 Scratch 重寫：
+         ① 形狀不合的格子不吸：橢圓（變數、數值）放不進六角形的條件格；下拉選單、積木的名字不是格子。
+            （原本不分形狀，變數塞得進「如果」的條件格，也會把「變數〔位置▾〕設為」的選單換掉）
+         ② 比「左端對左端」：手上那一塊的左端 ↔ 格子的左端。抓右邊、抓中間都一樣準。
+            滑鼠直接指著格子也算，但分數差一點 —— 長的條件抓右邊時，滑鼠常常停在隔壁的格子上。
+         ③ 一格套一格時選裡面那一格；空的格子優先（要換掉已經放好的，就對準它放）。
+       ⚠️ 調色盤上的樣板不能放。 */
+    function slotKind(n, idx) {
+      if (menuOf(n.id, idx) || isDefine(n.id) || n.id === 'data.var' || n.id === 'arg.param') return '';
+      var d = DEFS[n.id] || {};
+      if ((d.idArgs || []).indexOf(idx) >= 0 || (d.listArgs || []).indexOf(idx) >= 0) return '';      // 積木、變數、清單的名字
+      return (BOOL_ARGS[n.id] || []).indexOf(idx) >= 0 ? 'bool' : 'value';
+    }
+    function fits(node, h) {
+      if (h._tpl) return false;
+      var k = slotKind(h._node, h._idx);
+      return k === 'value' || (k === 'bool' && !!BOOL[node.id]);
+    }
     function nearestHole(x, y, node) {
-      var pad = 30, best = null, bestD = Infinity;
+      var best = null, bestD = Infinity, k = zoomLv || 1, gx = x - drag.grab.x, gy = y - drag.grab.y + drag.h / 2, bool = !!BOOL[node.id];
       areas().forEach(function (a) {
         [].slice.call(a.querySelectorAll('.bk-hole')).forEach(function (h) {
-          if (h._tpl) return;
+          if (!fits(node, h)) return;
           var b = h.getBoundingClientRect();
           if (!b.width) return;
-          var cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2;
-          /* 滑鼠、或手上那一塊的左端，哪一個近就算哪一個 —— 長的條件積木抓右邊也塞得進去 */
-          var d = Math.min(Math.abs(x - cx) + Math.abs(y - cy),
-                           Math.abs(x - drag.grab.x + b.width / 2 - cx) + Math.abs(y - drag.grab.y + drag.h / 2 - cy));
-          if (d > b.width / 2 + b.height / 2 + pad * 2) return;
+          var cy = (b.top + b.bottom) / 2, full = typeof h._node.args[h._idx] === 'object' && !!h._node.args[h._idx];
+          var dL = Math.sqrt(Math.pow(gx - b.left, 2) * 0.6 + Math.pow(gy - cy, 2));
+          var ox = Math.max(b.left - x, 0, x - b.right), oy = Math.max(b.top - y, 0, y - b.bottom);
+          var d = Math.min(dL, Math.sqrt(ox * ox + oy * oy) + 20 * k);
+          if (full) {                                                            // 裡面還有合適的空格，就不要整個換掉
+            var want = bool ? 'bool' : 'value';
+            d += [].some.call(h.querySelectorAll('.bk-hole'), function (q) { return slotKind(q._node, q._idx) === want && typeof q._node.args[q._idx] !== 'object'; }) ? 34 * k : 24 * k;
+          }
+          if (bool && slotKind(h._node, h._idx) === 'value') d += 22 * k;      // 條件放進數值格：Scratch 可以，但多半是要放六角形那一格
+          for (var up = h.parentNode; up && up !== a; up = up.parentNode) if (up.classList && up.classList.contains('bk-hole')) d -= 3 * k;   // 裡面那一格優先
+          if (h === drag.zone) d -= 5 * k;                                      // 已經吸住的要離遠一點才放開，不會抖
           if (d < bestD) { bestD = d; best = h; }
         });
       });
-      return best;
+      return bestD <= 46 * k ? best : null;
+    }
+    /** 格子裡原本有積木、又放了新的進去：能收進新積木唯一的空格就收進去（條件外面套「且／或」），不能就退到旁邊，不會不見 */
+    function displace(old, neu, z) {
+      if (!old || typeof old !== 'object') return '';
+      var free = [];
+      (neu.args || []).forEach(function (v, i) {
+        var kd = slotKind(neu, i);
+        if (v && typeof v === 'object') return;
+        if (kd === 'bool' ? BOOL[old.id] : kd === 'value' && !BOOL[old.id]) free.push(i);
+      });
+      if (free.length === 1 || (free.length && BOOL[old.id])) { neu.args[free[0]] = old; return ''; }
+      var box = z.closest('.bk-script'), sp = box && box._sp, r = z.getBoundingClientRect(), b = sp && sp.script.getBoundingClientRect(), k = zoomLv || 1;
+      if (!sp) return '';
+      /* 放在那一疊的右邊；右邊放不下就放下面 —— 不要壓在程式上 */
+      var sg = z.closest('.bk-seg'), g = (sg || z).getBoundingClientRect();
+      var gr = g.right + Math.max(0, drag.inner.getBoundingClientRect().width - r.width) + 20 * k, side = gr + 150 * k < b.right;      // 新的比較寬，那一疊會跟著變寬
+      putLoose(sp, old, ((side ? gr : r.left) - b.left) / k + sp.script.scrollLeft, ((side ? r.top : g.bottom + 12 * k) - b.top) / k);
+      return '原本那一塊移到旁邊了，還要用就拖回來，不用就拖回左邊的積木盒。';
+    }
+    /** 把橢圓、六角形積木單獨放在程式區 */
+    function putLoose(sp, node, x, y) {
+      node._pos = { x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)) }; node._brk = true;
+      sp.program.push(node);
+      sortSegs(sp.program);
     }
 
     function nearestZone(x, y, node) {
@@ -2052,6 +2192,7 @@
       document.removeEventListener('dragstart', stopNativeDrag);
       document.body.classList.remove('bk-dragging');
       document.body.classList.remove('bk-rep-drag');
+      [].slice.call(midBox.querySelectorAll('.bk-hole.bk-ok')).forEach(function (h) { h.classList.remove('bk-ok'); });
       if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
       palWrap.classList.remove('bk-trash');
       if (!drag) return;
@@ -2062,7 +2203,7 @@
       /* ★ 2026-12-16 放在空白處 ⇒ 放回原位，不再直接刪掉（國中生很容易手滑）。
          要刪除：拖回左邊積木盒，或點一下積木再按 Delete。從積木盒拖出來沒放好的，就當作沒拿。 */
       /* 沒吸附到接縫、游標在程式區裡 ⇒ 放在那裡自成一疊（Scratch 就是這樣） */
-      var fbox = (!z && !toPal && !cancel && e && !drag.rep) ? areaAt(e.clientX, e.clientY) : null;
+      var fbox = (!z && !toPal && !cancel && e) ? areaAt(e.clientX, e.clientY) : null;
       var fwhy = fbox ? freeOk(fbox, drag.nodes) : '';
       if (fbox && !fwhy) {
         var r0 = fbox.getBoundingClientRect(), zl = zoomLv || 1;
@@ -2089,7 +2230,8 @@
       if (toPal) rejected = '🗑 已刪除（按「↶ 復原」可以拿回來）。';
       if (z) {
         z.classList.remove('on');
-        if (drag.rep) z._node.args[z._idx] = drag.node;    // 塞進空格
+        var moved0 = '';
+        if (drag.rep) { var old = z._node.args[z._idx]; delete drag.node._brk; delete drag.node._pos; z._node.args[z._idx] = drag.node; moved0 = displace(old, drag.node, z); }    // 放進格子
         else {
           var h0 = drag.nodes[0];
           delete h0._brk; delete h0._pos;
@@ -2101,7 +2243,7 @@
         }
       }
       // 沒放在任何放置點 = 丟掉（等於刪除積木）
-      var why = z ? '' : rejected;
+      var why = z ? (moved0 || '') : rejected || (drag.rep && !toPal && !cancel ? '這一塊要放進格子裡，或先放在程式區的空白處。' : '');
       drag.ghost.remove();
       drag = null;
       redraw();
@@ -3393,7 +3535,8 @@
     /** 從程式裡拿掉一塊（C 型連同裡面的；橢圓積木就把那一格清回空白） */
     function removeNode(node) {
       if (DEFS[node.id].shape === 'reporter') {
-        var done = false;
+        var done = SP.some(function (sp) { var at0 = sp.program.indexOf(node); if (at0 >= 0) sp.program.splice(at0, 1); return at0 >= 0; });   // 單獨放著的
+        if (done) return true;
         (function walk(list) {
           (list || []).forEach(function (n) {
             if (done) return;
@@ -3453,8 +3596,16 @@
     function ctxMenu(e, node) {
       closeMenu();
       menuEl = el('div', 'bk-menu');
+      var isR = DEFS[node.id].shape === 'reporter';
       function item2(t, f) { var b = el('button', '', t); b.addEventListener('click', function () { closeMenu(); f(); }); menuEl.appendChild(b); }
-      item2('複製', function () {
+      if (isR) item2('複製', function () {
+        var bx = areaAt(e.clientX, e.clientY), sp0 = bx && bx._sp; if (!sp0) return;
+        remember();
+        var b0 = sp0.script.getBoundingClientRect(), k0 = zoomLv || 1;
+        putLoose(sp0, revive(plain([node]))[0], (e.clientX - b0.left) / k0 + sp0.script.scrollLeft + 16, (e.clientY - b0.top) / k0 + 16);
+        redraw(); changed();
+      });
+      else item2('複製', function () {
         var list = listHolding(node); if (!list) return;
         remember();
         var i = list.indexOf(node), k = tailOf(list, i);
@@ -3468,10 +3619,11 @@
         } else Array.prototype.splice.apply(list, [i + k, 0].concat(copy));
         redraw(); changed();
       });
-      if (node._cm == null) item2('添加註解', function () { remember(); node._cm = ''; redraw(); changed(); focusNote(node.uid); });
+      if (isR) { /* 註解只貼在積木上 */ }
+      else if (node._cm == null) item2('添加註解', function () { remember(); node._cm = ''; redraw(); changed(); focusNote(node.uid); });
       else item2('刪除註解', function () { remember(); delete node._cm; redraw(); changed(); });
       item2('刪除積木', function () {
-        if (!listHolding(node)) return;
+        if (!isR && !listHolding(node)) return;
         remember();
         removeNode(node);
         redraw(); changed();
@@ -3546,9 +3698,11 @@
     var pressed = null;
     function press(e, node, srcEl, isTemplate, owner, oidx) {
       if (e.button != null && e.button !== 0) return;
-      e.preventDefault(); e.stopPropagation();
+      var inp = e.target && e.target.tagName === 'INPUT' ? e.target : null;
+      if (!inp) e.preventDefault();                                     // 按在格子上：先不擋，放開時才知道是要打字還是要拖
+      e.stopPropagation();
       closeMenu();
-      pressed = { x: e.clientX, y: e.clientY, node: node, el: srcEl, tpl: isTemplate, owner: owner, oidx: oidx };
+      pressed = { x: e.clientX, y: e.clientY, node: node, el: srcEl, tpl: isTemplate, owner: owner, oidx: oidx, inp: inp };
       document.addEventListener('pointermove', pressMove);
       document.addEventListener('pointerup', pressUp);
       document.addEventListener('pointercancel', pressCancel);
@@ -3563,9 +3717,10 @@
       if (!pressed) return;
       if (Math.abs(e.clientX - pressed.x) + Math.abs(e.clientY - pressed.y) < 5) return;
       var p = pressed; endPress();
+      if (p.inp) { p.inp.blur(); try { window.getSelection().removeAllRanges(); } catch (er) {} }
       startDrag(e, p.node, p.el, p.tpl, p.owner, p.oidx, { x: p.x, y: p.y });
     }
-    function pressUp() { if (!pressed) return; var p = pressed; endPress(); if (!p.tpl) setPicked(p.node); clickRun(p); }
+    function pressUp() { if (!pressed) return; var p = pressed; endPress(); if (p.inp) return; if (!p.tpl) setPicked(p.node); clickRun(p); }
     function pressCancel() { endPress(); }
 
     /* 把樹展開成一串動作。
@@ -3763,25 +3918,30 @@
       e2.classList.add('bk-bad');
       try { e2.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
     }
+    /* 單獨放著的橢圓、六角形不會跑（Scratch 也是）⇒ 判定、送出時都不算；答錯時才提醒 */
+    function isRepNode(n) { return DEFS[n.id].shape === 'reporter'; }
+    function solidOf(sp) { return wholeOf(sp).filter(function (n) { return !isRepNode(n); }); }
+    function solid() { var out = []; SP.forEach(function (sp) { out = out.concat(solidOf(sp)); }); return out; }
     function check() {
       stats.tries++;
       markBad(null, null);
-      if (!whole().length) { say('程式區還是空的，先從左邊拖幾塊積木過來。'); return; }
+      if (!solid().length) { say('程式區還是空的，先從左邊拖幾塊積木過來。'); return; }
 
       /* opts.judge（新制試做 2026-12-24）：看跑出來的結果，不和標準答案逐塊比。
          回傳 { ok, msg }；沒給就照舊。 */
       if (opts.judge) {
-        var strayAt = -1, allIn = whole();
+        var strayAt = -1, allIn = solid();
         allIn.forEach(function (n, i) { if (strayAt < 0 && n._brk) strayAt = i; });
         var jr = strayAt >= 0 ? { ok: false, msg: '框起來的那一疊沒有接在帽子積木底下，按綠旗不會跑 —— 把它接上去，或拖回左邊積木盒刪掉。' }
-                              : opts.judge(SP.map(function (sp) { return plain(wholeOf(sp)); }));
+                              : opts.judge(SP.map(function (sp) { return plain(solidOf(sp)); }));
         if (!jr.ok && jr.lists) {                              // 出錯的那一組數字直接放上舞台，點角色就看得到哪裡錯
           stopAll(true); world.vars = {}; world.order = [];
           Object.keys(LCFG.lists || {}).forEach(function (k) { world.lists[k] = (jr.lists[k] || []).slice(); });
           renderLists(); refreshMons();
           jr.msg += '（這組數字已經放在舞台上，點機器人看看它怎麼跑。）';
         }
-        say((jr.ok ? '✅ ' : '❌ ') + jr.msg, jr.ok);
+        var lone = !jr.ok && strayAt < 0 && SP.some(function (sp) { return sp.program.some(isRepNode); });
+        say((jr.ok ? '✅ ' : '❌ ') + jr.msg + (lone ? '（程式區還有單獨放著的條件或數值，是不是忘了放進格子裡？）' : ''), jr.ok);
         if (strayAt >= 0) markBad(allIn, [strayAt]);
         else if (!jr.ok) { try { msg.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
         if (!jr.ok) { if (!passed && opts.onWrong) opts.onWrong(stats.tries); return; }
@@ -3790,7 +3950,7 @@
           var pr = stage.getBoundingClientRect();              // 手機、平板直拿時舞台在下面：帶過去看
           if (pr.bottom < 80 || pr.top > (window.innerHeight || 0) - 80) { try { stage.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }
         }
-        if (!passed) { passed = true; if (opts.onPass) opts.onPass(plain(whole()), SP.map(function (sp) { return plain(wholeOf(sp)); }),
+        if (!passed) { passed = true; if (opts.onPass) opts.onPass(plain(solid()), SP.map(function (sp) { return plain(solidOf(sp)); }),
                                                                     { tries: stats.tries, runs: stats.runs, secs: Math.round((Date.now() - stats.t0) / 1000) }); }
         return;
       }
@@ -3800,7 +3960,7 @@
             而在真的 Scratch 裡它們根本沒有先後。 */
       var notes = [];
       for (var k = 0; k < SP.length; k++) {
-        var sp = SP[k], all = wholeOf(sp), ts = targetsOf(sp), hit = null;
+        var sp = SP[k], all = solidOf(sp), ts = targetsOf(sp), hit = null;
         for (var i = 0; i < ts.length && !hit; i++) {
           if (same(all, ts[i].goal, loose)) hit = ts[i];
         }
@@ -3834,7 +3994,7 @@
       /* 第二個參數：每個角色各一份程式（後端重新判定要用，見 judge）。
          第一個參數照舊（全部角色串起來），舊的呼叫端不受影響。 */
       /* 第三個參數：過程紀錄（檢查幾次、執行幾次、花幾秒）—— 後端記下來，教師端可疑紀錄頁用。 */
-      if (!passed) { passed = true; if (opts.onPass) opts.onPass(plain(whole()), SP.map(function (sp) { return plain(wholeOf(sp)); }),
+      if (!passed) { passed = true; if (opts.onPass) opts.onPass(plain(solid()), SP.map(function (sp) { return plain(solidOf(sp)); }),
                                                                   { tries: stats.tries, runs: stats.runs, secs: Math.round((Date.now() - stats.t0) / 1000) }); }
     }
     /** 給一句「差在哪」，不要只說錯 —— 學生看到「錯了」只會亂試。
@@ -3995,7 +4155,7 @@
       _debug: { world: function () { return world; }, actors: function () { return actors; },
                 stage: function () { return { st: st, segs: segs.length }; },
                 speed: function (m) { speedMode = m; speedSel.value = m; } },
-      get program() { return plain(whole()); }
+      get program() { return plain(solid()); }
     };
   }
 
@@ -4030,6 +4190,7 @@
   if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('wheel', function (e) { var t = e.target; if (t && t.type === 'number' && t === document.activeElement) t.blur(); }, { passive: true, capture: true });
 
   global.BLOCKS = {
+    SHAPE: SHAPE,          // 積木外形：下學期互動裡的積木（editlab、paramlab、anglelab）也用這一份
     CATS: CATS,
     DEFS: DEFS,
     mount: mount,

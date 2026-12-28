@@ -109,7 +109,7 @@ try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
 
 section('④ 前端把「每個角色一份程式」交出來');
 const bsrc = read('shared/blocks.js');
-ok(/opts\.onPass\(plain\(whole\(\)\), SP\.map\(function \(sp\) \{ return plain\(wholeOf\(sp\)\); \}\),/.test(bsrc), '★ onPass 第二個參數是每個角色的程式（後端要逐角色判定）');
+ok(/opts\.onPass\(plain\(solid\(\)\), SP\.map\(function \(sp\) \{ return plain\(solidOf\(sp\)\); \}\),/.test(bsrc), '★ onPass 第二個參數是每個角色的程式（後端要逐角色判定）');
 ok(/judge: judge/.test(bsrc), 'BLOCKS.judge 有匯出');
 
 console.log('\n通過 ' + pass + '／失敗 ' + fail);
