@@ -168,6 +168,10 @@
          · 浮水印：截圖會連班級座號一起拍進去（嚇阻＋可追溯）
        ⚠️ 浮水印一定要 pointer-events:none —— 不然它會吃掉選項的點擊，
           那就從「防作弊」變成「這題點不下去」。 */
+    /* 從地圖直接打開某一節：進度讀完之前先不要露出選單（老師 2026-12-28：「會先顯示選單再快速跳到章節?」） */
+    + "#chapter-screen.qz-opening>*{display:none!important}"
+    + "#chapter-screen.qz-opening::before{content:attr(data-opening);display:block;text-align:center;"
+    +   "padding:90px 16px;font-size:20px;font-weight:900;color:#475569}"
     + "#quiz-screen{position:relative;overflow:hidden}"
     + ".qz-mark{position:absolute;inset:0;pointer-events:none;z-index:5;"
     +   "display:flex;align-items:center;justify-content:center;"
@@ -533,12 +537,21 @@
     var m = /[?&]sec=([\w-]+)/.exec(window.location.search || '');
     return m && Object.prototype.hasOwnProperty.call(NODES, m[1]) ? m[1] : null;
   })();
+  /* 選單先收著、寫「正在打開…」；最多 8 秒，網路太慢就把選單還給學生自己點 */
+  function coverMenu() {
+    var scr = $('chapter-screen');
+    if (!linked || !scr) return;
+    scr.setAttribute('data-opening', '📖 正在打開「' + NODES[linked].title + '」…');
+    scr.classList.add('qz-opening');
+    setTimeout(function () { if (linked) { linked = null; uncoverMenu(); } }, 8000);
+  }
+  function uncoverMenu() { var scr = $('chapter-screen'); if (scr) scr.classList.remove('qz-opening'); }
   function openLinked() {
     var id = linked, scr = $('chapter-screen'); linked = null;
     if (!id) return;
     try { window.history.replaceState(null, '', window.location.pathname); } catch (e) { /* 改不了網址就算了 */ }
-    if (!scr || scr.classList.contains('hidden') || !$('action-modal').classList.contains('hidden')) return;   // 學生已經自己點了
-    openChapter(id);
+    if (!scr || scr.classList.contains('hidden') || !$('action-modal').classList.contains('hidden')) { uncoverMenu(); return; }   // 學生已經在別的畫面了
+    Promise.resolve(openChapter(id)).then(uncoverMenu, uncoverMenu);      // 打開了、或擋下來了，選單才露出來
   }
 
   /* ── 闖關路線（11502，老師 2026-11-18；判斷在 shared/route.js）──
@@ -598,7 +611,7 @@
     var getMod = window.REPORT.get
       ? Promise.resolve(window.REPORT.get(C.moduleId)).catch(function () { return null; })
       : Promise.resolve(null);
-    Promise.all([window.REPORT.history(C.moduleId, id), getMod]).then(function (r) {
+    return Promise.all([window.REPORT.history(C.moduleId, id), getMod]).then(function (r) {
       var list = r[0], full = bestStar(r[1], id) >= 3;
       recent = (list || []).slice(0, KEEP);
       if (!recent.length && !full) { proceedToStudy(id); return; }
@@ -1583,6 +1596,7 @@
      =================================================================== */
   render();
   bind();
+  coverMenu();
 
   // 快速通道：闖關基地已快取身分時直接進章節頁，不讓學生看到「正在確認身分…」
   var cached = (window.SSO && window.SSO.me) ? window.SSO.me() : null;
