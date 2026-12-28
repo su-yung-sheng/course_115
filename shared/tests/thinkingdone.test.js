@@ -145,5 +145,16 @@ section('★ 語法（JSX 要編譯得過）');
 
 }
 
+/* 老師 2026-12-28：「由學習地圖進入運算思維,就沒有證書的選單了?」—— 視窗窄於 1024 時，證書那一塊被切掉又捲不到 */
+{
+  const T = require('fs').readFileSync(require('path').join(__dirname, '..', '..', '11502', 'thinking.html'), 'utf8');
+  const main = (T.match(/<main className="([^"]+)"/) || [])[1] || '';
+  ok(/overflow-y-auto/.test(main) && !/(^|\s)overflow-hidden/.test(main), '★★ 11502 運算思維：窄視窗整頁可以捲（「我的證書」不會被切掉）');
+  ok(/<section className="contents lg:flex/.test(T) && /order-1[^"]*"[\s\S]{0,4500}我的證書/.test(T) && /<aside className="order-2/.test(T), '★ 窄視窗時「我的證書／證書製作」排在挑戰清單上面');
+  /* 老師 2026-12-28：「一次顯示全部,會不會有人一口氣做超過五個?這個五個怎麼統計?」 */
+  ok(/selectedChallenge && capped \? \(/.test(T) && /routeStop && !\(isDone && isDone\(matched\.id\)\)/.test(T), '★★ 滿 5 題 ⇒ 其他題目打不開；沒關掉的上傳視窗也不能接著傳第 6 張');
+  ok(/'任選 ' \+ routeMax \+ ' 題・已完成 '/.test(T), '★ 清單上寫「任選 5 題・已完成 n」');
+}
+
 console.log('\n通過 ' + pass + '／失敗 ' + fail);
 process.exit(fail ? 1 : 0);

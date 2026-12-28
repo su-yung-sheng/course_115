@@ -423,7 +423,7 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
              見 shared/ocrclient.js 的 levelFromFilename）。
            ★★ 這一份和 11501/thinking.html 是**同一套流程**，
               兩邊要一起改 —— 這個 repo 已經在「只改一邊」上吃過好幾次虧。 */
-        const CertVerificationModal = ({ onClose, user, challenges, studyTime, onComplete, onOpenCerts }) => {
+        const CertVerificationModal = ({ onClose, user, challenges, studyTime, onComplete, onOpenCerts, routeStop, isDone }) => {
             // 設定集中在 config.js（換網址、換密碼只改那一支）
             /* ⚠️ 運算思維走 OCR_SERVER_URL（沒設就退回 SERVER_URL）。
                OCR 會把 CPU 吃滿，和 Scratch 批改擠在同一台時，
@@ -621,6 +621,10 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
                  因為後端處理完就刪檔。 */
             const startAnalysis = async () => {
                 if(!selectedFile || !matched) return;
+                /* 闖關路線到上限（Stage 2 任選 5 題）：這個視窗過關之後不會自己關，
+                   原本接著選下一張還是傳得出去 ⇒ 送出前再看一次（老師 2026-12-28）。
+                   ⚠️ 只擋「還沒送出的」；已經送出、後端判定通過的照樣補記，不會白做。 */
+                if(routeStop && !(isDone && isDone(matched.id))) { setResult({ status: 'error', msg: routeStop }); return; }
                 if(!GAS_URL) {
                     setResult({ status: 'error',
                         msg: "這一頁還沒設定截圖上傳位置（GAS_UPLOAD_URL）—— 請告訴老師，不是你的問題。" });
@@ -1637,7 +1641,7 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
                 setSelectedChallenge(challenge);
                 /* 已經拿到這一關的證書 ⇒ 只選取（右邊顯示本班通關人數），不開遊戲。 */
                 if (isDone(challenge.id)) return;
-                /* 闖關路線到上限 ⇒ 還沒拿到的關卡先不開遊戲（上面的橫幅會說還差什麼） */
+                /* 闖關路線到上限 ⇒ 還沒拿到的關卡先不開遊戲（右邊和上面的橫幅會說還差什麼） */
                 if (capped) return;
                 const width = 1024;
                 const height = 768;
@@ -1684,7 +1688,7 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
                     {/* ⚠️ 2026-09-03 起**不傳 challenge**：關卡由截圖檔名判定。
                         傳整份 challenges 是給它兩件事用的：認關卡、把排隊清單
                         裡的檔名翻成關卡名。⇒ 對照表仍然只有這一份。 */}
-                    {showCertModal && <CertVerificationModal onClose={() => setShowCertModal(false)} user={user} challenges={challenges} studyTime={studyTime} onComplete={handleChallengeComplete} onOpenCerts={() => setShowMyCertsModal(true)} />}
+                    {showCertModal && <CertVerificationModal onClose={() => setShowCertModal(false)} user={user} challenges={challenges} studyTime={studyTime} onComplete={handleChallengeComplete} onOpenCerts={() => setShowMyCertsModal(true)} routeStop={capped ? routeMsg : ''} isDone={isDone} />}
                     
                     {showMyCertsModal && <MyCertificatesModal onClose={() => setShowMyCertsModal(false)} user={user} completedChallenges={completedChallenges} completedDates={completedDates} completedImages={completedImages} challenges={challenges} />}
                     
@@ -1692,7 +1696,7 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
 
                     <header className="bg-white shadow-sm z-10 shrink-0">
                         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex justify-between items-center">
-                            <div className="flex items-center space-x-2">
+                            <div className="flex items-center space-x-2 ml-28 2xl:ml-0">
                                 <div className="bg-green-600 p-2 rounded-lg"><Icons.Award className="w-6 h-6 text-white" /></div>
                                 <span className="text-xl font-bold text-slate-800 hidden sm:block">運算思維挑戰</span>
                             </div>
@@ -1704,21 +1708,24 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
                         </div>
                     </header>
 
-                    <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col lg:flex-row gap-6 overflow-hidden">
-                        <aside className="w-full lg:w-1/3 xl:w-1/4 flex flex-col gap-4 h-full">
-                            <div className="bg-white rounded-xl shadow-sm overflow-hidden flex flex-col h-full border border-slate-200">
+                    {/* ⚠️ 視窗窄於 1024（分割視窗、網頁放大 150%、平板、手機）時是上下排：整頁要能捲，
+                        而且「我的證書／證書製作」排在清單上面。原本 overflow-hidden 把它切掉、又捲不到（老師 2026-12-28）。 */}
+                    <main className="flex-1 min-h-0 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col lg:flex-row gap-4 lg:gap-6 overflow-y-auto lg:overflow-hidden">
+                        <aside className="order-2 lg:order-none w-full lg:w-1/3 xl:w-1/4 flex flex-col gap-4 shrink-0 lg:shrink lg:h-full">
+                            <div className="bg-white rounded-xl shadow-sm overflow-hidden flex flex-col lg:h-full border border-slate-200">
                                 <div className="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
                                     <h2 className="font-bold text-slate-700 flex items-center">
                                         <Icons.BookOpen className="w-5 h-5 mr-2 text-green-500" />挑戰清單
                                     </h2>
-                                    <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full font-medium">共 {challenges.length} 題</span>
+                                    <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full font-medium">{routeMax > 0 && routeMax < challenges.length ? '任選 ' + routeMax + ' 題・已完成 ' + Math.min(doneCount, routeMax) : '共 ' + challenges.length + ' 題'}</span>
                                 </div>
                                 <div className="overflow-y-auto p-2 space-y-2 flex-1">
                                     {challenges.map((challenge) => (
                                         <button
                                             key={challenge.id}
                                             onClick={() => handleOpenChallenge(challenge)}
-                                            className={`w-full text-left p-4 rounded-lg transition-all duration-200 flex items-center justify-between group ${selectedChallenge?.id === challenge.id ? 'bg-green-600 text-white shadow-md' : 'hover:bg-green-50 text-slate-700'}`}
+                                            title={capped && !isDone(challenge.id) ? routeMsg : ''}
+                                            className={`w-full text-left p-4 rounded-lg transition-all duration-200 flex items-center justify-between group ${capped && !isDone(challenge.id) ? 'opacity-50 cursor-not-allowed ' : ''}${selectedChallenge?.id === challenge.id ? 'bg-green-600 text-white shadow-md' : 'hover:bg-green-50 text-slate-700'}`}
                                         >
                                             <div>
                                                 <div className={`font-bold text-lg sm:text-xl ${selectedChallenge?.id === challenge.id ? 'text-white' : 'text-slate-800'}`}>
@@ -1735,6 +1742,8 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
                                             {/* ★ 已通關點了不會開遊戲 ⇒ 圖示不要再是「播放」。 */}
                                             {isDone(challenge.id)
                                                 ? <i className={`fa-solid fa-users text-lg ${selectedChallenge?.id === challenge.id ? 'text-white' : 'text-slate-300 group-hover:text-emerald-500'}`} title="查看本班通關人數"></i>
+                                                : capped
+                                                ? <span className="text-lg" aria-label="還沒開放">🔒</span>
                                                 : <Icons.Play className={`w-6 h-6 ${selectedChallenge?.id === challenge.id ? 'text-white' : 'text-slate-300 group-hover:text-green-400'}`} />}
                                         </button>
                                     ))}
@@ -1742,8 +1751,8 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
                             </div>
                         </aside>
 
-                        <section className="flex-1 flex flex-col gap-4 h-full">
-                            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 shrink-0">
+                        <section className="contents lg:flex lg:flex-1 lg:flex-col lg:gap-4 lg:h-full">
+                            <div className="order-1 lg:order-none bg-white rounded-xl shadow-sm border border-slate-200 p-6 shrink-0">
                                 <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
                                     <div className="flex items-center space-x-4">
                                         <div className="bg-green-100 p-3 rounded-full"><Icons.User className="w-8 h-8 text-green-600" /></div>
@@ -1802,7 +1811,7 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
                                 </div>
                             </div>
 
-                            <div className="flex-1 bg-white rounded-xl shadow-sm border border-slate-200 relative overflow-hidden flex items-center justify-center min-h-[200px]">
+                            <div className="order-3 lg:order-none shrink-0 lg:shrink lg:flex-1 bg-white rounded-xl shadow-sm border border-slate-200 relative overflow-hidden flex items-center justify-center min-h-[200px]">
                                 {selectedChallenge && isDone(selectedChallenge.id) ? (
                                     <div className="text-center text-slate-500 p-8">
                                         <div className="bg-emerald-50 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6"><i className="fa-solid fa-trophy text-4xl text-emerald-500"></i></div>
@@ -1814,6 +1823,11 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
                                             </div>
                                         )}
                                         <p className="text-xs text-slate-400">已拿到證書的關卡不會再開啟遊戲視窗</p>
+                                    </div>
+                                ) : selectedChallenge && capped ? (
+                                    <div className="text-center text-slate-500 p-8">
+                                        <div className="text-5xl mb-4">🔒</div>
+                                        <p className="text-lg font-bold text-slate-700">「{selectedChallenge.title}」還沒開放</p>
                                     </div>
                                 ) : selectedChallenge ? (
                                     <div className="text-center text-slate-500 p-8">
@@ -1835,12 +1849,12 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
                                 ) : (
                                     <div className="text-center text-slate-400">
                                         <Icons.BookOpen className="w-16 h-16 mx-auto mb-4 text-slate-200" />
-                                        <div className="text-lg font-medium text-slate-500">請選擇左側挑戰開始學習</div>
+                                        <div className="text-lg font-medium text-slate-500">請從挑戰清單選一題開始</div>
                                     </div>
                                 )}
                             </div>
 
-                            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col sm:flex-row justify-between items-center gap-4 shrink-0">
+                            <div className="order-4 lg:order-none bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col sm:flex-row justify-between items-center gap-4 shrink-0">
                                 <div className="flex items-center space-x-3">
                                     <Icons.Calendar className="w-6 h-6 text-green-500" />
                                     <div>
