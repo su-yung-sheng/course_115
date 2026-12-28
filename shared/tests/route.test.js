@@ -143,7 +143,7 @@ section('⑫b 學習地圖（老師 2026-12-10：入口一眼看到進度）');
   ok(/✅/.test(cards[1].split('閱讀 6-2')[0].slice(-200)) && /⭐2/.test(cards[1]), '　閱讀 6-2 已完成（1⭐ 以上）');
   ok(!/href="level\.html\?unit=6-2-1"/.test(h) && /第 6 關 選擇排序法/.test(cards[1]), '★★★ 先做還沒完成 ⇒ Stage 2 的程式關卡鎖住、點不進去（和路線同一份判斷）');
   ok(/第 5 關 排隊比高矮<span[^>]*>（體驗）/.test(cards[1]), '　不交作品的關標「體驗」');
-  ok(!/href=/.test(cards[2]) && !/href=/.test(cards[3]), '★★ 還沒到的 Stage 3、Final 沒有任何連結');
+  ok(!/href=/.test(cards[2]) && !/href=/.test(cards[3].split('看全部')[0]), '★★ 還沒到的 Stage 3、Final 沒有任何連結');
   ok(/第五章 整章挑戰/.test(cards[3]) && /第六章 整章挑戰/.test(cards[3]), '　Final 是兩個整章挑戰');
   ok(/下一道門/.test(h) && /運算思維再完成 2 題/.test(h), '★★ 最下面照舊講還差什麼');
   ok(/徽章 1 \/ 4/.test(h), '　徽章數 1/4');
@@ -153,6 +153,36 @@ section('⑫b 學習地圖（老師 2026-12-10：入口一眼看到進度）');
   const r1 = R.evaluate(RT, { unitStars: {} }, CFG.UNITS), h1 = board(r1, {}, null);
   ok(/你在這裡/.test(h1.split('relative rounded-2xl border-2')[1]) && /href="level\.html\?unit=4-2-1"/.test(h1) && /徽章 0 \/ 4/.test(h1),
      '★ 開學第一天：在 Stage 1，第 1 關可以點，徽章 0');
+}
+section('⑫c 基地頁只留一套入口（老師 2026-12-28：「為什麼會同時看到學習地圖 & 舊選單介面?」）');
+{
+  const src = hub.slice(hub.indexOf('const ON_MAP'), hub.indexOf('\n    function render('));
+  const F = new Function('window', 'ROUTE', 'GRADING', src + '\nreturn { next: routeNext, board: stageBoard, onMap: ON_MAP };')(w, R, w.GRADING);
+  const run = (doc, ros, all) => { const d = R.fromProgress(doc, ros, CFG); return F.next(R.evaluate(RT, Object.assign(d, { openAll: !!all }), CFG.UNITS), doc, ros); };
+  const U = ids => ({ unitStars: ids.reduce((o, x) => (o[x] = 2, o), {}) }), S1 = ['4-2-1', '4-2-2', '4-2-3', '4-3-1'];
+  const T = n => ({ units: Array.from({ length: n }).reduce((o, _, i) => (o[i + 1] = { star: 1 }, o), {}) }), E = ids => ({ units: ids.reduce((o, x) => (o[x] = { star: 1 }, o), {}) });
+  const M = (sc, th, et) => ({ modules: { scratch: sc || {}, thinking: th || {}, ethics: et || {} } });
+  let n = run({}, null);
+  ok(n.href === 'level.html?unit=4-2-1' && /第 1 關/.test(n.title), '★★ 剛開學：直接連到第 1 關，不是程式設計的總覽');
+  ok(run(M(U(['4-2-1'])), null).href === 'level.html?unit=4-2-2', '★★ 過了第 1 關 ⇒ 第 2 關');
+  n = run(M(U(S1)), null);
+  ok(n.href === 'thinking.html' && /Stage 2/.test(n.stage), '★★ Stage 1 做完 ⇒ 先做運算思維（和地圖的「① 先做」同一個順序）');
+  ok(/閱讀 6-2/.test(run(M(U(S1), T(5)), null).title), '　運算思維 5 題 ⇒ 閱讀 6-2');
+  ok(run(M(U(S1), T(5), E(['6-2'])), null).href === 'level.html?unit=6-1-1', '　先做都好了 ⇒ 第 5 關');
+  const full = M(Object.assign(U(CFG.UNITS.map(u => u[0])), { play: { '6-1-1': 1, '6-3-3': 1 } }), T(10), E(['6-1', '6-2', '6-3', '5-1', '5-2', '5-3', '5-4', '5-5']));
+  ok(/整章挑戰/.test(run(full, null).title), '　三個 Stage 都做完 ⇒ 整章挑戰');
+  full.modules.ethics = E(['6-1', '6-2', '6-3', '5-1', '5-2', '5-3', '5-4', '5-5', '5-all', '6-all']);
+  ok(run(full, null) === null, '★ 全部做完 ⇒ 沒有下一關');
+  ok(run(M(), { stage_pass: 3 }).title.indexOf('運算思維') === 0, '★ 老師放行到 Stage 3 ⇒ 從 Stage 3 開始建議，不叫他回去做第 1 關');
+  ok(run(M(U(['4-2-1'])), null, true).href === 'level.html?unit=4-2-2', '　備課模式：照地圖順序');
+  /* 建議的那一關一定要點得進去：隨機進度跑 400 次，連結一定出現在地圖上 */
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; let bad = 0;
+  for (let k = 0; k < 400; k++) { const doc = M(U(CFG.UNITS.map(u => u[0]).filter(() => rnd() < .6)), T(Math.floor(rnd() * 11)), E(['6-1', '6-2', '6-3', '5-1', '5-2', '5-3'].filter(() => rnd() < .6))), ros = rnd() < .3 ? { stage_pass: 1 + Math.floor(rnd() * 4) } : null;
+    const rt = R.evaluate(RT, Object.assign(R.fromProgress(doc, ros, CFG), { openAll: false }), CFG.UNITS), x = F.next(rt, doc, ros); if (x && !F.board(rt, doc, ros).split('看全部')[0].includes('href="' + x.href + '"')) bad++; }
+  ok(!bad, '★★★ 建議的那一關，地圖上一定也是開著的（400 種進度）', bad);
+  ok(F.onMap.join() === 'scratch,ethics,thinking' && /const onCards = RT \? MODULES\.filter\(m => !ON_MAP\.includes\(m\.id\)\) : MODULES;/.test(hub) && /const cards = onCards\.map/.test(hub), '★★ 地圖上有的三張卡不再重複，只留專題；沒有路線的學期照舊');
+  const b1 = F.board(R.evaluate(RT, { unitStars: {} }, CFG.UNITS), {}, null).split('看全部')[1];
+  ok(/scratch\.html/.test(b1) && !/social\.html|thinking\.html/.test(b1), '★ 看全部：還沒開放的閱讀測驗、運算思維不給連結');
 }
 ok(/isOpenNow = m => \(.*\) && !routeLocked\(m\)/.test(hub), '★ 「建議下一關」不會指到被路線鎖住的模組');
 for (const f of ['11502/scratch.html', '11502/level.html']) {

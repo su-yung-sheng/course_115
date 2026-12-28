@@ -574,6 +574,35 @@
        目前所在的那一站插「📍 你在這裡」，完成的站換成 🎖️ 徽章，最下面照舊是「下一道門：還差什麼」。
        ⚠️ 只是畫面：開不開放、完成了沒，全部由 shared/route.js 決定（RT.units／RT.sections／ROUTE.unitDone），
           這裡不另外判斷，和關卡頁、閱讀測驗、運算思維用的是同一份規則。 */
+    /* 地圖上已經有入口的模組（老師 2026-12-28：「為什麼會同時看到學習地圖 & 舊選單介面?」→ 照建議整理）
+       ⇒ 有路線的時候，下面不再放這三張卡，只留地圖上沒有的（智慧家居機電專題）。
+       沒有路線（ROUTE 沒設）就照舊四張都放。 */
+    const ON_MAP = ['scratch', 'ethics', 'thinking'];
+
+    /* 「建議下一關」：照地圖的順序，第一個開放中、還沒完成的任務，直接連到那一關。
+       ⚠️ 開不開放、完成了沒，一樣只看 shared/route.js；地圖都做完了回 null。
+       老師放行過的學生從放行到的那一站開始找，那一站之後都做完了，才回頭找前面沒做的。 */
+    function routeNext(rt, doc, roster){
+      const C = window.CONFIG, R = C.ROUTE, d = ROUTE.fromProgress(doc || {}, roster, C);
+      const U = C.UNITS || [], SEC = { '5':'第五章 整章挑戰', '6':'第六章 整章挑戰' };
+      const unit = id => { const i = U.findIndex(u => u[0] === id);
+        return { done: ROUTE.unitDone(id, d), open: rt.openAll || !!rt.units[id], icon:'🐱',
+                 title:`第 ${i + 1} 關 ${(U[i] || [id, id])[1]}`, href:'level.html?unit=' + encodeURIComponent(id) }; };
+      const sec = id => ({ done: (Number(d.secStars[id]) || 0) >= 1, open: rt.openAll || !!rt.sections[id], icon:'⚖️',
+                 title: /-all$/.test(id) ? SEC[id.charAt(0)] : `閱讀 ${id}`, href:'social.html' });
+      const think = need => ({ done: d.thinking >= need, open: rt.openAll || rt.thinkingMax >= need, icon:'🧠',
+                 title:`運算思維 ${need === 5 ? '任選 5 題' : '做滿 10 題'}（已完成 ${Math.min(d.thinking, need)} 題）`, href:'thinking.html' });
+      const stops = R.stages.map((st, i) => ({ name:`${st.icon} Stage ${i + 1} ${st.name}`,
+          list: [].concat(st.thinking ? [think(st.thinking)] : [], (st.sections || []).map(sec), (st.units || []).map(unit), (st.extraSections || []).map(sec)) }))
+        .concat([{ name:`${R.final.icon} ${R.final.name}`, list: (R.final.challenges || []).map(sec) }]);
+      const from = rt.stagePass ? Math.min(rt.stage, stops.length) - 1 : 0;
+      for (const st of stops.slice(from).concat(stops.slice(0, from))) {
+        const x = st.list.find(t => !t.done && t.open);
+        if (x) return { stage: st.name, icon: x.icon, title: x.title, href: x.href };
+      }
+      return null;
+    }
+
     function stageBoard(rt, doc, roster){
       const C = window.CONFIG, R = C.ROUTE, NS = R.stages.length;
       const d = ROUTE.fromProgress(doc || {}, roster, C);
@@ -682,6 +711,12 @@
             <div class="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">${pins}</div>
           </div>
           <div class="mt-2 text-[11px] text-slate-400">✅ 完成（點了可以回去複習）　▶️ 開放中（點了直接去做）　🔒 還沒開　· 程式 2⭐ 算完成，閱讀測驗 1⭐ 算完成</div>
+          <div class="mt-3 flex items-center gap-2 flex-wrap text-xs font-bold">
+            <span class="text-slate-400">看全部：</span>
+            <a href="scratch.html" class="px-2.5 py-1 rounded-full border border-orange-200 bg-orange-50 text-orange-800 hover:bg-orange-100">🐱 程式設計（作品星、概念星）</a>
+            ${Object.keys(rt.sections).length ? `<a href="social.html" class="px-2.5 py-1 rounded-full border border-pink-200 bg-pink-50 text-pink-800 hover:bg-pink-100">⚖️ 閱讀測驗</a>` : ''}
+            ${rt.thinkingMax > 0 ? `<a href="thinking.html" class="px-2.5 py-1 rounded-full border border-green-200 bg-green-50 text-green-800 hover:bg-green-100">🧠 運算思維</a>` : ''}
+          </div>
           ${tip}
         </section>`;
     }
@@ -749,6 +784,8 @@
                                      || (m.id === 'thinking' && !(RT.thinkingMax > 0)));
       const nextModule = MODULES.find(m => isOpenNow(m) && (cardData(m,mods).status || 'todo') !== 'pass');
       const allDone = !nextModule;
+      const goNext = RT ? routeNext(RT, data, isDemo ? null : state.roster) : null;      // 有路線：直接指到那一關
+      const onCards = RT ? MODULES.filter(m => !ON_MAP.includes(m.id)) : MODULES;        // 有路線：只放地圖上沒有的
 
       /* 卡片尺寸依數量調整。
          上學期只有 4 張，用原本的小卡會在寬版面裡顯得空盪；
@@ -763,10 +800,10 @@
             tag:'text-[11px]', badge:'text-[11px]', go:'text-xs',
             wrap:'max-w-3xl', gap:'gap-6' };
 
-      const cards = MODULES.map(m=>{
+      const cards = onCards.map(m=>{
         const d = cardData(m, mods);
         const st = STATUS[d.status] || STATUS['todo'];
-        const isNext = nextModule && m.id === nextModule.id;
+        const isNext = !goNext && nextModule && m.id === nextModule.id;
         const showStars = (d.stars||0) > 0;
         const starsHtml = d.labScore
           ? `<div class="text-indigo-700 ${roomy?'text-base':'text-sm'} font-black mt-1">🔧 專題 ${d.labScore.total}／100 分<span class="font-bold opacity-70">　完成 ${d.labScore.done}／5 節</span></div>`
@@ -1010,9 +1047,19 @@
 
           ${cmCard}
 
+          ${goNext ? `
+            <a href="${goNext.href}" class="block mb-6 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl p-4 sm:p-5 shadow-md transition flex items-center justify-between gap-3 pop">
+              <div>
+                <div class="text-xs font-bold text-indigo-200 mb-0.5">👉 建議下一關 · ${goNext.stage}</div>
+                <div class="text-lg font-black">${goNext.icon} ${goNext.title}</div>
+              </div>
+              <span class="text-2xl flex-shrink-0">開始 →</span>
+            </a>` : ''}
+
           ${RT ? stageBoard(RT, data, isDemo ? null : state.roster) : ''}
 
-          ${nextModule ? `
+          ${goNext ? '' : RT ? `
+            <div class="mb-8 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-2xl p-4 text-center font-black shadow-sm">🏆 學習地圖全部完成！還可以回去做變化題加星，或試試下面的延伸挑戰。</div>` : nextModule ? `
             <a href="${nextModule.href}" class="block mb-8 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl p-4 sm:p-5 shadow-md transition flex items-center justify-between gap-3 pop">
               <div>
                 <div class="text-xs font-bold text-indigo-200 mb-0.5">👉 建議下一關</div>
@@ -1022,7 +1069,8 @@
             </a>` : `
             <div class="mb-8 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-2xl p-4 text-center font-black shadow-sm">🏆 太厲害了，所有關卡都通關了！</div>`}
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 ${SZ.gap} pb-12 ${SZ.wrap} mx-auto">
+          ${RT ? `<h2 class="text-lg font-black text-slate-700 mb-4 text-center">💡 延伸挑戰 <span class="text-xs font-bold text-slate-400">不在地圖上，不計星星</span></h2>` : ''}
+          <div class="grid grid-cols-1 ${onCards.length > 1 ? 'sm:grid-cols-2 ' + SZ.wrap : 'max-w-lg'} ${SZ.gap} pb-12 mx-auto">
             ${cards}
           </div>
 

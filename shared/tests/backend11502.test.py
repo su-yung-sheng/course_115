@@ -25,6 +25,16 @@ def cell(prefix):
             return s
     return ''
 
+# ★ 2026-12-28 老師上傳到 Colab：「偵測到不支援的換行字元，已替換成標準形式」——
+#    字串裡直接寫了 U+2028／U+2029，Colab 換成真的換行，字串就斷掉，步驟 2 寫出來的程式語法錯誤。
+#    ⇒ 這種字元一律寫成跳脫（\\u2028）。兩本筆記本都掃，也模擬 Colab 替換之後還能不能編譯。
+section('上傳到 Colab 不會被改壞')
+import re as _re
+for _f in ('11502/backend.ipynb', 'shared/backend.ipynb'):
+    _bad = [i for i, c in enumerate(json.load(io.open(os.path.join(ROOT, *_f.split('/')), encoding='utf-8'))['cells'])
+            if _re.search('[\\u2028\\u2029\\x85\\x0b\\x0c]|\\r', ''.join(c['source']))]
+    ok(not _bad, '★★ ' + _f + ' 沒有 Colab 會自動替換的特殊換行字元' + ('　←　第 %s 格' % _bad if _bad else ''))
+
 # 假的 google.genai：批改引擎第一行就 from google import genai（本機沒有，也不需要真的呼叫）
 _g = types.ModuleType('google'); _ga = types.ModuleType('google.genai'); _gt = types.ModuleType('google.genai.types')
 _ga.Client = type('Client', (), {'__init__': lambda self, *a, **k: None}); _ga.types = _gt; _g.genai = _ga

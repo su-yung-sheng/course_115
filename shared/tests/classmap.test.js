@@ -72,7 +72,7 @@ ok(CFG.COLLECTIONS.CLASSMAP === '11502-classmap', 'config.js 有集合名稱');
 for (const [f, h] of [['hub', hub], ['teacher', te]])
   ok(/<script src="content\/classmap\.js"><\/script>\s*<script src="\.\.\/shared\/classmap\.js"><\/script>/.test(h), f + ' 載入故事和 shared/classmap.js');
 ok(/getDoc\(doc\(db, col, state\.cls\)\)/.test(hub) && /loadClassMap\(\);/.test(hub), '★★ 闖關基地只讀自己這一班（state.cls）');
-ok(/\$\{cmCard\}\s*\$\{RT \? stageBoard/.test(hub), '　小卡在學習地圖上面');
+ok(hub.indexOf('${cmCard}') > 0 && hub.indexOf('${cmCard}') < hub.indexOf('${RT ? stageBoard'), '　小卡在學習地圖上面');
 ok(/localStorage\.setItem\(classMapKey\(\)/.test(hub) && /try\s*\{\s*const v = localStorage\.getItem/.test(hub), '　「看過第幾章」存在這台電腦（包 try，讀不到不影響）');
 ok(/syncClassMap\(\);/.test(te) && /\.set\(\{ cls, done: sm\.done, total: sm\.total, students: sm\.students,\s*chapter: CLASSMAP\.progress\(CLASS_STORY, sm\)\.cur, updated_at: Date\.now\(\) \}, \{ merge: true \}\)/.test(te),
    '★★★ 教師端載入時寫各班加總 —— 只有數字（完成數、總數、人數、第幾章、更新時間）');

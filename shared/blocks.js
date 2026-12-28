@@ -725,6 +725,8 @@
       '           background-image:radial-gradient(#d9d9d9 1px, transparent 1px);',
       '           background-size:22px 22px;border:1px solid #e5e7eb}',
       'body.bk-dragging .bk-script{border-color:#4c97ff}',
+      /* 2026-12-28：沒抓準積木、從空白處拖過去，整片文字會反白成藍色 ⇒ 積木盒和程式區不給選字（輸入格照常） */
+      '.bk-palbox,.bk-script{user-select:none;-webkit-user-select:none}.bk-script input,.bk-palbox input{user-select:text;-webkit-user-select:text}',
       '.bk-defarea{min-height:120px}',
       '.bk-tagv{position:absolute;transform:translateX(-50%);background:#fff;border:1.5px solid #f59e0b;color:#92400e;border-radius:7px;font-size:11px;font-weight:900;padding:0 5px;white-space:nowrap;pointer-events:none}',
       '.bk-empty{color:#9aa0b4;font-size:13px;text-align:center;padding:34px 8px;pointer-events:none}',

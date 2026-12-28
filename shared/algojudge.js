@@ -61,7 +61,7 @@
       case 'op.eq': return cmp(A(0), A(1)) === 0;
       case 'op.and': return truth(a[0], w, T) && truth(a[1], w, T);
       case 'op.or': return truth(a[0], w, T) || truth(a[1], w, T);
-      case 'sensing.answer': return w.answer;
+      case 'sensing.answer': return w.asked ? w.answer : '';      // 還沒問就沒有答案（2026-12-28）
       case 'sensing.mousedown': return !!w.mouse.down;
       case 'sensing.keydown': return !!w.keys[name(a[0])];
       case 'sensing.touchcolor': return touchColor(w, T.actor, name(a[0]));
@@ -255,12 +255,29 @@
     if (pos) {
       if (none(last)) return no('missed', head + '明明在第 ' + pos + ' 項，程式卻說「' + last + '」。', ls);
       if (!says(last, pos)) return no('pos', head + '在第 ' + pos + ' 項，程式卻說「' + last + '」。', ls);
-    } else if (!none(last)) return no('ghost', head + '資料裡沒有（或不在要找的範圍）' + ans + '，程式卻說「' + last + '」。', ls);
+      if (all.some(none)) return no('both', head + '在第 ' + pos + ' 項，可是程式也說了「' + all.filter(none)[0] + '」。', ls);
+    } else if (none(last) && all.some(function (t) { return !none(t) && /\d/.test(t); })) return no('both', head + '資料裡沒有（或不在要找的範圍）' + ans + '，可是程式也說了「' + all.filter(function (t) { return !none(t) && /\d/.test(t); })[0] + '」。', ls);
+    else if (!none(last)) return no('ghost', head + '資料裡沒有（或不在要找的範圍）' + ans + '，程式卻說「' + last + '」。', ls);
     return null;
   }
+  /* 「詢問」要接在帽子（或帽子叫到的副程式）底下才算有問；放在旁邊沒接上的不算（2026-12-28 亂放測試抓到的） */
+  function asks(program, hat) { return live(program, hat).some(function (l) { return countOf(l, function (n) { return n.id === 'sensing.ask'; }) > 0; }); }
+  function live(program, hat) { return scripts(program, hat).concat((program || []).filter(function (n) { return n.id in DEFINE; }).map(function (n) { return n.children || []; })); }
+  /* 結果對了，可是條件或算式還留著空格（例如「或」只填一邊，剛好也跑得對）⇒ 還不算做完 */
+  var HOLE = { 'op.and': '而且', 'op.or': '或', 'op.not': '不成立', 'op.gt': '＞', 'op.lt': '＜', 'op.eq': '＝', 'op.add': '＋', 'op.sub': '－', 'op.mul': '×', 'op.div': '÷', 'control.if': '如果', 'control.ifelse': '如果…否則', 'control.repeatuntil': '重複直到' };
+  function hole(programs) {
+    var bad = null;
+    (programs || []).forEach(function (p) {
+      ['events.whenflag', 'events.whenclicked', 'control.whenclone'].forEach(function (h) {
+        live(p, h).forEach(function (l) { walk(l, function (n) { if (!bad && HOLE[n.id] && (n.args || []).some(function (a) { return a == null || a === ''; })) bad = n.id; }); });
+      });
+    });
+    return bad ? no('hole', '結果是對的！可是「' + HOLE[bad] + '」裡面還有一格是空的，把它補完。') : null;
+  }
+  function guard(f, many) { return function (ps) { var r = f.apply(null, arguments); return r && r.ok && hole(many ? ps : [ps]) || r; }; }
   function start(program) {
     if (!scripts(program, 'events.whenclicked').length) return no('hat', '點機器人沒有反應 —— 程式還沒有開頭。');
-    if (!countOf(program, function (n) { return n.id === 'sensing.ask'; })) return no('noask', '機器人還沒有問要找哪個數字。');
+    if (!asks(program, 'events.whenclicked')) return no('noask', '機器人還沒有問要找哪個數字。');
     return null;
   }
 
@@ -332,12 +349,18 @@
   /* ═══ 第 9 關變化題②：機器人猜數字 ═══  spec { max } */
   function guess(program, spec) {
     var s0 = start(program); if (s0) return no(s0.code, s0.code === 'noask' ? '機器人還沒有問你心裡想的數字。' : s0.msg);
+    /* 「詢問的答案」只能拿來比（＞、＜、＝）：直接存起來或說出來，就是偷看，不是猜的（2026-12-28） */
+    var peek = 0; walk(program, function (n) { if (!/^op\.(gt|lt|eq)$/.test(n.id) && (n.args || []).some(function (a) { return a && a.id === 'sensing.answer'; })) peek++; });
+    if (peek) return no('peek', '機器人偷看了你心裡想的數字！「詢問的答案」只能拿來和「猜的數」比，不能直接拿來用。');
     var top = Math.floor(Math.log(spec.max) / Math.LN2) + 1, vars = {};
-    for (var s = 1; s <= spec.max; s++) {
-      var w = world({ answer: String(s), vars: vars }), e = exec(program, w), b = basic(e); if (b) return b;
+    /* 順序打亂：照 1、2、3… 試的話，「每按一次就多猜 1」的程式會剛好全對（2026-12-28 亂放測試抓到的） */
+    var order = []; for (var q = 1; q <= spec.max; q++) order.push(q); order = shuffled(rng('guess' + spec.max), order);
+    for (var oi = 0; oi < order.length; oi++) {
+      var s = order[oi], w = world({ answer: String(s), vars: vars }), e = exec(program, w), b = basic(e); if (b) return b;
       if (e === 'loop') return no('loop', '心裡想的是 ' + s + '：機器人一直猜，停不下來。');
       var last = w.says[w.says.length - 1];
       if (Number(w.vars['猜的數']) !== s) return no('wrong', '心裡想的是 ' + s + '，機器人停下來的時候猜的是 ' + (w.vars['猜的數'] == null ? '（沒有猜）' : w.vars['猜的數']) + '。');
+      if (!w.loops) return no('noguess', '心裡想的是 ' + s + '：機器人一次都沒有猜。');
       if (w.loops > top) return no('slow', '心裡想的是 ' + s + '，機器人猜了 ' + w.loops + ' 次。每次都猜最中間，' + top + ' 次以內就猜得到。');
       if (last == null) return no('silent', '心裡想的是 ' + s + '：猜到了，可是機器人什麼都沒說。');
       if (!says(last, w.loops)) return no('times', '心裡想的是 ' + s + '：機器人實際猜了 ' + w.loops + ' 次，卻說「' + last + '」。');
@@ -473,9 +496,14 @@
     var clones = countOf(worm, function (n) { return n.id === 'control.clone'; }), calls = countOf(worm, function (n) { return n.id in CALL; });
     if (!Object.keys(procsOf(worm)).length) return no('nodef', '遊戲是對的！但「產生一隻蟲」還沒有包成副程式。');
     if (clones > 1 || calls < 2) return no('dup', '遊戲是對的！但「產生一隻蟲」的做法寫了不只一次。包成副程式，開始的時候和補蟲的時候都叫它就好。');
+    /* 再按一次綠旗：本尊上次躲起來了，忘記「顯示」的話，第二次整個舞台都沒有蟲（2026-12-28） */
+    var w2 = world(); w2.cfg = cfg; w2.rand = rng('again');
+    w2.actors.push({ name: '蟲', program: worm, procs: procsOf(worm), clone: false, alive: true, st: { x: 0, y: 0, dir: 90, visible: false, costume: '' } });
+    spawn(w2, w2.actors[0], 'events.whenflag'); w2.mouse = { x: -235, y: -178, down: false }; frame(w2, 60);
+    if (!w2.actors.some(function (a) { return a.clone && a.alive && a.st.visible; })) return no('again', '🐛 第一次玩是對的！可是再按一次綠旗，蟲全部看不到 —— 本尊上次躲起來以後，還沒有現身。');
     return yes();
   }
 
-  global.ALGOJUDGE = { find: find, sort: sort, search: search, tally: tally, bsearch: bsearch, guess: guess, bird: bird, exec: exec, world: world,
-    _: { name: name, N: N, rng: rng, pick: pick, int: int, some: some, no: no, yes: yes, basic: basic, show: show, scripts: scripts, procsOf: procsOf, countOf: countOf, spawn: spawn, frame: frame, touching: touching, Stop: Stop, says: says, none: none } };
+  global.ALGOJUDGE = { find: guard(find), sort: guard(sort), search: guard(search), tally: guard(tally), bsearch: guard(bsearch), guess: guard(guess), bird: guard(bird, true), exec: exec, world: world,
+    _: { name: name, N: N, rng: rng, pick: pick, int: int, some: some, no: no, yes: yes, basic: basic, show: show, scripts: scripts, procsOf: procsOf, countOf: countOf, spawn: spawn, frame: frame, touching: touching, Stop: Stop, says: says, none: none, asks: asks, guard: guard } };
 })(typeof window !== 'undefined' ? window : this);

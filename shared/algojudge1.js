@@ -48,7 +48,7 @@
   var NAMES = ['小安', '阿傑', '小柔', '小宇軒', '阿晴', '阿哲', '小晴', '阿凱', '小恩', '小宇'];
   function roll(ps, spec) {
     var e = start(ps); if (e) return e;
-    if (!X.countOf(ps[0], function (n) { return n.id === 'sensing.ask'; })) return no('noask', '機器人還沒有問名字。');
+    if (!X.asks(ps[0], 'events.whenflag')) return no('noask', '機器人還沒有問名字。');
     var r = X.rng('roll' + JSON.stringify(spec));
     for (var i = 0; i < 36; i++) {
       var pool = NAMES.slice(), L = []; if (spec.swap) pool.splice(pool.indexOf(spec.swap), 1); while (L.length < 4 + i % 4) L.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
@@ -64,6 +64,9 @@
       if (at && t == null) return no('silent', head + '他在名單裡，程式卻什麼都沒說。', ls);
       if (at && nos(t)) return no('missed', head + '他明明在名單裡，程式卻說「' + t + '」。', ls);
       if (at && !has(t, spec.cancel ? want.length : at)) return no('pos', head + (spec.cancel ? '取消以後剩 ' + want.length + ' 個人' : '他在第 ' + at + ' 項') + '，程式卻說「' + t + '」。', ls);
+      var talk = spec.tell ? w.says.slice(0, -1) : w.says, odd = talk.filter(function (x) { return !nos(x) && /\d/.test(x); })[0];
+      if (!at && (spec.miss === 'say' || spec.swap || spec.move) && odd != null) return no('both', head + '他不在名單裡，可是程式也說了「' + odd + '」。', ls);
+      if (at && w.says.some(nos)) return no('both', head + '他在第 ' + at + ' 項，可是程式也說了「' + w.says.filter(nos)[0] + '」。', ls);
       if (!at && (spec.miss === 'say' || spec.cancel || spec.swap || spec.move) && (t == null || !nos(t))) return no('ghost', head + '他不在名單裡，程式' + (t == null ? '什麼都沒說。' : '卻說「' + t + '」。'), ls);
     }
     return yes();
@@ -156,7 +159,7 @@
   function dealTwo(ps, spec) {
     var e = start(ps); if (e) return e;
     var D = spec.cards;
-    var seen = {}, k;
+    var seen = {}, each = [], k;
     for (k = 0; k < 24; k++) {
       var w = go(ps[0], { lists: { '牌堆': D, '甲': k ? ['舊牌'] : [], '乙': k ? ['舊牌'] : [] }, rand: rolls(k, 'deal') }), b = stuck(w, ''); if (b) return b;
       var a = w.lists['甲'], c = w.lists['乙'], all = a.concat(c);
@@ -166,7 +169,10 @@
       if (w.lists['牌堆'].length !== D.length - all.length) return no('left', '發出去的牌還留在牌堆裡。');
       if (k === 1 && all[0] !== D[D.length - 1] && c[0] !== D[D.length - 1]) return no('unfair', '牌堆最後面的牌永遠發不到。');
       seen[all.join()] = 1;
+      if (k > 1) all.forEach(function (x, i) { (each[i] = each[i] || {})[x] = 1; });
     }
+    var still = each.map(function (o, i) { return Object.keys(o).length < 2 ? i : -1; }).filter(function (i) { return i >= 0; })[0];
+    if (still != null) return no('norand', (still < spec.deal ? '甲' : '乙') + '的第 ' + (still % spec.deal + 1) + ' 張，每次發到的都一樣，不是隨機的。');
     if (Object.keys(seen).length < 10) return no('norand', '每次發的牌都差不多，不是隨機的。');
     return yes();
   }
@@ -215,7 +221,13 @@
         if (spec.act === 'x' && (mx !== spec.by || my)) return no('act', hist + ic + ' 被點到要往' + (spec.by > 0 ? '右' : '左') + ' ' + Math.abs(spec.by) + ' 點，現在 x 改變了 ' + mx + '。');
       }
       /* 再按一次綠旗要重新開始 */
-      if (!spec.hp) { w.actors.forEach(function (x) { X.spawn(w, x, 'events.whenflag'); }); X.frame(w, 3); if (Number(w.vars['全部次數'])) return no('again', '再按一次綠旗，全部次數沒有歸零。'); }
+      if (!spec.hp) { w.actors.forEach(function (x) { X.spawn(w, x, 'events.whenflag'); }); X.frame(w, 3); if (Number(w.vars['全部次數'])) return no('again', '再按一次綠旗，全部次數沒有歸零。');
+        var old = w.actors.filter(function (x) { return !x.clone && Number(x.vars[own]); })[0]; if (old) return no('again', '再按一次綠旗，' + ICON[old.name] + ' 自己的次數沒有歸零。'); }
+      else {
+        w.actors.forEach(function (x) { X.spawn(w, x, 'events.whenflag'); }); X.frame(w, 3);
+        var gh = w.actors.filter(function (x) { return !x.clone && !x.st.visible; })[0]; if (gh) return no('again', '再按一次綠旗，' + ICON[gh.name] + ' 沒有重新出現。');
+        var lo = w.actors.filter(function (x) { return !x.clone && Number(x.vars[own]) !== spec.hp[x.name]; })[0]; if (lo) return no('again', '再按一次綠旗，' + ICON[lo.name] + ' 的血量沒有補滿。');
+      }
       return yes();
     });
   }
@@ -225,7 +237,9 @@
     if (!X.scripts(ps[2], 'control.whenclone').some(function (s) { return s.length; })) return no('nohat', '👾 敵機的分身出來以後沒有事情做，被打中也不會有反應。');
     return safe(function () {
       var w = open(ps, ['戰車', '子彈', '敵機'], cfg, 'tank', cfg.local);
-      X.frame(w, 6);
+      w.vars['分數'] = 50; X.frame(w, 6);                                // 50＝上一次玩剩下的分數：沒有歸零會露出來
+      if (Number(w.vars['分數']) >= 50) return no('again', '再按一次綠旗，分數沒有歸零。');
+      if (w.actors[2].st.visible) return no('orig', '👾 舞台上多了一輛打不掉的敵機 —— 那是本尊，它要躲起來。');
       var T = w.actors[0], E = w.actors.filter(function (a) { return a.name === '敵機' && a.clone; });
       if (E.length !== 3) return no('num', '👾 舞台上應該有 3 輛敵機，現在有 ' + E.length + ' 輛。');
       function hp(a) { return Number(a.vars['我的血量']); }
@@ -276,10 +290,14 @@
       if (L.some(function (a) { return !a.st.visible; })) return no('hidden', '分身有產生，可是看不到。');
       if (L.length > 1 && L.every(function (a) { return a.st.x === L[0].st.x && a.st.y === L[0].st.y; })) return no('same', '分身全部疊在同一個地方，看起來只有一個。');
       if (L.some(function (a) { return a.said == null; })) return no('silent', '分身沒有說出自己的編號。');
-      var got = L.map(function (a) { var m = String(a.said).match(/\d+/); return m ? Number(m[0]) : NaN; });
+      var got = L.map(function (a) { var m = String(a.said).match(/\d+/); return m ? Number(m[0]) : '（不是數字）'; });
       if (got.join() !== ids.join()) return no('ids', '分身說出的編號是 ' + show(got) + '，應該是 ' + show(ids) + '。');
       if (spec.gap && soon >= Math.min(3, spec.n)) return no('gap', '分身一下子全部出現了，要一個一個慢慢出來。');
       if (early) return no('early', '分身一出現就說話了，要等 1 秒再說。');
+      /* 再按一次綠旗：編號留著上一次的數字，本尊也還躲著（2026-12-28） */
+      var w2 = open(ps, ['機器人'], cfg, 'clones2', cfg.local); w2.actors[0].vars['編號'] = 7; w2.actors[0].st.visible = false; X.frame(w2, 132 + (spec.gap ? spec.n * 18 : 0));
+      var g2 = w2.actors.filter(function (a) { return a.clone && a.alive; }).map(function (a) { var m = String(a.said).match(/\d+/); return m ? Number(m[0]) : '（不是數字）'; });
+      if (g2.join() !== ids.join()) return no('again', '第一次是對的！可是再按一次綠旗，編號變成 ' + show(g2) + '。開始之前要先把編號設好。');
       return yes();
     });
   }
@@ -289,9 +307,12 @@
     var e = start(ps); if (e) return e;
     if (!X.scripts(ps[0], 'control.whenclone').some(function (s) { return s.length; })) return no('nohat', '🐜 螞蟻的分身出來以後沒有事情做。');
     return safe(function () {
-      var w = open(ps, ['螞蟻', '乳酪', '蟻穴'], cfg, 'ants', cfg.local), sh = new Map(), trips = 0, f, touched = false;
+      var w = open(ps, ['螞蟻', '乳酪', '蟻穴'], cfg, 'ants', cfg.local), sh = new Map(), trips = 0, f, touched = false, sc0 = 0;
+      w.vars['分數'] = 50;                                                // 上一次玩剩下的分數：沒有歸零會露出來
       for (f = 0; f < 2600; f++) {
         X.frame(w, 1);
+        if (f === 3 && Number(w.vars['分數']) >= 50) return no('again', '再按一次綠旗，分數沒有歸零。');
+        if (f < 3 && Number(w.vars['分數']) >= 50) continue;
         w.actors.forEach(function (a) {
           if (a.name !== '螞蟻' || !a.clone) return;
           if (!sh.has(a)) sh.set(a, { c: 0, t: 0 });
@@ -301,9 +322,12 @@
           else if (s.c && X.touching(w, a, '蟻穴')) { s.c = 0; s.t++; trips++; }
         });
         var sc = Number(w.vars['分數'] || 0);
+        if (touched && sc > sc0 && !w.actors.some(function (a) { return a.name === '螞蟻' && a.clone && X.touching(w, a, '蟻穴'); })) return no('place', '🐜 沒有螞蟻在蟻穴裡，分數卻變成 ' + sc + ' 了。要搬回蟻穴才加分。');
+        sc0 = sc;
         if (!touched && sc > 0) return no('cheat', '🐜 還沒有螞蟻碰到乳酪，分數就變成 ' + sc + ' 了。牠們只是站在蟻穴裡。');
         if (sc > (trips + sh.size) * spec.point) return no('over', '🐜 搬回來 ' + trips + ' 趟，分數卻是 ' + sc + '。同一趟被算了好多次。');
       }
+      if (w.actors[0].st.visible) return no('orig', '🐜 舞台上多了一隻不會搬乳酪的螞蟻 —— 那是本尊，牠要躲起來。');
       if (sh.size !== spec.n) return no('num', '🐜 有 ' + sh.size + ' 隻螞蟻，要 ' + spec.n + ' 隻。');
       if (!touched) return no('lost', '🐜 螞蟻沒有走到乳酪那裡。');
       if (!trips) return no('noback', '🐜 螞蟻碰到乳酪以後，沒有回蟻穴。牠好像不知道自己已經搬到了。');
@@ -321,5 +345,6 @@
     });
   }
 
-  global.ALGOJUDGE1 = { locker: locker, roll: roll, song: song, score: score, draw: draw, deck: deck, dealTwo: dealTwo, pets: pets, tank: tank, clones: clones, ants: ants };
+  var G = function (f) { return X.guard(f, true); };
+  global.ALGOJUDGE1 = { locker: G(locker), roll: G(roll), song: G(song), score: G(score), draw: G(draw), deck: G(deck), dealTwo: G(dealTwo), pets: G(pets), tank: G(tank), clones: G(clones), ants: G(ants) };
 })(typeof window !== 'undefined' ? window : this);
