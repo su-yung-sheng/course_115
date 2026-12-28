@@ -146,8 +146,10 @@ section('★★ 失焦遮罩與浮水印');
   w.dispatchEvent(new w.Event('blur'));
   ok(!!$('qz-veil'), '★★ 視窗失焦 → 題目被蓋住');
   ok(/蓋起來/.test($('qz-veil').textContent), '　　而且講清楚發生什麼事');
-  ok(/答案和計時都留著/.test($('qz-veil').textContent),
-     '★ 講明「答案和計時都留著」—— 不然學生會以為自己被判作弊');
+  /* 2026-12-28 線上實測：遮罩寫「答案和計時都留著」，回來卻換了一題 ⇒ 說明要和實際一致 */
+  ok(/換一題新的/.test($('qz-veil').textContent) && /不算答錯/.test($('qz-veil').textContent) && !/答案和計時都留著/.test($('qz-veil').textContent),
+     '★ 講明「回來會換一題、不算答錯」—— 不然學生會以為自己被判作弊');
+  ok(/#quiz-screen\{[^}]*overflow:\s*hidden/.test(cssAll), '★ 斜的浮水印不會把網頁撐寬（窄視窗多一條左右捲軸）');
   w.dispatchEvent(new w.Event('focus'));
   ok(!$('qz-veil'), '★★ 點回來 → 遮罩收起');
 

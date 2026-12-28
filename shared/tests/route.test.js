@@ -124,7 +124,7 @@ ok(/stageBoard\(RT, data, isDemo \? null : state\.roster\)/.test(hub), '　學�
 
 section('⑫b 學習地圖（老師 2026-12-10：入口一眼看到進度）');
 {
-  const src = hub.slice(hub.indexOf('function stageBoard('), hub.indexOf('\n    function render('));
+  const src = hub.slice(hub.indexOf('const secName ='), hub.indexOf('\n    function render('));
   const board = new Function('window', 'ROUTE', 'GRADING', src + '\nreturn stageBoard;')(w, R, w.GRADING);
   const doc = { modules: {
     scratch: { unitStars: { '4-2-1': 4, '4-2-2': 3, '4-2-3': 2, '4-3-1': 2 } },
@@ -141,6 +141,11 @@ section('⑫b 學習地圖（老師 2026-12-10：入口一眼看到進度）');
   ok(/<a href="level\.html\?unit=4-2-1" title="已完成，點一下可以回去再看"/.test(h), '★★ 做完的關卡可以點回去複習，而且標明已完成');
   ok(/href="thinking\.html"/.test(cards[1]) && /3\/5/.test(cards[1]), '★★ Stage 2 先做：運算思維開放中、顯示 3/5');
   ok(/✅/.test(cards[1].split('閱讀 6-2')[0].slice(-200)) && /⭐2/.test(cards[1]), '　閱讀 6-2 已完成（1⭐ 以上）');
+  /* 老師 2026-12-28：「只寫"閱讀 5-1"似乎不太清楚?」「為什麼點了"閱讀6-1"會跳出全部選單?」 */
+  ok(/<a href="social\.html\?sec=6-2"/.test(cards[1]) && /閱讀 6-2 排序的原理與範例/.test(cards[1]) && /閱讀 5-1 媒體與資訊科技/.test(cards[2]), '★★ 閱讀寫出節名，點了直接打開那一節');
+  { const c = {}; new Function('window', read('11502/content/social.js'))(c);
+    const title = JSON.stringify(c.QUIZ_CONTENT), secs = [].concat(...RT.stages.map(s => (s.sections || []).concat(s.extraSections || [])));
+    ok(secs.length === 8 && secs.every(x => CFG.SECTION_NAMES[x] && title.includes('"title":"' + x + ' ' + CFG.SECTION_NAMES[x] + '"')), '★ 節名和閱讀頁的標題一字不差（8 節）'); }
   ok(!/href="level\.html\?unit=6-2-1"/.test(h) && /第 6 關 選擇排序法/.test(cards[1]), '★★★ 先做還沒完成 ⇒ Stage 2 的程式關卡鎖住、點不進去（和路線同一份判斷）');
   ok(/第 5 關 排隊比高矮<span[^>]*>（體驗）/.test(cards[1]), '　不交作品的關標「體驗」');
   ok(!/href=/.test(cards[2]) && !/href=/.test(cards[3].split('看全部')[0]), '★★ 還沒到的 Stage 3、Final 沒有任何連結');

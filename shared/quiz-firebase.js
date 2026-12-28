@@ -43,7 +43,7 @@ try {
     if (!u) return;
     // 身分：優先用闖關基地的快取，沒有才回名冊補讀
     if (!QUIZ.isIdentified()) resolveIdentity();
-    else QUIZ.refreshBadges();
+    else QUIZ.refreshBadges().then(QUIZ.openLinked);      // 進度讀完才打開地圖點的那一節（?sec=）
   });
 } catch (e) {
   console.error('Firebase Setup Error', e);
@@ -57,4 +57,5 @@ async function resolveIdentity() {
   });
   if (!who) { QUIZ.failIdentity(); return; }
   QUIZ.setUser(who);
+  QUIZ.refreshBadges().then(QUIZ.openLinked);
 }

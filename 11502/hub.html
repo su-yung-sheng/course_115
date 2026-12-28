@@ -564,14 +564,19 @@
     /* 「建議下一關」：照地圖的順序，第一個開放中、還沒完成的任務，直接連到那一關。
        ⚠️ 開不開放、完成了沒，一樣只看 shared/route.js；地圖都做完了回 null。
        老師放行過的學生從放行到的那一站開始找，那一站之後都做完了，才回頭找前面沒做的。 */
+    /* 閱讀小節：名稱寫出來、連結直接打開那一節（老師 2026-12-28：「只寫"閱讀 5-1"似乎不太清楚?」
+       「為什麼點了"閱讀6-1"會跳出全部選單?」）。還沒開放的，social.html 那邊一樣會擋。 */
+    const secName = id => /-all$/.test(id) ? `第${id.charAt(0) === '5' ? '五' : '六'}章 整章挑戰` : `閱讀 ${id} ${(window.CONFIG.SECTION_NAMES || {})[id] || ''}`.trim();
+    const secHref = id => 'social.html?sec=' + encodeURIComponent(id);
+
     function routeNext(rt, doc, roster){
       const C = window.CONFIG, R = C.ROUTE, d = ROUTE.fromProgress(doc || {}, roster, C);
-      const U = C.UNITS || [], SEC = { '5':'第五章 整章挑戰', '6':'第六章 整章挑戰' };
+      const U = C.UNITS || [];
       const unit = id => { const i = U.findIndex(u => u[0] === id);
         return { done: ROUTE.unitDone(id, d), open: rt.openAll || !!rt.units[id], icon:'🐱',
                  title:`第 ${i + 1} 關 ${(U[i] || [id, id])[1]}`, href:'level.html?unit=' + encodeURIComponent(id) }; };
       const sec = id => ({ done: (Number(d.secStars[id]) || 0) >= 1, open: rt.openAll || !!rt.sections[id], icon:'⚖️',
-                 title: /-all$/.test(id) ? SEC[id.charAt(0)] : `閱讀 ${id}`, href:'social.html' });
+                 title: secName(id), href: secHref(id) });
       const think = need => ({ done: d.thinking >= need, open: rt.openAll || rt.thinkingMax >= need, icon:'🧠',
                  title:`運算思維 ${need === 5 ? '任選 5 題' : '做滿 10 題'}（已完成 ${Math.min(d.thinking, need)} 題）`, href:'thinking.html' });
       const stops = R.stages.map((st, i) => ({ name:`${st.icon} Stage ${i + 1} ${st.name}`,
@@ -616,8 +621,7 @@
       };
       const secItem = (id, no) => {
         const done = secDone(id), open = rt.openAll || !!rt.sections[id];
-        const lbl = /-all$/.test(id) ? `第${id.charAt(0) === '5' ? '五' : '六'}章 整章挑戰` : `閱讀 ${id}`;
-        return { done, html: item(done ? 'done' : open ? 'open' : 'lock', '⚖️', lbl, open ? 'social.html' : '',
+        return { done, html: item(done ? 'done' : open ? 'open' : 'lock', '⚖️', secName(id), open ? secHref(id) : '',
                                   done ? stars(Number(d.secStars[id]) || 0) : '') };
       };
       const thinkItem = (need, no) => {

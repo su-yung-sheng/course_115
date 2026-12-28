@@ -168,10 +168,10 @@
          · 浮水印：截圖會連班級座號一起拍進去（嚇阻＋可追溯）
        ⚠️ 浮水印一定要 pointer-events:none —— 不然它會吃掉選項的點擊，
           那就從「防作弊」變成「這題點不下去」。 */
-    + "#quiz-screen{position:relative}"
-    + ".qz-mark{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden;"
+    + "#quiz-screen{position:relative;overflow:hidden}"
+    + ".qz-mark{position:absolute;inset:0;pointer-events:none;z-index:5;"
     +   "display:flex;align-items:center;justify-content:center;"
-    +   "font-weight:900;font-size:clamp(28px,7vw,64px);letter-spacing:.12em;"
+    +   "font-weight:900;font-size:clamp(20px,5.2vw,52px);letter-spacing:.12em;"
     +   "color:rgba(100,116,139,.10);transform:rotate(-22deg);white-space:nowrap;"
     +   "user-select:none;-webkit-user-select:none}"
     + ".qz-veil{position:absolute;inset:0;z-index:20;border-radius:1.5rem;"
@@ -525,6 +525,22 @@
     setTimeout(paintBadges, 300);
   }
 
+  /* ── 從闖關基地的地圖直接打開某一節：social.html?sec=6-1 ──
+     （老師 2026-12-28：「為什麼點了"閱讀6-1"會跳出全部選單?」）
+     ⚠️ 由 quiz-firebase.js 在「登入好、進度讀完」之後才叫：太早開會讀不到過關紀錄，滿星的章節就擋不住。
+     ⚠️ 一樣走 openChapter ⇒ 還沒開放的小節照樣擋、講還差什麼；只開一次，重新整理不會再跳進去。 */
+  var linked = (function () {
+    var m = /[?&]sec=([\w-]+)/.exec(window.location.search || '');
+    return m && Object.prototype.hasOwnProperty.call(NODES, m[1]) ? m[1] : null;
+  })();
+  function openLinked() {
+    var id = linked, scr = $('chapter-screen'); linked = null;
+    if (!id) return;
+    try { window.history.replaceState(null, '', window.location.pathname); } catch (e) { /* 改不了網址就算了 */ }
+    if (!scr || scr.classList.contains('hidden') || !$('action-modal').classList.contains('hidden')) return;   // 學生已經自己點了
+    openChapter(id);
+  }
+
   /* ── 闖關路線（11502，老師 2026-11-18；判斷在 shared/route.js）──
      閱讀小節、整章挑戰依程式進度開放。沒有 ROUTE 的學期（11501）RTQ 一直是 null ＝ 全部開放。
      ⚠️ 有 ROUTE 的學期：路線還沒算出來之前先擋（避免進度讀到一半就點進還沒開放的小節）；
@@ -689,6 +705,11 @@
   /* ⚠️ 用的當下才讀 CONFIG（不是載入時）—— 頁面的 script 順序不一定是 config.js 在前。 */
   function swapOn() { return !!(window.CONFIG && window.CONFIG.QUIZ_SWAP_ON_LEAVE === true); }
   var swapPending = false;
+  /* 離開之後，回來會不會換題（遮罩上的說明和真的收題目看同一份） */
+  function willSwap() {
+    return !explain && !!current && (swapOn() || mode === 'practice' || !!(rd && mode === 'quiz'))
+        && !(mode === 'practice' && prac && prac.answered);
+  }
   function pullQuestion() {
     /* 解釋畫面不收、不換題：那不是題目，而且換題會把解釋直接跳掉。
        離開時由 readhold 暫停倒數、遮罩蓋住畫面（見 showExplain）。 */
@@ -697,9 +718,7 @@
        已經公布正解的那一題不必收（答案都看到了，收起來也沒意義）。 */
     /* 段落閱讀模式也一律「離開就換題」（換同一段的另一題）：題目旁邊就有課文可以對照，
        不換的話，離開去查到的答案回來照樣能用。 */
-    var on = swapOn() || mode === 'practice' || (rd && mode === 'quiz');
-    if (!on || !isQuizOn() || !current || swapPending) return;
-    if (mode === 'practice' && prac && prac.answered) return;
+    if (!isQuizOn() || swapPending || !willSwap()) return;
     swapPending = true;
     behav.swap++;
     var box = document.getElementById('question-container');
@@ -900,7 +919,7 @@
       el.className = 'qz-veil';
       el.innerHTML = '<b>👀 題目先蓋起來了</b>' +
         '<span>你切到別的視窗去了。<br>' +
-        '點一下這裡就繼續 —— <b>答案和計時都留著</b>。</span>';
+        '點一下這裡就繼續 —— ' + (willSwap() ? '會<b>換一題新的</b>給你，不算答錯。' : '<b>答案和計時都留著</b>。') + '</span>';
       /* 點遮罩本身也能收起來（有些情況 focus 事件不會來，例如點到別的分頁再回來） */
       el.addEventListener('click', comeBack);
       host.appendChild(el);
@@ -1555,7 +1574,8 @@
     failIdentity: function (msg) {
       var el = $('sso-msg'); if (el) el.textContent = msg || '無法確認身分，請回闖關基地重新登入。';
     },
-    refreshBadges: paintBadges
+    refreshBadges: paintBadges,
+    openLinked: openLinked
   };
 
   /* ===================================================================
