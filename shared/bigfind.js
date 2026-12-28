@@ -31,7 +31,8 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2026-08-17-bigfind';
+  var VERSION = '2026-12-28-bigfind';
+  var LIVES = 3;                 // 每一題幾顆愛心（和「動手試一次」同一套，見 labshell.js）
 
   /* ── 規則（純函式）───────────────────────────────── */
 
@@ -125,6 +126,9 @@
     '  background:#e2e8f0;color:#475569}',
     '.bf-step.on{background:#6366f1;color:#fff}',
     '.bf-step.ok{background:#dcfce7;color:#166534}',
+    '.bf-hp{margin-left:auto;font-size:16px;letter-spacing:2px;white-space:nowrap}',
+    '.bf-hp + .bf-timer{margin-left:6px}',
+    '.bf-yard.off{opacity:.45;pointer-events:none}',
     '.bf-timer{margin-left:auto;font-size:13px;font-weight:900;color:#6366f1}',
     /* ── 一整片站著的人 ─────────────────────────────
        ★ 為什麼要畫成人形而不是一格一個數字
@@ -237,6 +241,10 @@
     var cleared = {};              // 過了哪幾題
     var msg = '', kind = 'info';
     var tries = 0;                 // 這一題點錯幾次
+    /* ★ 老師 2026-12-28：「第 5 關體驗 調整,避免亂點通關」
+       原本點錯不限次數，還會說「還有人比他矮 0.9 公分」——一個一個點、或直接算，都過得了。
+       ⇒ 每題 3 顆愛心，只說對錯；用完先等 5／10／15 秒，再換一批人重找。 */
+    var hp = LIVES, fails = 0, over = false, wait = 0, tick = null;
     var mark = {};                 // 畫面上的臨時標記（點錯／點對）
     var doneSet = {};              // 第 ② 題：已經排序好的那 10 個
     var t0 = 0, mySec = 0;         // 第 ③ 題的計時
@@ -270,7 +278,7 @@
                 '<div class="tx">一百個人已經站好了，先蓋起來。' +
                 '<br>按下<b>開始計時</b>才會掀開 —— 到時候再找。</div>' +
               '</div></div>'
-          : '<div class="bf-yard" id="bf-yard"></div>') +
+          : '<div class="bf-yard' + (over ? ' off' : '') + '" id="bf-yard"></div>') +
         (msg ? '<div class="bf-msg ' + kind + '">' + msg + '</div>' : '') +
         (allDone() ? doneHTML() : '') +
         barHTML();
@@ -294,6 +302,7 @@
           return '<span class="bf-step' + cls + '">' +
                  (cleared[t.key] ? '✔ ' : (i + 1) + '. ') + t.name + '</span>';
         }).join('') +
+        (allDone() ? '' : '<span class="bf-hp" title="點錯少一顆，用完要換一批人重找">' + '❤️'.repeat(hp) + '🤍'.repeat(LIVES - hp) + '</span>') +
         (t0 && !cleared.race && task().key === 'race'
           ? '<span class="bf-timer" id="bf-t">計時中…</span>' : '') +
         '</div>';
@@ -377,7 +386,7 @@
     }
 
     function tap(i) {
-      if (allDone() || auto) return;
+      if (allDone() || auto || over || cleared[task().key]) return;
       var t = task();
       if (t.key === 'race' && !t0) {
         say('info', '先按「⏱️ 開始計時」再找。');
@@ -396,17 +405,38 @@
                     t.why.replace('%c', compares(n)));
         return;
       }
-      tries++;
+      tries++; hp--;
       mark = {}; mark[i] = 'bad';
-      var d = items[i].h - items[want].h;
+      if (hp <= 0) { out(); return; }
+      /* ⚠️ 不可以說差幾公分：減一下就是答案，不用找了 */
       say('bad', '第 ' + (i + 1) + ' 個是 ' + items[i].h + ' 公分，' +
-                 '但還有人比他矮 <b>' + d.toFixed(1) + ' 公分</b>。' +
+                 '但<b>還有人比他矮</b>。' +
                  (tries >= 2
                    ? '<br>⚠️ 一個一個看很累對不對？<b>那正是這一關要你體會的事。</b>'
                    : '<br>再找找看。'));
     }
 
     function say(k, m) { kind = k; msg = m; render(); }
+
+    /** 愛心用完：這一批人先不能點，等幾秒，再換一批人重找同一題 */
+    function out() {
+      over = true; fails++; wait = Math.min(15, fails * 5); t0 = 0;
+      say('bad', '❌ <b>愛心用完了</b>。試試看：<b>一排一排看，心裡記住目前最矮的那一個</b>，看到更矮的再換掉。');
+      global.clearInterval(tick);
+      tick = global.setInterval(function () {
+        if (host.isConnected === false) { global.clearInterval(tick); return; }
+        wait--; if (wait <= 0) global.clearInterval(tick);
+        var b = host.querySelector('[data-a="again"]');
+        if (b) { b.disabled = wait > 0; b.textContent = againText(); }
+      }, opts.fast ? 20 : 1000);
+    }
+    function againText() { return wait > 0 ? '先想一想……' + wait + ' 秒' : '換一批人，再找一次 →'; }
+    /** 換一批人（題目不變）。第 ② 題的「已經搬走 10 個」、第 ③ 題的計時都重來 */
+    function fresh() {
+      global.clearInterval(tick); over = false; wait = 0; tries = 0; mark = {}; t0 = 0;
+      items = makeCase(n, opts.rnd); measure();
+      doneSet = task().key === 'next' ? lowestK(items, 10) : {};
+    }
 
     /**
      * 三題都過了之後的收尾。
@@ -435,6 +465,8 @@
            ⇒ 由關卡頁傳進來。第 5 關目前後面沒有期末檢核，所以維持預設。 */
         b.push('<button class="bf-btn" data-a="finish">' +
                (opts.nextLabel || '完成，回闖關地圖 →') + '</button>');
+      } else if (over) {
+        b.push('<button class="bf-btn" data-a="again"' + (wait > 0 ? ' disabled' : '') + '>' + againText() + '</button>');
       } else if (cleared[t.key]) {
         b.push('<button class="bf-btn" data-a="next">下一題 →</button>');
       } else if (t.key === 'race') {
@@ -458,8 +490,9 @@
         say('info', '開始了 —— 找出最矮的那一個。');
         return;
       }
+      if (a === 'again') { if (wait > 0) return; fresh(); hp = LIVES; msg = ''; kind = 'info'; render(); return; }
       if (a === 'next') {
-        at++;
+        at++; hp = LIVES;
         if (at >= TASKS.length) at = TASKS.length - 1;
         tries = 0; mark = {}; msg = ''; kind = 'info';
         if (TASKS[at].key === 'next') doneSet = lowestK(items, 10);
@@ -516,10 +549,15 @@
     render();
 
     return {
-      destroy: function () { if (auto) global.clearInterval(auto); host.innerHTML = ''; },
+      destroy: function () { if (auto) global.clearInterval(auto); global.clearInterval(tick); host.innerHTML = ''; },
+      /* 離開畫面回來：換一批人，愛心不補（和「動手試一次」相同，見 awayguard.js） */
+      away: function () {
+        if (allDone() || over || auto || cleared[task().key]) return;
+        fresh(); say('info', '你剛剛離開了這個畫面，換一批人給你。');
+      },
       _s: function () {
         return { at: at, cleared: cleared, items: items, doneSet: doneSet,
-                 tries: tries, mySec: mySec, autoAt: autoAt, done: allDone() };
+                 tries: tries, mySec: mySec, autoAt: autoAt, done: allDone(), hp: hp, over: over, wait: wait };
       }
     };
   }
@@ -533,12 +571,14 @@
            '這一段給你 <b>' + n + '</b> 個人：' +
            '用眼睛掃會漏、會眼花、會想放棄，那個感覺就是第 6 關存在的理由。',
       pass: '三題都答對：<br>' +
-            '① 找出最矮的　② 已排好 10 個，找下一個該搬的　③ 計時比一次，再讓電腦做一次'
+            '① 找出最矮的　② 已排好 10 個，找下一個該搬的　③ 計時比一次，再讓電腦做一次<br>' +
+            '每一題有 ' + LIVES + ' 顆愛心 ❤️，點錯少一顆；用完先等幾秒，再換一批人重找。'
     };
   }
 
   global.BIGFIND = {
     VERSION: VERSION,
+    LIVES: LIVES,
     mount: mount,
     goal: goal,
     makeCase: makeCase,

@@ -161,7 +161,7 @@ for (const TERM of ['11501', '11502']) {
     const C = SRC.replace(/\/\*[\s\S]*?\*\//g, '');
     ok(/syncNote\.kind === 'down'/.test(C) && /不用重新上傳/.test(C), '★★ 有「暫時無法同步」的提示，而且叫學生不要重傳');
     ok(/syncNote\.kind === 'fixed'/.test(C), '★ 有「已經自動補上」的提示');
-    ok(/進度: \{challenges\.filter\(c => isDone\(c\.id\)\)\.length\}/.test(C),
+    ok((/進度: \{challenges\.filter\(c => isDone\(c\.id\)\)\.length\}/.test(C) || (/doneCount = challenges\.filter\(c => isDone\(c\.id\)\)\.length/.test(C) && /已完成 \{Math\.min\(doneCount, goalN\)\}/.test(C))),
        '★ 進度數字和清單打勾用同一個判斷（isDone），重複的編號不會讓進度虛胖');
   }
 }

@@ -187,7 +187,7 @@ section('★★ 第 1 題：找最矮的');
   const wrong = (want + 7) % 100;
   v.cells()[wrong].onclick();
   ok(!v.s().cleared.min, '★ 點錯 → 不算過');
-  ok(/還有人比他矮/.test(v.txt()), '★★ 而且告訴他「還差幾公分」，不是只說錯');
+  ok(/還有人比他矮/.test(v.txt()), '★★ 告訴他還有人更矮');
   v.cells()[wrong === 0 ? 1 : 0].onclick();
   if (!v.s().cleared.min) {
     ok(/一個一個看很累/.test(v.txt()),
@@ -348,6 +348,39 @@ section('★★ 每次進來要不一樣，而且第 ③ 題要換一批人');
   v.done();
 }
 
+section('★★★ 亂點過不了（老師 2026-12-28：「第 5 關體驗 調整,避免亂點通關」）');
+(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const v = mount({ fast: true }), wrongs = () => { const s = v.s(), w = B.minOf(s.items, s.at === 1 ? s.doneSet : null); return s.items.map((_, i) => i).filter(i => i !== w && !(s.at === 1 && s.doneSet[s.items[i].id])); };
+  const crowd = () => v.s().items.map(p => p.h).join();
+  ok(v.s().hp === 3 && /❤️❤️❤️/.test(v.txt()), '★ 每題 3 顆愛心');
+  const first = crowd();
+  v.cells()[wrongs()[0]].onclick();
+  ok(v.s().hp === 2 && !/矮\s*[\d.]+\s*公分/.test(v.txt()), '★★★ 點錯少一顆，而且**不說差幾公分**（減一下就是答案）');
+  v.cells()[wrongs()[1]].onclick(); v.cells()[wrongs()[2]].onclick();
+  ok(v.s().over && v.s().hp === 0 && v.btn(/先想一想/).disabled, '★★ 三顆用完 ⇒ 要等，按鈕按不動');
+  v.cells()[B.minOf(v.s().items)].onclick();
+  ok(!v.s().cleared.min, '★★★ 等的時候點到正解也不算');
+  v.btn(/先想一想/).onclick(); ok(v.s().over, '　還沒等完，硬按也沒用');
+  await sleep(250);
+  v.btn(/換一批人/).onclick();
+  ok(!v.s().over && v.s().hp === 3 && crowd() !== first, '★★ 等完換一批新的人（剛才點過的位置沒有用）');
+  const now = crowd(); v.cells()[wrongs()[0]].onclick(); v.sim.away();
+  ok(crowd() !== now && v.s().hp === 2, '★★ 離開畫面回來 ⇒ 換一批人，愛心不補');
+  v.cells()[B.minOf(v.s().items)].onclick(); v.btn(/下一題/).onclick();
+  ok(v.s().hp === 3, '　下一題愛心補滿');
+  for (let k = 0; k < 3; k++) v.cells()[wrongs()[k]].onclick();
+  await sleep(350); v.btn(/換一批人/).onclick();
+  ok(v.s().at === 1 && Object.keys(v.s().doneSet).length === 10, '★ 第 ② 題重來：新的一批人也先搬好 10 個');
+  v.cells()[B.minOf(v.s().items, v.s().doneSet)].onclick(); v.btn(/下一題/).onclick(); v.btn(/開始計時/).onclick();
+  for (let k = 0; k < 3; k++) v.cells()[wrongs()[k]].onclick();
+  await sleep(450); v.btn(/換一批人/).onclick();
+  ok(v.cells().length === 0 && !!v.btn(/開始計時/), '★ 第 ③ 題重來：要重新按開始計時');
+  v.done();
+  /* 亂點模擬：每次在 100 個人裡隨便點，算「一輪 3 顆愛心」過得了一題的機率 */
+  let won = 0; for (let r = 0; r < 600; r++) { const m = mount({ fast: true }); for (let k = 0; k < 3 && !m.s().over && !m.s().cleared.min; k++) m.cells()[Math.floor(Math.random() * 100)].onclick(); if (m.s().cleared.min) won++; m.done(); }
+  ok(won / 600 < 0.07, '★★ 亂點一輪過一題的機率約 ' + (won / 6).toFixed(1) + '%，要連過三題');
+
 section('★ 目標與過關標準');
 {
   const g = B.goal({ n: 100 });
@@ -381,3 +414,4 @@ section('★★ 閘門：這一步沒做完，第 6 關不開');
 
 console.log('\n通過 ' + pass + '／失敗 ' + fail);
 process.exit(fail ? 1 : 0);
+})();

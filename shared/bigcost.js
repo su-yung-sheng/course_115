@@ -215,6 +215,11 @@
      這一步是拿學生剛才量過的數字來算帳，
      數字對不上的話「你剛才量過」這句話就是假的。 */
   var SIZES = [10, 100, 600];
+  /* 最後一題：幾顆愛心、差多少以內算對（2026-12-28 老師：「避免亂點通關」）。
+     原本把「答案在 X～Y 之間」直接寫在題目下面，而且猜錯也算過。
+     容許的誤差跟著答案的大小走：一律 ±20 的話，答案是 8 的那一題填 1～28 都會對。 */
+  var LIVES = 3;
+  function near(be) { return Math.min(20, Math.max(1, Math.round(be * 0.1))); }
 
   /* ── 這一步只做一件事：結帳 ─────────────────────────
      ★★ 老師 2026-08-18：「這樣比起來，🎮 實作體驗的內容是不是太弱了？」
@@ -498,6 +503,7 @@
     /* 「換邊了」那句話只講一次 —— 每按一下都跳同一句的話，
        學生會停止讀它，而那句正是這一段的結論。 */
     var msgShownFlip = false;
+    var hp = LIVES, fails = 0, over = false, wait = 0, tick = null;     // 最後一題的愛心
     /* 結帳：學生選的排序方案（null＝還沒選）。
        ★ 老師 2026-08-18：「先讓學生選擇後再出現帳單比對」。 */
     var pick = null;
@@ -925,18 +931,30 @@
          先讓他按到自己看見換邊，再問「那分界點大概在哪裡？」。
        ⚠️ 有過經驗才猜得出來。一開場就問，他只能亂填一個數字。 */
     function guessHTML() {
-      /* ⚠️ 2026-12-18：要帶 sizeKind —— 原本少帶，切到「照片」時答案用的是「數字」的分界點，
-         和畫面上目標橫幅（有帶）算的不一樣。 */
-      var be = breakEvenBy(n, pick, sizeKind);
-      return '<div class="bc-ask"><b>最後一題：</b>' +
+      /* ⚠️ 2026-12-28：答案的範圍不可以寫在這裡（原本寫「答案在 X～Y 之間都算對」） */
+      var ask = '<div class="bc-ask"><b>最後一題：</b><span style="float:right;letter-spacing:2px" title="答錯少一顆">' + '❤️'.repeat(hp) + '🤍'.repeat(LIVES - hp) + '</span>' +
         '你剛才看到兩邊換邊了。' +
         '這批 <b>' + comma(n) + '</b> 筆資料，' +
         '用<b>' + planOf(pick).name + '</b>來排的話，' +
         '<b>查幾次以上</b>，先排序才開始划算？' +
-        '<br><span style="font-size:12px">💡 用滑桿（或「＋」）把次數調到剛好換邊的那一格，就看得出來。' +
-        '答案在 ' + comma(Math.max(1, be - 20)) + ' ～ ' + comma(be + 20) + ' 之間都算對。</span>' +
-        '<div class="yn"><input class="bc-in" id="bc-g" type="number" min="1" placeholder="查幾次">' +
+        '<br><span style="font-size:13px">💡 用滑桿（或「＋」）把次數調到剛好換邊的那一格，就看得出來。接近就算對。</span>';
+      if (over) return ask + '<div class="yn"><button class="bc-btn" data-a="again"' + (wait > 0 ? ' disabled' : '') + '>' + againText() + '</button></div></div>';
+      return ask + '<div class="yn"><input class="bc-in" id="bc-g" type="number" min="1" placeholder="查幾次">' +
         '<button class="bc-btn" data-a="guess">送出</button></div></div>';
+    }
+
+    function againText() { return wait > 0 ? '先用滑桿找找看……' + wait + ' 秒' : '換一批資料，再算一次 →'; }
+    /** 愛心用完：等 5／10／15 秒（這段時間滑桿照樣可以拖），再換一種資料量重算 */
+    function out() {
+      over = true; fails++; wait = Math.min(15, fails * 5);
+      say('bad', '❌ <b>愛心用完了</b>。這一題不用猜：<b>拖滑桿</b>，看「哪一張帳單比較便宜」是在第幾次換邊的。');
+      global.clearInterval(tick);
+      tick = global.setInterval(function () {
+        if (host.isConnected === false) { global.clearInterval(tick); return; }
+        wait--; if (wait <= 0) global.clearInterval(tick);
+        var b = host.querySelector('[data-a="again"]');
+        if (b) { b.disabled = wait > 0; b.textContent = againText(); }
+      }, opts.fast ? 20 : 1000);
     }
 
     function numsHTML(rows) {
@@ -1043,6 +1061,14 @@
         render(); return;
       }
       if (a === 'finish') { if (opts.onPass) opts.onPass(); return; }
+      if (a === 'again') {
+        if (wait > 0) return;
+        global.clearInterval(tick); over = false; hp = LIVES;
+        n = SIZES[(SIZES.indexOf(n) + 1) % SIZES.length]; seen[n] = true;                 // 換一批資料 ⇒ 分界點也換
+        pick = null; guess = null; planK = 1; won = {}; msgShownFlip = false;
+        say('info', '換成 <b>' + comma(n) + '</b> 筆資料。先選一種排序方式，再找出在第幾次換邊。');
+        return;
+      }
 
       var key = step().key;
 
@@ -1130,18 +1156,23 @@
       }
 
       /* ── 結帳的最後一題：分界點 ─────────────────────
-         ⚠️ 這一題**猜錯也不擋** —— 它要的是他先給一個數字，
-            而且答案給一個區間（±20），不是要他算到剛好那一格。 */
+         ⚠️ 2026-12-28 起**猜錯會擋**（原本猜錯也算過，老師：「避免亂點通關」）：
+            接近就算對（見 near），答錯少一顆愛心、不說太多還是太少。 */
       if (key === 'plan' && a === 'guess') {
+        if (over) return;
         var v = num('#bc-g');
         if (v === null) return;
         var be = breakEvenBy(n, pick, sizeKind);
         guess = v;
-        var near = Math.abs(v - be) <= 20;
+        if (Math.abs(v - be) > near(be)) {
+          hp--; if (hp <= 0) { out(); return; }
+          say('bad', '查 ' + comma(v) + ' 次還不是換邊的地方。<br>把滑桿停在 ' + comma(v) + ' 次附近，<b>看看兩張帳單哪一張便宜</b>，再往左或往右找。');
+          return;
+        }
         cleared.plan = true;
         say('good',
-            (near ? '對了 —— ' : '答案是 ') + hl('查 ' + comma(be) + ' 次以上') +
-            '（' + comma(n) + ' 筆的話）。' + (near ? '' : '（你猜 ' + comma(v) + ' 次）') +
+            '對了 —— ' + hl('查 ' + comma(be) + ' 次以上') +
+            '（' + comma(n) + ' 筆的話）。' +
             '<br>★ 在那之前，排序費還沒被攤平；在那之後，' +
             '每多查一次都在賺 ' + comma(seqWorst(n) - binWorst(n)) + ' 次。');
         return;
@@ -1167,11 +1198,11 @@
     render();
 
     return {
-      destroy: function () { host.innerHTML = ''; },
+      destroy: function () { global.clearInterval(tick); host.innerHTML = ''; },
       _s: function () {
         return { at: at, cleared: cleared, n: n, planK: planK, done: allDone(), pick: pick,
                  /* 測試要看得到這三個：猜過沒、看過哪幾種資料量、哪一邊贏過 */
-                 guess: guess, seen: seen, won: won };
+                 guess: guess, seen: seen, won: won, hp: hp, over: over, wait: wait };
       }
     };
   }
@@ -1195,7 +1226,7 @@
       pass: '① 三種資料量的數字都看過；<br>' +
             '② 按「<b>＋ 再查幾次</b>」，把<b>不排序比較省</b>和' +
             '<b>先排序比較省</b>兩種畫面<b>都找出來</b>；<br>' +
-            '③ 最後回答：<b>查幾次以上</b>先排序才划算（答在附近就算對）。'
+            '③ 最後回答：<b>查幾次以上</b>先排序才划算（接近就算對；' + LIVES + ' 顆愛心 ❤️，用完換一批資料重算）。'
     };
   }
 
@@ -1222,6 +1253,8 @@
     betterBy: betterBy,
     breakEvenBy: breakEvenBy,
     SIZES: SIZES,
+    LIVES: LIVES,
+    near: near,
     STEPS: STEPS
   };
 })(typeof window !== 'undefined' ? window : this);

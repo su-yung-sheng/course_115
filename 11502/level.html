@@ -978,7 +978,7 @@ function draw(s) {
           所以字要由這裡傳進去。 */
     const hasFinal = !!(lv && lv.finalTest && window.FINALTEST && window.FINAL_BANK);
     if (fmod) {
-      fmod.mount($('play-host'), Object.assign({}, lv.finish, {
+      const playApi = fmod.mount($('play-host'), Object.assign({}, lv.finish, {
         big: true,
         nextLabel: hasFinal ? '完成，進入 🏁 期末檢核 →' : '完成，回闖關地圖 →',
         onPass: async () => {
@@ -995,6 +995,7 @@ function draw(s) {
           location.href = 'scratch.html';
         }
       }));
+      if (playApi && playApi.away) awayBack = () => playApi.away();      // 離開再回來 ⇒ 換一批人
     } else {
       /* ⚠️ 模組沒載進來也要留一條路，不然這一關就是死路。 */
       $('play-host').innerHTML =

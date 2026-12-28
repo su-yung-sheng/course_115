@@ -431,9 +431,24 @@ section('★★ 兩段走得完（老師 2026-08-18：實作體驗太弱了）')
      '★★ 兩邊各贏過一次之後，最後那一題才出現');
   ok(/最後一題/.test(v.txt()), '　　而且標明是最後一題');
   const be = B.breakEvenBy(v.s().n, v.s().pick);
-  v.put(be + 5); v.act('guess');          // ±20 都算對
-  ok(/對了/.test(v.txt()), '★★ 答在分界點附近就算對（±20，不必算到剛好那一格）');
+  /* 老師 2026-12-28：「避免亂點通關」—— 原本題目下面就寫「答案在 X～Y 之間都算對」，猜錯也算過 */
+  ok(!/之間都算對/.test(v.txt()), '★★★ 題目下面不可以寫出答案的範圍');
+  v.put(be + 60); v.act('guess');
+  ok(!v.s().done && v.s().hp === 2 && !/太多|太少/.test(v.txt()), '★★★ 猜錯不算過，少一顆愛心，也不說太多還是太少');
+  v.put(be + 5); v.act('guess');
+  ok(/對了/.test(v.txt()), '★★ 答在分界點附近就算對（不必算到剛好那一格）');
   ok(v.s().done, '★ 兩段全過');
+  v.done();
+}
+
+section('★★ 愛心用完要等，再換一批資料');
+{
+  const v = mount({ fast: true }); v.size(10); v.size(600); v.act('recapdone'); v.act('next'); v.pick('sel');
+  for (let i = 0; i < 6; i++) { const el = v.host.querySelector('[data-add="100"]'); if (el) el.onclick(); }
+  for (let i = 0; i < 3; i++) { v.put(1); v.act('guess'); }
+  ok(v.s().over && !v.host.querySelector('#bc-g'), '★★ 三顆用完 ⇒ 沒有地方填答案');
+  v.act('again'); ok(v.s().over, '　還沒等完，按了沒用');
+  ok(B.near(8) === 1 && B.near(54) === 5 && B.near(305) === 20, '★ 容許的誤差跟著答案大小走（答案 8 的話，填 28 不算對）');
   v.done();
 }
 
