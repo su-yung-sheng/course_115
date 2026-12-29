@@ -96,7 +96,10 @@ body{
 #back-to-hub:hover{ background:#334155; }
 
 /* 有返回鈕的頁面，內容往下讓一點，避免被蓋住 */
-body:has(#back-to-hub) > *:first-of-type{ padding-top:.5rem; }
+/* ⚠️ 2026-12-29：外面一定要包 :where()（權重歸零）。原本這條的權重比 Tailwind 的 pt-20 高，
+   每一頁自己寫的上方留白都被它壓成 8px ⇒ 專題頁的標題被擋住、暖身和排行賽貼著頂端。
+   現在只有「自己沒寫留白」的頁面才吃得到它。 */
+:where(body:has(#back-to-hub) > *:first-of-type:not(nav)){ padding-top:.5rem; }
 
 /* ── 刻意的深色例外：模擬器／控制台 ───────────────────── */
 /* 規範第 5 節：情境需要時（電子電路、控制台）可局部深色。

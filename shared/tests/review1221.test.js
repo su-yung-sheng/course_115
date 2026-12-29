@@ -74,7 +74,15 @@ section('⑥ 實驗室的積木和程式拼圖同一種外形（第 8 項）');
 
 section('⑦ 頁面風格（第 9 項）');
 {
-  ok(/ml-28 2xl:ml-0/.test(read('11502/5016b.html')), '5016B：標題讓出「← 返回基地」的位置');
+  /* 2026-12-29（老師：「整體美術風格一併修改調整」）：下學期每一頁同一套 —— 方格紙底、白卡、靛藍，沒有膠帶、固定導覽列、小貓圖示 */
+  const P5 = read('11502/5016b.html'), TH = read('shared/theme.css');
+  ok(!/<nav[^>]*fixed/.test(P5) && /<section id="about" class="pt-20/.test(P5), '5016B：沒有固定導覽列擋住標題，上方讓出「← 返回基地」的位置');
+  ok(/:where\(body:has\(#back-to-hub\)[^{]*\)\{/.test(TH), '★ theme.css 補的上方留白不蓋過頁面自己寫的（原本標題被擋住）');
+  ['scratch', 'thinking', '5016b'].forEach(f => { const h = read('11502/' + f + '.html').replace(/<!--[\s\S]*?-->/g, '');
+    ok(!/class="tape"|underline-doodle"/.test(h), f + '.html 沒有膠帶、底線塗鴉'); });
+  ok(!/(bg|text|border)-green-/.test(read('11502/thinking.html')), 'thinking.html 用全站的靛藍，不是自己一套綠色');
+  ok(!/color: "(pink|emerald)"/.test(read('11502/content/social.js')) && /indigo: *\{/.test(read('shared/quiz-engine.js')), '社會議題用靛藍');
+  ok(!/🐱/.test(read('11502/hub.html') + read('11502/scratch.html') + read('11502/level.html')), '學生頁不用小貓圖示');
   ['social', 'arena'].forEach(f => ok(/<link rel="stylesheet" href="\.\.\/shared\/theme\.css">/.test(read('11502/' + f + '.html')), f + '.html 載入全站主題（方格紙底）'));
 }
 

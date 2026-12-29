@@ -59,7 +59,7 @@
    class="fixed top-4 left-4 z-50 inline-flex items-center gap-1.5 bg-slate-800 text-white
           font-bold text-sm px-3.5 py-2 rounded-full shadow-lg hover:bg-slate-700 transition">← 返回基地</a>
 
-<main class="max-w-3xl mx-auto px-4 pt-20 pb-16">
+<main class="max-w-3xl mx-auto px-4 pt-20 sm:pt-10 pb-16">
 
   <!-- ① 開始畫面 -->
   <section id="s-start">
@@ -69,7 +69,7 @@
       <p class="text-slate-500 mt-2">全部題目大亂鬥 —— 答對升級、答錯降級，爬得越高分數越多！</p>
     </header>
 
-    <div class="bg-white rounded-2xl shadow-sm p-5 mb-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mb-4">
       <h2 class="font-black text-lg mb-3">📜 規則</h2>
       <ul class="space-y-1.5 text-slate-600 leading-relaxed">
         <li>・一共 <b>20 題</b>，從最簡單的 <b>★1</b> 開始。</li>
@@ -85,7 +85,7 @@
       <div class="grid grid-cols-5 gap-2 mt-4" id="ladder-demo"></div>
     </div>
 
-    <div class="bg-white rounded-2xl shadow-sm p-5 mb-4 flex flex-wrap items-center gap-4 justify-between">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mb-4 flex flex-wrap items-center gap-4 justify-between">
       <div>
         <p class="text-sm text-slate-500">今天還可以挑戰</p>
         <p class="text-2xl font-black"><span id="left">—</span> 次</p>
@@ -114,7 +114,7 @@
     </div>
     <div class="grid grid-cols-5 gap-2 mb-4" id="ladder"></div>
 
-    <div class="bg-white rounded-2xl shadow-sm p-5 relative">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 relative">
       <div class="flex items-center gap-2 mb-3" aria-label="剩餘時間">
         <span aria-hidden="true">⏱</span>
         <div class="flex-1 h-2.5 bg-slate-200 rounded-full overflow-hidden">
@@ -134,7 +134,7 @@
   <!-- ③ 結果與排行 -->
   <section id="s-result" class="hidden">
     <div class="bg-white rounded-2xl shadow-sm p-6 text-center mb-5 pop" id="res-card"></div>
-    <div class="bg-white rounded-2xl shadow-sm p-5">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
       <div class="flex items-center justify-between mb-3">
         <h2 class="font-black text-lg">🏆 排行榜（前 30 名）</h2>
         <span class="text-sm text-slate-400" id="players"></span>

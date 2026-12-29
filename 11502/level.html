@@ -424,8 +424,8 @@ function render() {
   document.body.classList.toggle('wide-puz', s.key === 'blocks' || s.key === 'puzzle');   // 程式拼圖那一步加寬（見上面的樣式）
   $('app').innerHTML = `
     <header class="mb-4">
-      <span class="text-xs font-bold px-2.5 py-1 rounded-full border border-orange-300 bg-orange-50 text-orange-700">
-        🐱 第 ${String(unit.no).padStart(2,'0')} 關
+      <span class="text-xs font-bold px-2.5 py-1 rounded-full border border-indigo-200 bg-indigo-50 text-indigo-700">
+        🧩 第 ${String(unit.no).padStart(2,'0')} 關
       </span>
       <h1 class="text-2xl sm:text-3xl font-black mt-2">${esc(unit.name)}</h1>
     </header>

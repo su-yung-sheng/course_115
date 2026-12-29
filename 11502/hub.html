@@ -121,7 +121,7 @@
       // —— 四大主軸 ——
       /* ★ 2026-12-21：Scratch 排第一張 —— 下學期路線一律從程式設計開始（Stage 1 只開程式 1～4 關），
            卡片順序也要跟著路線走；「建議下一關」是照這個順序找第一個沒過的。 */
-      { id:'scratch',   title:'Scratch 程式設計', tag:'程式設計', icon:'🐱', href:'scratch.html',   theme:'bg-orange-100 border-orange-300 text-orange-900',  tape:'bg-orange-500/25',  rot:'rotate-2',  desc:'先動手玩、拼流程圖，再拼積木；基本題過關就通關，變化題還能加分。', maxStars:scratchMax(), subLevels:10 },
+      { id:'scratch',   title:'Scratch 程式設計', tag:'程式設計', icon:'🧩', href:'scratch.html',   theme:'bg-orange-100 border-orange-300 text-orange-900',  tape:'bg-orange-500/25',  rot:'rotate-2',  desc:'先動手玩、拼流程圖，再拼積木；基本題過關就通關，變化題還能加分。', maxStars:scratchMax(), subLevels:10 },
       { id:'ethics',    title:'媒體與社會議題',   tag:'法律倫理', icon:'⚖️', href:'social.html',    theme:'bg-pink-100 border-pink-300 text-pink-900',       tape:'bg-pink-500/25',    rot:'rotate-1',  desc:'第五、六章共 10 個章節（含 2 個整章挑戰），做完測驗給星。', maxStars:30, subLevels:10 },
       { id:'thinking',  title:'運算思維挑戰',     tag:'運算思維', icon:'🧠', href:'thinking.html',  theme:'bg-green-100 border-green-300 text-green-900',    tape:'bg-green-500/25',   rot:'-rotate-1', desc:'10 道生活謎題，訓練邏輯與拆解力。', maxStars:20, subLevels:10 },
       /* ⚠️ 2026-08-11 移除「探索演算法的奧秘」（原 flowchart.html）。
@@ -477,7 +477,7 @@
        ⚠️ flowchart 留著是**刻意**的：2026-08-11 之前寫進 history 的紀錄
           module 欄位就是 'flowchart'，拿掉的話那幾筆會顯示成原始代號。
           歷史資料不會因為頁面收掉就消失。 */
-    const MOD_NAME = { scratch:'🐱 程式設計', ethics:'⚖️ 媒體與社會議題', thinking:'🧠 運算思維',
+    const MOD_NAME = { scratch:'🧩 程式設計', ethics:'⚖️ 媒體與社會議題', thinking:'🧠 運算思維',
                        flowchart:'🧩 探索演算法（已停用）' };
     function evStars(ev){
       if(typeof ev.stars === 'number') return ev.stars;
@@ -573,7 +573,7 @@
       const C = window.CONFIG, R = C.ROUTE, d = ROUTE.fromProgress(doc || {}, roster, C);
       const U = C.UNITS || [];
       const unit = id => { const i = U.findIndex(u => u[0] === id);
-        return { done: ROUTE.unitDone(id, d), open: rt.openAll || !!rt.units[id], icon:'🐱',
+        return { done: ROUTE.unitDone(id, d), open: rt.openAll || !!rt.units[id], icon:'🧩',
                  title:`第 ${i + 1} 關 ${(U[i] || [id, id])[1]}`, href:'level.html?unit=' + encodeURIComponent(id) }; };
       const sec = id => ({ done: (Number(d.secStars[id]) || 0) >= 1, open: rt.openAll || !!rt.sections[id], icon:'⚖️',
                  title: secName(id), href: secHref(id) });
@@ -616,7 +616,7 @@
       const unitItem = id => {
         const done = ROUTE.unitDone(id, d), open = rt.openAll || !!rt.units[id];
         const lbl = `第 ${unitNo(id)} 關 ${unitName(id)}${noUpload(id) ? '<span class="font-medium opacity-70">（體驗）</span>' : ''}`;
-        return { done, html: item(done ? 'done' : open ? 'open' : 'lock', '🐱', lbl, open ? 'level.html?unit=' + encodeURIComponent(id) : '',
+        return { done, html: item(done ? 'done' : open ? 'open' : 'lock', '🧩', lbl, open ? 'level.html?unit=' + encodeURIComponent(id) : '',
                                   Number(d.unitStars[id]) > 0 ? stars(Number(d.unitStars[id])) : '') };
       };
       const secItem = (id, no) => {
@@ -699,9 +699,9 @@
           <div class="mt-2 text-[11px] text-slate-400">✅ 完成（點了可以回去複習）　▶️ 開放中（點了直接去做）　🔒 還沒開　· 程式 2⭐ 算完成（體驗關做完體驗才算，第 10 關還要期末檢核答對 6 題），閱讀測驗 1⭐ 算完成</div>
           <div class="mt-3 flex items-center gap-2 flex-wrap text-xs font-bold">
             <span class="text-slate-400">看全部：</span>
-            <a href="scratch.html" class="px-2.5 py-1 rounded-full border border-orange-200 bg-orange-50 text-orange-800 hover:bg-orange-100">🐱 程式設計（作品星、概念星）</a>
-            ${Object.keys(rt.sections).length ? `<a href="social.html" class="px-2.5 py-1 rounded-full border border-pink-200 bg-pink-50 text-pink-800 hover:bg-pink-100">⚖️ 閱讀測驗</a>` : ''}
-            ${rt.thinkingMax > 0 ? `<a href="thinking.html" class="px-2.5 py-1 rounded-full border border-green-200 bg-green-50 text-green-800 hover:bg-green-100">🧠 運算思維</a>` : ''}
+            <a href="scratch.html" class="px-2.5 py-1 rounded-full border border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100">🧩 程式設計（作品星、概念星）</a>
+            ${Object.keys(rt.sections).length ? `<a href="social.html" class="px-2.5 py-1 rounded-full border border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100">⚖️ 閱讀測驗</a>` : ''}
+            ${rt.thinkingMax > 0 ? `<a href="thinking.html" class="px-2.5 py-1 rounded-full border border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100">🧠 運算思維</a>` : ''}
           </div>
           ${tip}
         </section>`;
@@ -720,15 +720,15 @@
           <div class="min-h-screen flex items-center justify-center p-4">
             <div class="w-full max-w-md pop">
               <div class="text-center mb-6">
-                <span class="inline-block transform -rotate-2 bg-amber-200 text-amber-900 text-xs font-bold px-4 py-1.5 rounded shadow-sm border border-amber-300">📝 115 學年度 下學期</span>
-                <h1 class="text-3xl font-black mt-4">資訊科技 <span class="underline-doodle">闖關基地</span></h1>
+                <span class="inline-block bg-indigo-50 text-indigo-700 text-xs font-bold px-3 py-1 rounded-full border border-indigo-200">📝 115 學年度 下學期</span>
+                <h1 class="text-3xl font-black mt-4">資訊科技 闖關基地</h1>
                 <p class="text-slate-500 text-sm mt-2">用學校的 Google 帳號登入就可以了 🚀</p>
                 ${new URLSearchParams(location.search).get('next') ? `<p class="mt-3 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">🔒 請先在這裡確認身分，登入後會自動帶你回到剛才要去的頁面。</p>` : ''}
                 ${(() => { const sw = new URLSearchParams(location.search).get('switched');
                    return sw ? `<p class="mt-3 text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 leading-relaxed">🔄 這台電腦目前登入的是 <b>${sw}</b>，那不是學生帳號（可能是老師或私人帳號），所以沒辦法用來闖關。<br>請按上面的按鈕改用自己的學校帳號登入。</p>` : ''; })()}
               </div>
-              <div class="bg-white rounded-2xl shadow-lg border border-slate-200 p-6">
-                <button id="google-go" class="w-full flex items-center justify-center gap-2.5 bg-white hover:bg-slate-50 border-2 border-slate-300 text-slate-700 font-bold text-base py-3 rounded-lg active:scale-95 transition">
+              <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <button id="google-go" class="w-full flex items-center justify-center gap-2.5 bg-white hover:bg-slate-50 border-2 border-slate-300 text-slate-700 font-bold text-base py-3 rounded-xl active:scale-95 transition">
                   <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24c0-1.6-.1-2.7-.4-4H24v7.5h12c-.2 2-1.5 5-4.4 7l6.7 5.2C42.2 36 45 30.6 45 24z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.3l-6.9-5.4C29.7 36.6 27.1 37.5 24 37.5c-5.8 0-10.7-3.9-12.4-9.1l-7.1 5.5C8 41 15.4 46 24 46z"/><path fill="#FBBC05" d="M11.6 28.4c-.5-1.4-.7-2.9-.7-4.4s.3-3 .7-4.4l-7.1-5.5C2.9 17 2 20.4 2 24s.9 7 2.5 9.9l7.1-5.5z"/><path fill="#EA4335" d="M24 10.5c4.1 0 6.9 1.8 8.5 3.3l6.2-6C34.9 4.2 29.9 2 24 2 15.4 2 8 7 4.5 14.1l7.1 5.5C13.3 14.4 18.2 10.5 24 10.5z"/></svg>
                   用學校帳號登入
                 </button>
@@ -869,6 +869,50 @@
           </a>`;
       }).join('');
 
+      /* ── 延伸挑戰（老師 2026-12-29：「延申挑戰的兩張圖片,與目前系統風格不符」）──
+         原本是改版前的便利貼（歪的、貼膠帶、整片粉紅／淺紫），上面的學習地圖卻是白底直框。
+         ⇒ 有路線的學期改用這一組：外框、進度條、按鈕列都和 stageBoard 的一站同一個樣子。
+         ⚠️ 點不進去的（還沒開放、資格不到）一律畫成區塊，不可以有 href（規則同上面的卡片）。 */
+      const extCard = o => {
+        const act = o.href
+          ? `<span class="flex items-center gap-1.5 text-xs font-bold rounded-lg border px-2 py-1.5 transition bg-white border-indigo-300 text-indigo-800 group-hover:bg-indigo-50 group-hover:border-indigo-400 shadow-sm"><span class="flex-shrink-0">▶️</span><span class="leading-snug">${o.act}</span></span>`
+          : `<span class="flex items-center gap-1.5 text-xs font-bold rounded-lg border px-2 py-1.5 bg-slate-50 border-slate-200 text-slate-500"><span class="flex-shrink-0">🔒</span><span class="leading-snug">${o.act}</span></span>`;
+        const inner = `
+            <div class="flex items-center gap-3">
+              <div class="text-3xl ${o.href ? '' : 'grayscale opacity-50'}">${o.icon}</div>
+              <div class="min-w-0 flex-1">
+                <div class="text-[10px] font-black tracking-wide ${o.href ? 'text-indigo-600' : 'text-slate-400'}">${o.tag}</div>
+                <h3 class="text-base font-black leading-tight ${o.href ? 'text-slate-800' : 'text-slate-500'}">${o.title}</h3>
+              </div>
+              <span class="flex-shrink-0 text-[11px] font-bold text-slate-500 bg-slate-50 border border-slate-200 rounded-full px-2 py-0.5">${o.badge}</span>
+            </div>
+            <p class="mt-2 text-xs text-slate-500 leading-relaxed">${o.desc}</p>
+            ${o.bar ? `<div class="mt-2 flex items-center gap-2">
+              <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full rounded-full bg-indigo-500" style="width:${o.bar.pct}%"></div></div>
+              <span class="text-[11px] font-black text-slate-500 whitespace-nowrap">${o.bar.text}</span>
+            </div>` : ''}
+            <div class="mt-auto pt-3">${act}</div>`;
+        const box = 'rounded-2xl border-2 border-slate-200 bg-white p-4 flex flex-col';
+        return o.href
+          ? `<a href="${o.href}" class="group ${box} hover:border-indigo-400 transition">${inner}</a>`
+          : `<div class="${box} cursor-not-allowed select-none" aria-disabled="true" title="${o.act}">${inner}</div>`;
+      };
+      const extModule = m => {
+        const d = cardData(m, mods), ok = !(window.SCHEDULE && SCHEDULE.moduleOpen) || SCHEDULE.moduleOpen(state.sched, m.id);
+        const when = (window.SCHEDULE && SCHEDULE.openLabel) ? SCHEDULE.openLabel(state.sched, m.id) : '', L = d.labScore;
+        return extCard({ icon: m.icon, tag: m.id === 'arduino' ? '實作專題' : m.tag, title: m.title, desc: m.desc, href: ok ? m.href : '',
+          badge: !ok ? '尚未開放' : L ? `完成 ${L.done}／5 節` : (STATUS[d.status] || STATUS['todo']).label,
+          bar: ok && L ? { pct: Math.max(0, Math.min(100, Number(L.total) || 0)), text: `專題 ${L.total}／100 分` } : null,
+          act: !ok ? (when || '尚未開放') : L && L.total > 0 ? '繼續做專題' : '開始做專題' });
+      };
+      const extArena = () => {
+        const s = ARENA_CARD, need = s.needUnits.length;
+        const passed = /^\d{5}00$/.test(String(state.studentId || '')) && !isDemo ? need : standInPassed(s, mods);
+        return extCard({ icon: s.icon, tag: s.tag, title: s.title, desc: s.desc, badge: '一天 2 次', href: passed < need ? '' : s.href,
+          bar: passed < need ? { pct: Math.round(passed / need * 100), text: `${passed} / ${need} 章節` } : null,
+          act: passed < need ? `媒體與社會議題 ${need} 個章節全部通關才能挑戰` : '開始挑戰' });
+      };
+
       /* 闖關排行賽的卡片：還沒 10 / 10 是點不進去的區塊；示範帳號（00 結尾）老師測試用，不看資格 */
       const arenaCard = (() => {
         const s = ARENA_CARD, need = s.needUnits.length;
@@ -908,15 +952,14 @@
       const weekCard = state.showWeek ? `
         <div id="week-mask" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div class="w-full max-w-md pop">
-            <div class="relative bg-gradient-to-br from-amber-50 to-white rounded-3xl border-4 border-amber-300 shadow-2xl overflow-hidden">
-              <span class="tape"></span>
+            <div class="relative bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
               <button id="close-week" class="absolute top-3 right-4 text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
 
-              <div class="p-6 text-center border-b-2 border-dashed border-amber-200">
-                <div class="text-xs font-black text-amber-600 tracking-widest">第 ${wk.curWeekNo} 週 · 本週成績卡</div>
+              <div class="p-6 text-center border-b border-slate-200">
+                <div class="text-xs font-black text-indigo-600 tracking-widest">第 ${wk.curWeekNo} 週 · 本週成績卡</div>
                 <div class="text-6xl my-2">${medal}</div>
                 <div class="text-5xl font-black ${wk.thisWeekStars>0?'text-amber-500':'text-slate-300'} tracking-wider">⭐ ${wk.thisWeekStars}</div>
-                <div class="mt-2 inline-block ${wk.thisWeekScore>0?'bg-amber-500 text-white':'bg-slate-200 text-slate-500'} font-black text-2xl px-5 py-1.5 rounded-full shadow">${wk.thisWeekScore} 分</div>
+                <div class="mt-2 inline-block ${wk.thisWeekScore>0?'bg-indigo-600 text-white':'bg-slate-200 text-slate-500'} font-black text-2xl px-5 py-1.5 rounded-full shadow">${wk.thisWeekScore} 分</div>
                 <!-- ★ 0 星的兩種情況要分開講（老師 2026-08-19 的規則）：
                      人有來、也登入了 → 給基本分；整週沒出現 → 0 分。
                      ⚠️ 不講清楚的話，兩個 0 星的同學看到不同分數會以為系統壞了。 -->
@@ -1045,11 +1088,13 @@
             </a>` : `
             <div class="mb-8 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-2xl p-4 text-center font-black shadow-sm">🏆 太厲害了，所有關卡都通關了！</div>`}
 
-          ${RT ? `<h2 class="text-lg font-black text-slate-700 mb-4 text-center">💡 延伸挑戰 <span class="text-xs font-bold text-slate-400">不在地圖上，不計星星</span></h2>` : ''}
-          <div class="grid grid-cols-1 sm:grid-cols-2 ${SZ.wrap} ${SZ.gap} pb-12 mx-auto">
+          ${RT ? `<section class="mb-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+            <h2 class="text-lg font-black text-slate-700 mb-4">🚀 延伸挑戰 <span class="text-xs font-bold text-slate-400">不在地圖上，不計星星</span></h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">${extArena()}${onCards.map(extModule).join('')}</div>
+          </section>` : `<div class="grid grid-cols-1 sm:grid-cols-2 ${SZ.wrap} ${SZ.gap} pb-12 mx-auto">
             ${arenaCard}
             ${cards}
-          </div>
+          </div>`}
 
           <footer class="mt-6 text-center text-xs text-slate-400">115 學年度第二學期 · 資訊科技課程</footer>
         </div>`;

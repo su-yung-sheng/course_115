@@ -136,6 +136,7 @@
      =================================================================== */
   var PALETTE = {
     pink:    { text:'text-pink-600',    textDark:'text-pink-700',    hover:'hover:text-pink-500',    bg:'bg-pink-600',    bgHover:'hover:bg-pink-700',    soft:'bg-pink-50',    softText:'text-pink-700',    softHover:'hover:bg-pink-600',    chip:'bg-pink-100 text-pink-700 border-pink-300',       border:'border-pink-500',    optHover:'hover:bg-pink-50 hover:border-pink-300',       optSel:['bg-pink-100','border-pink-500','text-pink-800'],       shadow:'shadow-pink-100' },
+    indigo:  { text:'text-indigo-600',    textDark:'text-indigo-700',    hover:'hover:text-indigo-500',    bg:'bg-indigo-600',    bgHover:'hover:bg-indigo-700',    soft:'bg-indigo-50',    softText:'text-indigo-700',    softHover:'hover:bg-indigo-600',    chip:'bg-indigo-100 text-indigo-700 border-indigo-300',       border:'border-indigo-500',    optHover:'hover:bg-indigo-50 hover:border-indigo-300',       optSel:['bg-indigo-100','border-indigo-500','text-indigo-800'],       shadow:'shadow-indigo-100' },
     blue:    { text:'text-blue-600',    textDark:'text-blue-700',    hover:'hover:text-blue-500',    bg:'bg-blue-600',    bgHover:'hover:bg-blue-700',    soft:'bg-blue-50',    softText:'text-blue-700',    softHover:'hover:bg-blue-600',    chip:'bg-blue-100 text-blue-700 border-blue-300',       border:'border-blue-500',    optHover:'hover:bg-blue-50 hover:border-blue-300',       optSel:['bg-blue-100','border-blue-500','text-blue-800'],       shadow:'shadow-blue-100' },
     emerald: { text:'text-emerald-600', textDark:'text-emerald-700', hover:'hover:text-emerald-500', bg:'bg-emerald-600', bgHover:'hover:bg-emerald-700', soft:'bg-emerald-50', softText:'text-emerald-700', softHover:'hover:bg-emerald-600', chip:'bg-emerald-100 text-emerald-700 border-emerald-300', border:'border-emerald-500', optHover:'hover:bg-emerald-50 hover:border-emerald-300', optSel:['bg-emerald-100','border-emerald-500','text-emerald-800'], shadow:'shadow-emerald-100' },
     purple:  { text:'text-purple-600',  textDark:'text-purple-700',  hover:'hover:text-purple-500',  bg:'bg-purple-600',  bgHover:'hover:bg-purple-700',  soft:'bg-purple-50',  softText:'text-purple-700',  softHover:'hover:bg-purple-600',  chip:'bg-purple-100 text-purple-700 border-purple-300',   border:'border-purple-500',  optHover:'hover:bg-purple-50 hover:border-purple-300',   optSel:['bg-purple-100','border-purple-500','text-purple-800'],   shadow:'shadow-purple-100' },
@@ -191,8 +192,8 @@
     + ".study-note-box .sec-head:first-child{margin-top:0;padding-top:0;border-top:0}"
     + "@keyframes pop{0%{transform:scale(.9);opacity:0}100%{transform:scale(1);opacity:1}}"
     + ".animate-pop{animation:pop .4s cubic-bezier(.175,.885,.32,1.275) forwards}"
-    + ".pdf-link{display:inline-flex;align-items:center;background-color:#ef4444;color:#fff;font-size:.75rem;padding:4px 12px;border-radius:9999px;margin-left:12px;font-weight:700;transition:all .2s;box-shadow:0 2px 4px rgba(239,68,68,.2);text-decoration:none}"
-    + ".pdf-link:hover{background-color:#b91c1c;transform:translateY(-2px);box-shadow:0 4px 6px rgba(185,28,28,.3)}"
+    + ".pdf-link{display:inline-flex;align-items:center;background-color:#fff;color:#475569;border:1px solid #cbd5e1;font-size:.75rem;padding:3px 12px;border-radius:9999px;margin-left:12px;font-weight:700;transition:all .2s;text-decoration:none}"
+    + ".pdf-link:hover{background-color:#f1f5f9;color:#1e293b;border-color:#94a3b8}"
     + ".hl{background:linear-gradient(transparent 52%,rgba(250,204,21,.65) 52%);font-weight:800}"
     + ".hl-b{background:linear-gradient(transparent 52%,rgba(147,197,253,.7) 52%);font-weight:800}";
 
@@ -249,7 +250,7 @@
     var p = pal(ch.color);
     var secs = ch.sections || [];
     var cg = ch.challenge;
-    var html = '<div class="p-5 border-2 border-slate-50 rounded-2xl bg-white shadow-sm hover:shadow-md transition">';
+    var html = '<div class="p-5 border border-slate-200 rounded-2xl bg-white shadow-sm">';
 
     // 大標題（本身就是整章測驗的入口）
     if (cg && cg.style !== 'block') {
@@ -320,16 +321,16 @@
     +     '<div class="space-y-6">' + C.chapters.map(chapterCard).join('') + '</div>'
     /* 🧠 記憶補給站：放在最後一章（總整理）下方，要一眼看得到 */
     +     (PRACTICE
-          ? '<div id="qz-practice" class="mt-6 p-5 rounded-2xl border-4 border-amber-300 bg-gradient-to-br from-amber-50 to-yellow-100 shadow-md">'
+          ? '<div id="qz-practice" class="mt-6 p-5 rounded-2xl border-2 border-amber-300 bg-white shadow-sm">'
             +   '<div class="flex items-center gap-3 mb-2">'
             +     '<span class="text-4xl" aria-hidden="true">🧠</span>'
-            +     '<div><div class="text-xl font-black text-amber-800">' + PRACTICE.label.replace(/^🧠\s*/, '')
-            +       ' <span class="ml-1 align-middle text-[11px] font-black bg-rose-500 text-white px-2 py-0.5 rounded-full">複習用</span></div>'
-            +     '<div class="text-xs font-bold text-amber-700 leading-relaxed">從你<b>已通關的章節</b>出 ' + PRACTICE.size
+            +     '<div><div class="text-xl font-black text-slate-800">' + PRACTICE.label.replace(/^🧠\s*/, '')
+            +       ' <span class="ml-1 align-middle text-[11px] font-black bg-amber-100 text-amber-800 border border-amber-300 px-2 py-0.5 rounded-full">複習用</span></div>'
+            +     '<div class="text-xs font-bold text-slate-500 leading-relaxed">從你<b>已通關的章節</b>出 ' + PRACTICE.size
             +       ' 題：答錯過的先出（最多 ' + PRACTICE.weak + ' 題），其餘隨機・每題公布正解・不計分</div></div>'
             +   '</div>'
             +   '<button id="qz-practice-go" disabled class="w-full mt-2 py-3 rounded-xl font-black text-lg transition '
-            +     'bg-amber-400 text-amber-950 hover:bg-amber-500 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed">'
+            +     MAIN.bg + ' text-white ' + MAIN.bgHover + ' disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed">'
             +     '🔒 通關任一章節後開放</button>'
             + '</div>'
           : '')
@@ -1494,7 +1495,8 @@
           badge.className = 'pass-badge ml-1 whitespace-nowrap text-amber-500 font-black';
           badge.textContent = '✅' + '★'.repeat(u.star);
           btn.appendChild(badge);
-          btn.classList.add('ring-2','ring-emerald-400');
+          // 通關的小節按鈕加綠框；章節大標題不加（文字外面多一圈方框，看起來像選取錯誤）
+          if (!btn.classList.contains('text-left')) btn.classList.add('ring-2','ring-emerald-400');
         }
       });
       var info = $('chapter-progress');

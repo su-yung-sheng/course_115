@@ -9,10 +9,10 @@
    ===================================================================== */
 window.QUIZ_CONTENT = {
   moduleId: "ethics",
-  color: "pink",
+  color: "indigo",
   siteTitle: "一一五學年度下學期 資訊科技學習系統",
   schoolLine: "前峰國中八年級",
-  headline: "一一五學年度下學期<br><span class=\"text-pink-600\">資訊科技學習系統</span>",
+  headline: "一一五學年度下學期<br><span class=\"text-indigo-600\">資訊科技學習系統</span>",
   hubPage: "hub.html",
   target: 10,
   maxWrong: 20,
@@ -26,7 +26,7 @@ window.QUIZ_CONTENT = {
     {
       id: "ch5",
       title: "第五章 媒體與資訊科技相關社會議題",
-      color: "pink",
+      color: "indigo",
       pdf: "https://drive.google.com/file/d/1xywTuiyznY02B1O5BbuPCF634Hi2xUlq/view",
       challenge: {
         id: "5-all",
@@ -55,7 +55,7 @@ window.QUIZ_CONTENT = {
     {
       id: "ch6",
       title: "第六章 基本演算法的介紹",
-      color: "emerald",
+      color: "indigo",
       pdf: "https://drive.google.com/file/d/1qosL8oCqaRuyNy5fmcXgSf1r3GS129NX/view",
       challenge: {
         id: "6-all",

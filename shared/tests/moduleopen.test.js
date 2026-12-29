@@ -194,5 +194,20 @@ for (const TERM of ['11501', '11502']) {
      '★★ 儲存要寫 open_json，而且要 merge（同一份文件還有課表）');
 }
 
+/* 老師 2026-12-29：「延申挑戰的兩張圖片,與目前系統風格不符」⇒ 有路線時改用和學習地圖同一套的卡片 */
+console.log('\n── 下學期「延伸挑戰」：和學習地圖同一個樣子 ──');
+{
+  const code = read('11502/hub.html').replace(/\/\*[\s\S]*?\*\//g, ''), i = code.indexOf('const extCard = '), j = code.indexOf('const arenaCard = ');
+  const src = code.slice(i, j), W2 = { SCHEDULE: null };
+  const run = (open, passed, lab) => { W2.SCHEDULE = { moduleOpen: () => open, openLabel: () => '5 月 3 日開放' };
+    return new Function('window', 'SCHEDULE', 'state', 'isDemo', 'mods', 'STATUS', 'cardData', 'standInPassed', 'ARENA_CARD', src + ';return [extArena(), extModule({ id: "arduino", icon: "💡", tag: "x", title: "專題", desc: "d", href: "5016b.html" })];')
+      (W2, W2.SCHEDULE, { studentId: '1410101' }, false, {}, { todo: { label: '尚未開始' } }, () => ({ status: 'todo', labScore: lab }), () => passed, { needUnits: Array(10), icon: '🏆', tag: 't', title: '排行賽', desc: 'd', href: 'arena.html' }); };
+  const shut = run(false, 4, { total: 0, done: 0 }), go = run(true, 10, { total: 27, done: 2 });
+  ok(!/href=/.test(shut.join('')) && /4 \/ 10 章節/.test(shut[0]) && /width:40%/.test(shut[0]) && /5 月 3 日開放/.test(shut[1]), '★★★ 資格不到、還沒開放：沒有連結，寫出還差多少、哪一天開');
+  ok(/href="arena\.html"/.test(go[0]) && /href="5016b\.html"/.test(go[1]) && /專題 27／100 分/.test(go[1]) && /完成 2／5 節/.test(go[1]) && /繼續做專題/.test(go[1]), '★★ 開放之後：整張可以點，專題寫出分數和完成幾節');
+  ok(!/tape|rotate-|bg-pink|bg-indigo-100/.test(src) && /rounded-2xl border-2/.test(src), '★ 沒有歪斜、膠帶、整片底色，外框和地圖的一站相同');
+  ok(/\$\{RT \? `<section[\s\S]{0,420}extArena\(\)/.test(code), '　有路線才用新的；沒有路線的學期照舊');
+}
+
 console.log('\n通過 ' + pass + '／失敗 ' + fail);
 process.exit(fail ? 1 : 0);
