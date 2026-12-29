@@ -93,8 +93,27 @@ section('★★ 走一遍（7、3、9、5、12）');
   ok(s.done && JSON.stringify(s.hand) === '[3,5,7,9,12]', '★★ 排好了');
   ok(/兩種/.test($(h, '.in-sum').textContent), '★ 總結：停下來有兩種情況');
   ok(got === null, '★ 還沒按「下一步」不 onPass');
+  /* 2026-12-29（老師：「保留數字，把方向講清楚」）：最後猜一題「換個方向比」才能下一步 */
+  ok($(h, '#in-next').disabled && h.querySelectorAll('[data-dir]').length === 3, '★ 先猜「從第一張／最後一張比，哪一種少」才能下一步');
+  click($(h, '[data-dir="front"]'));
+  ok(!$(h, '#in-next').disabled && /15 次/.test($(h, '.in-dir').textContent) && /5 次/.test($(h, '.in-dir').textContent) && /完全相反/.test($(h, '.in-dir').textContent),
+    '★★ 猜完攤開兩種方向的次數（排好的 15 對 5、相反的 5 對 15），猜錯也能往下');
+  { const C = I._cmpsOf, s = a => a.reduce((p, q) => p + q, 0), up = Array.from({ length: 100 }, (_, i) => i), dn = up.slice().reverse();
+    ok(s(C(up, 'front')) === 4950 && s(C(up, 'back')) === 99 && s(C(dn, 'front')) === 99 && s(C(dn, 'back')) === 4950, '★★ 100 筆：和期末檢核、第 10 關用的 99／4950 對得起來'); }
   click($(h, '#in-next'));
   ok(got === 2, '★ onPass（拖錯 2 次 ⇒ 徽章 2）');
+}
+
+section('★ 講到「插入排序比幾次」的地方，都要標明從哪邊比');
+{
+  const rd = f => require('fs').readFileSync(require('path').join(__dirname, '..', '..', f), 'utf8');
+  const fin = rd('11502/content/final.js').split('\n').filter(l => /^\{"q"/.test(l)).map(l => JSON.parse(l.replace(/,\s*$/, '')).q).filter(q => /插入排序法/.test(q) && /要比幾次|省很多|會發生什麼事/.test(q));
+  ok(fin.length === 5 && fin.every(q => /從最後一張往前比/.test(q)), '★★ 期末檢核五題（' + fin.length + '）');
+  ok(/插入排序（從最後一張往前比）：最壞/.test(rd('11502/content/blocks.js')) && /從手上的最後一張往前比/.test(rd('11502/content/blocks.js')), '第 7、10 關的概念檢測');
+  { const w2 = {}; new Function('window', 'document', rd('shared/sortlab.js'))(w2, {}); const F = w2.SORTLAB._frontCompares, s = a => I._cmpsOf(a, 'front').reduce((p, q) => p + q, 0);
+    ok([[1, 2, 3, 4], [4, 3, 2, 1], [5, 9, 2, 7, 4, 6]].every(a => F(a, 'asc') === s(a)) && [[1, 2, 3, 4], [4, 3, 2, 1], [5, 9, 2, 7, 4, 6]].every(a => w2.SORTLAB._costOf(a, 'insertion', 'asc').compares === I._cmpsOf(a, 'back').reduce((p, q) => p + q, 0)), '★★ 兩支模組算的次數一致（從前、從後）'); }
+  ok(/從手上的最後一張往前比/.test(rd('shared/sortlab.js')), '第 7 關「要比幾次」的題目有寫方向');
+  ok(/從最後一張往前比/.test(rd('shared/bigcost.js')) && (rd('shared/sortlab.js').match(/從最後一張往前比/g) || []).length >= 4 && /從最後一張往前比/.test(rd('shared/labshell.js')), '排序實驗室、大比拼、第 10 關成本');
 }
 
 section('★ 兩種原因沒都遇到 ⇒ 再來一副');

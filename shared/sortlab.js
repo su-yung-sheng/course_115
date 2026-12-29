@@ -199,7 +199,7 @@
       }
     } else if (mode === 'insertion') {
       shot(null, null, 1, '插入排序：左邊那一段當成「已經排好的手牌」，' +
-                          '每次<b>抽一張新牌</b>插進去。');
+                          '每次<b>抽一張新牌</b>插進去。這裡找位置是<b>從最後一張往前比</b>。');
       for (var k = 1; k < n; k++) {
         var key = a[k], p = k - 1;
         shot([k, k], null, k, '抽第 ' + no(k) + ' 張牌：<b>' + key + '</b>。' +
@@ -315,6 +315,16 @@
     };
   }
 
+  /** 插入排序改成「從第一張往後比」要幾次（課本程式的方向）—— 只用來認出學生數的是哪一個方向 */
+  function frontCompares(items, order) {
+    var hand = [], n = 0;
+    items.forEach(function (x) {
+      x = Number(x);
+      for (var i = 0; i < hand.length; i++) { n++; if (order === 'desc' ? hand[i] < x : hand[i] > x) break; }
+      hand.splice(i, 0, x);
+    });
+    return n;
+  }
   /** 這一批資料用這種排法要比幾次、要走幾步（先算好，動畫才知道一次該跳多少） */
   function costOf(items, mode, order) {
     var r = runner(items, mode, order), n = items.length, steps = 0;
@@ -408,9 +418,9 @@
               '（也就是「10 個裡任兩個配對」的數目。）',
     worstAns: function (n) { return n * (n - 1) / 2; },
     /* 2026-12-24：第 7 關（插入排序）的第 3 關原本也在問選擇排序 ⇒ 改問插入排序自己的最壞情況（次數一樣是 45） */
-    insAsk: '一組有 <b>10</b> 筆資料，剛好<b>由大到小</b>（最壞的情況）。用<b>插入排序法</b>排成由小到大，' +
+    insAsk: '一組有 <b>10</b> 筆資料，剛好<b>由大到小</b>（最壞的情況）。用<b>插入排序法</b>（從最後一張往前比）排成由小到大，' +
             '總共要比幾次？',
-    insHow: '想想最壞的時候，每一張新牌要和手上的幾張比過。',
+    insHow: '想想最壞的時候，每一張新牌從手上的最後一張往前比，要比過幾張才停。',
     insWhy: '由大到小的時候，每一張新牌都要和手上的每一張比過：1＋2＋3＋…＋9 ＝ 45 次。'
   };
 
@@ -505,7 +515,7 @@
       rule: '<span class="hl">同一批資料</span>，讓<b>選擇排序</b>和<b>插入排序</b>各排一次，' +
             '看誰比得少 —— 三種資料長相都要跑過。',
       why: '選擇排序<span class="hl">不管資料長什麼樣，都要比 n(n-1)/2 次</span>；' +
-           '插入排序會因為<span class="hl">「資料本來就接近排好」</span>而變快很多。',
+           '插入排序（<b>從最後一張往前比</b>）會因為<span class="hl">「資料本來就接近排好」</span>而變快很多。',
       life: '整理手上的撲克牌：牌本來就差不多順的時候，' +
             '<span class="hl-b">你插幾張就好</span>；' +
             '牌全部倒著排的話，怎麼整理都一樣累。'
@@ -536,7 +546,11 @@
       name: '插入排序法', icon: '🃏',
       rule: '點<b>橘框</b>那張新牌，再點<b>下面手牌</b>裡<b>該插進去的縫</b>（虛線框）。',
       why: '逐一把新資料插進已排序好的資料中：<span class="hl">和前面已排好的一一比較</span>，'
-         + '<span class="hl">找到對的位置插入</span>。',
+         + '<span class="hl">找到對的位置插入</span>。'
+         /* ★ 2026-12-29（老師：保留數字，把方向講清楚）：課本和這一關的程式是從第一張往後比，
+              這裡自動播放、算次數是從最後一張往前比 —— 排出來一樣，次數不一樣，一定要講明。 */
+         + '<br>這裡自動播放時是<b>從最後一張往前比</b>；課本的程式是<b>從第一張往後比</b>。'
+         + '排出來一樣，比的次數不一樣（等一下「拖牌插入」最後會比給你看）。',
       /* 課本 6-2 的理牌方法二 —— 和選擇排序同一副牌，差別才看得出來。 */
       life: '理牌方法二：蓋著的牌堆每次抽一張，'
           + '<span class="hl">直接插進手上已經排好的牌裡該去的位置</span>。'
@@ -1230,7 +1244,7 @@
     function predHtml() {
       var max = selOf();
       return '<div class="sl-pred"><div class="q">🤔 <b>先猜再播</b>：這一批「' + shapeOf(cmpShape).name + '」的 ' +
-             comma(cmpN) + ' 筆資料，<b>插入排序</b>要比幾次？' +
+             comma(cmpN) + ' 筆資料，<b>插入排序</b>（從最後一張往前比）要比幾次？' +
              '選擇排序不看資料長相，一定是 <b>' + comma(max) + '</b> 次（尺的最右邊）。' +
              '把 🃏 <b>拖</b>到你猜的位置。<span style="opacity:.75">（拖不順：按 −／＋）</span></div>' +
              predRuler(cmpPred) +
@@ -1722,7 +1736,7 @@
         box.innerHTML = head +
           '<div class="q">這一組 <b>' + items.length + '</b> 筆資料：' +
           '<b style="color:#4338ca">' + items.map(esc).join('、') + '</b><br>' +
-          '用<b>' + info.name + '</b>排好，總共要<b>比幾次</b>？' +
+          '用<b>' + info.name + '</b>' + (mode === 'insertion' ? '（<b>從手上的最後一張往前比</b>，遇到不比自己大的就停）' : '') + '排好，總共要<b>比幾次</b>？' +
           '<br><span style="font-size:12.5px">想不出來？下面的自動播放會幫你數 ——' +
           '但先自己猜一個。</span></div>' +
           '<div class="row"><input id="sl-g" type="number" min="1" placeholder="次數">' +
@@ -1763,6 +1777,13 @@
           tsay('good', '猜中了 —— 真的是 <b>' + real + '</b> 次 ⭐<br>' +
                        '下一關：<b>已經換了一組新的</b>，這一次<b>全程不能點錯</b>。');
         } else {
+          /* 剛好是「從第一張往後比」的次數 ⇒ 他數對了，只是方向不同，要講出來（2026-12-29） */
+          var other = mode === 'insertion' ? frontCompares(items, order) : null;
+          if (other !== null && v === other) {
+            tsay('bad', '你數的是<b>從第一張往後比</b>（剛好 ' + v + ' 次，沒有數錯）。這一題問的是<b>從手上的最後一張往前比</b> ——' +
+                        '換個方向再數一次看看。');
+            return;
+          }
           tsay('bad', '你猜 ' + v + '，實際是 <b>' + real + '</b> 次。' +
                       '<br>用下面的自動播放按「下一步」數一遍，看看差在哪 —— 然後再猜一次。');
         }
@@ -2037,6 +2058,7 @@
     _plan: plan,
     _runner: runner,
     _costOf: costOf,
+    _frontCompares: frontCompares,
     PLAN_MAX: PLAN_MAX,
     _traceMin: traceMin,
     TRACE_CODE: TRACE_CODE,

@@ -62,6 +62,19 @@
                       '<b>遇到比自己大的就停</b>，插在它前面。你放得太右邊了。';
     return '第 ' + (g + 1) + ' 張（<b>' + hand[g] + '</b>）比 ' + x + ' 小 —— 還沒遇到比自己大的，要<b>再往右</b>找。';
   }
+  /** 同一批牌、兩種找位置的方向，每一輪各比幾次（2026-12-29，老師：「保留數字，把方向講清楚」）
+        front：從第一張往後，遇到比自己大的就停（課本、這一關的程式）
+        back ：從最後一張往前，遇到不比自己大的就停（排序實驗室、第 10 關算次數用的） */
+  function cmpsOf(deck, dir) {
+    var hand = [];
+    return deck.map(function (x) {
+      var s = slotOf(hand, x), n = hand.length;
+      var c = dir === 'back' ? (n === 0 ? 0 : (s > 0 ? n - s + 1 : n)) : (s < n ? s + 1 : n);
+      hand.splice(s, 0, x);
+      return c;
+    }).slice(1);                                   // 第一張手上沒牌，不用比
+  }
+  function sum(a) { return a.reduce(function (p, q) { return p + q; }, 0); }
   function badgeOf(wrong) { return wrong === 0 ? 3 : (wrong <= 2 ? 2 : 1); }
 
   /* ── 畫面 ─────────────────────────────────────── */
@@ -92,6 +105,15 @@
     '.in-msg{font-size:13.5px;line-height:1.85;padding:9px 12px;border-radius:9px;margin-top:10px}',
     '.in-msg.good{background:#dcfce7;color:#166534}.in-msg.bad{background:#fee2e2;color:#991b1b}.in-msg.info{background:#eff6ff;color:#1e3a8a}',
     '.in-sum{margin-top:12px;background:#f5f3ff;border:2px solid #c4b5fd;border-radius:12px;padding:11px 14px}',
+    '.in-dir{margin-top:12px;background:#fff7ed;border:2px solid #fdba74;border-radius:12px;padding:11px 14px}',
+    '.in-dir .q{font-weight:900;color:#9a3412;font-size:15px;margin-bottom:6px}',
+    '.in-dir table{border-collapse:collapse;margin:8px 0;background:#fff}',
+    '.in-dir td,.in-dir th{border:1px solid #fed7aa;padding:4px 10px;text-align:center;font-size:14px}',
+    '.in-dir th{background:#ffedd5;color:#7c2d12}.in-dir td.t{font-weight:900;font-size:16px}.in-dir td.w{background:#dcfce7;color:#166534}',
+    '.in-dir .cards{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}.in-dir .cards i{font-style:normal;font-weight:900;border:2px solid #cbd5e1;border-radius:7px;background:#fff;padding:3px 9px}',
+    '.in-pick{background:#fff;color:#9a3412;border:2px solid #fb923c;border-radius:10px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer;margin:4px 6px 0 0}',
+    '.in-pick:hover{background:#ffedd5}',
+    '.in-next[disabled]{background:#cbd5e1;cursor:not-allowed}',
     '.in-next{background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:9px 18px;font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit;margin-top:8px}',
     '.in-big .in-tip{font-size:14.5px;padding:14px 17px}',
     '.in-big .in-tip .ph{font-size:16.5px}',
@@ -113,6 +135,7 @@
     var hand = [], wrong = 0, seen = { big: false, end: false }, last = null;
     var held = false, passed = false, msg = { t: '拿原始資料的第 1 張（橘框）—— 手上還沒有牌，直接放進去。', c: 'info' };
     var done = function () { return !deck.length; };
+    var UP = [2, 4, 6, 8, 10, 12], DOWN = UP.slice().reverse(), guess = null;
 
     host.className = 'in' + (opts.big ? ' in-big' : '');
     render();
@@ -156,8 +179,30 @@
         (done() ? '<div class="in-sum">★ 插入排序每一輪只做一件事：<b>拿一張、找到位置、插進去</b>。' +
           '找位置的時候停下來有<b>兩種</b>情況 —— 遇到比自己大的，或一路找到底都沒有。' +
           '少想到其中一種，就會放錯地方，或一直找個不停。<br>拖錯 ' + wrong + ' 次。' +
-          '<div><button class="in-next" id="in-next">看懂了，下一步 →</button></div></div>' : '');
+          '</div>' + dirHtml() + '<div><button class="in-next" id="in-next"' + (guess == null ? ' disabled' : '') + '>' + (guess == null ? '先猜猜看上面那一題' : '看懂了，下一步 →') + '</button></div>' : '');
       bind();
+    }
+    /* 🔁 換個方向比比看：先猜，再把每一輪比幾次攤開 */
+    function dirTable(cards) {
+      var f = cmpsOf(cards, 'front'), b = cmpsOf(cards, 'back'), F = sum(f), K = sum(b);
+      var row = function (t, a, s, win) { return '<tr><th>' + t + '</th>' + a.map(function (v) { return '<td>' + v + '</td>'; }).join('') + '<td class="t' + (win ? ' w' : '') + '">' + s + ' 次</td></tr>'; };
+      return '<div class="cards">' + cards.map(function (v) { return '<i>' + v + '</i>'; }).join('') + '</div>' +
+        '<div style="overflow-x:auto"><table><tr><th>拿到的新牌</th>' + cards.slice(1).map(function (v) { return '<th>' + v + '</th>'; }).join('') + '<th>一共</th></tr>' +
+        row('從第一張往後比', f, F, F < K) + row('從最後一張往前比', b, K, K < F) + '</table></div>';
+    }
+    function dirHtml() {
+      var q = '<div class="in-dir"><div class="q">🔁 換個方向比，次數會一樣嗎？</div>';
+      if (guess == null) return q + '剛才找位置是<b>從第一張往後</b>比（課本的程式也是）。其實也可以<b>從最後一張往前</b>比，排出來一模一樣。' +
+        '<div class="cards">' + UP.map(function (v) { return '<i>' + v + '</i>'; }).join('') + '</div>' +
+        '這 6 張牌<b>本來就排好了</b>，照順序一張一張插。先猜：哪一種比的次數比較少？<br>' +
+        '<button class="in-pick" data-dir="front">從第一張往後比</button><button class="in-pick" data-dir="back">從最後一張往前比</button>' +
+        '<button class="in-pick" data-dir="same">一樣多</button></div>';
+      return q + (guess === 'back' ? '✅ 猜對了！' : '👀 看看每一張新牌各比了幾次：') +
+        '<div style="margin-top:6px"><b>① 本來就排好的牌</b></div>' + dirTable(UP) +
+        '新牌都比手上的大：從最後一張比，<b>一次就知道放最後面</b>；從第一張比，要<b>一路比到底</b>。' +
+        '<div style="margin-top:10px"><b>② 完全相反的牌</b></div>' + dirTable(DOWN) + '剛好顛倒過來。' +
+        '<div style="margin-top:8px">★ 兩種都是插入排序，結果一樣，<b>次數要看從哪邊比</b>。等一下拼積木照課本，<b>從第一張往後</b>比；' +
+        '排序實驗室和第 10 關算次數，用的是<b>從最後一張往前</b>，所以資料接近排好的時候特別快。</div></div>';
     }
     function say(t, c) { msg = { t: t, c: c || 'info' }; if (c === 'bad' && opts.onMiss) opts.onMiss(); }
 
@@ -182,6 +227,8 @@
       if (done() && !(seen.big && seen.end)) say(msg.t + '<br>⚠️ 兩種停下來的原因還沒都遇到 —— 再來一副牌。', 'info');
       if (done() && !(seen.big && seen.end)) { deck = makeDeck(opts.n || 5); hand = []; last = null; }
       render();
+      var sm = done() && host.querySelector('.in-sum');      // 最後一題在下面，排完就帶過去
+      if (sm && sm.scrollIntoView) { try { sm.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} }
     }
 
     /* ── 拖曳（純幾何：找最近的縫）或點一下 ── */
@@ -248,9 +295,16 @@
           drop(Number(gEl.getAttribute('data-gap')));
         });
       });
+      [].forEach.call(host.querySelectorAll('[data-dir]'), function (b) {
+        b.addEventListener('click', function () {
+          guess = b.getAttribute('data-dir'); render();
+          var d = host.querySelector('.in-dir');
+          if (d && d.scrollIntoView) { try { d.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} }
+        });
+      });
       var nx = host.querySelector('#in-next');
       if (nx) nx.addEventListener('click', function () {
-        if (passed || !done()) return;
+        if (passed || !done() || guess == null) return;
         passed = true;
         if (opts.onPass) opts.onPass(badgeOf(wrong));
       });
@@ -270,7 +324,7 @@
     return {
       why: '課本的理牌方法二：拿一張新牌，<b>直接插進</b>已經排好的牌裡。這一步親手插，' +
            '而且每一張都想一想：它是<b>為什麼</b>停下來的。',
-      pass: '把 <b>' + n + ' 張</b>牌一張一張<b>拖進</b>對的縫，排好；而且兩種停下來的原因（遇到比自己大的、插在最後）<b>都要遇過</b>。'
+      pass: '把 <b>' + n + ' 張</b>牌一張一張<b>拖進</b>對的縫，排好；而且兩種停下來的原因（遇到比自己大的、插在最後）<b>都要遇過</b>。最後猜一題：換個方向比，次數會不會一樣。'
     };
   }
 
@@ -285,6 +339,7 @@
     _roundsOf: roundsOf,
     _makeDeck: makeDeck,
     _wrongMsg: wrongMsg,
-    _badgeOf: badgeOf
+    _badgeOf: badgeOf,
+    _cmpsOf: cmpsOf
   };
 })(typeof window !== 'undefined' ? window : this);

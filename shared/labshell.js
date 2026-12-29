@@ -42,7 +42,7 @@
       '停下來的原因有<b>兩種</b>：找到了，或全部看完都沒有。'],
     '6-3-2': [['算出正中間', 'data', '變數 (位置) 設為 ((開始 + 結束) / 2)'], ['要找的比較大，左邊全部不要', 'data', '變數 (開始位置) 設為 (位置 + 1)'], ['要找的比較小，右邊全部不要', 'data', '變數 (結束位置) 設為 (位置 - 1)'],
       '資料要<b>先排好</b>才能這樣找。範圍空了，就代表沒有。'],
-    '6-3-3': [['兩種排法各排一次', 'control', '選擇排序：不管資料長怎樣，次數都一樣'], ['已經差不多排好的資料', 'control', '插入排序：比的次數變得很少'], ['每比一次砍掉一半', 'control', '二元搜尋：資料多 1000 倍，只多比 10 次'],
+    '6-3-3': [['兩種排法各排一次', 'control', '選擇排序：不管資料長怎樣，次數都一樣'], ['已經差不多排好的資料', 'control', '插入排序（從最後一張往前比）：比的次數變得很少'], ['每比一次砍掉一半', 'control', '二元搜尋：資料多 1000 倍，只多比 10 次'],
       '方法沒有絕對的好壞：看<b>資料多不多</b>、<b>有沒有排好</b>、<b>要查幾次</b>。']
   };
   var CSS = '.ls{font-family:"Noto Sans TC",system-ui,sans-serif;color:#1e293b}.ls-ti{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:18px;font-weight:900;color:#9a3412;margin-bottom:8px}.ls-ti span{font-size:14px;color:#64748b}.ls-hp{font-style:normal;margin-right:12px;letter-spacing:1px}' +
