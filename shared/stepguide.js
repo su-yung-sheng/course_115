@@ -63,8 +63,10 @@
       if (opt.onLamp) opt.onLamp();
       if (first) box.scrollTop = Math.max(0, first.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 60);
     }
-    /* opt.half { at, done() }：基本題的前半段到第 at 步（puzzleui.js）；做到了、還沒檢查過 ⇒ 提醒先檢查 */
-    function reached() { return !!opt.half && !opt.half.done() && !ok.every(Boolean) && ok.slice(0, opt.half.at).every(Boolean); }
+    /* opt.half { at, done(), ready(programs) }：基本題的前半段到第 at 步（puzzleui.js）；現在檢查真的拿得到、還沒檢查過 ⇒ 提醒先檢查。
+       ⚠️ 不可以只看打勾：重複的次數還是預設的 10，打勾一樣會亮，叫學生去檢查卻是 ❌（2026-12-29 線上走到） */
+    var can = false;
+    function reached() { return can && !opt.half.done() && !ok.every(Boolean); }
     function draw() {
       var end = ok.every(Boolean), t = steps[cur];
       el.innerHTML = '<div class="sg-top"><span class="sg-h">👣 一步一步做</span>' + steps.map(function (x, i) { return '<button class="sg-n' + (ok[i] ? ' ok' : '') + (i === cur && !end ? ' on' : '') + '" data-i="' + i + '" aria-label="第 ' + (i + 1) + ' 步">' + (ok[i] ? '✓' : i + 1) + '</button>' + (opt.half && i === opt.half.at - 1 ? '<span class="sg-flag' + (opt.half.done() ? ' got' : '') + '" title="前半段到這裡，先拿 1⭐">🚩</span>' : ''); }).join('') + '</div>' +
@@ -77,9 +79,11 @@
       if (opt.onSize) opt.onSize(el.offsetHeight);
     }
     function update(programs) {
-      var H = tools(programs), was = ok.join();
+      var H = tools(programs), was = ok.join() + can;
       ok = steps.map(function (t) { try { return !!t.ok(H); } catch (e) { return false; } });
-      if (ok.join() === was) return;
+      can = !!opt.half && !opt.half.done() && ok.slice(0, opt.half.at).every(Boolean) && !!opt.half.ready(programs);
+      if (ok.join() + can === was) return;
+      if (was.indexOf(ok.join()) === 0) { draw(); return; }                  // 只有提醒變了 ⇒ 正在看的那一步不動
       picked = false;
       for (var i = 0; i < ok.length; i++) if (!ok[i]) break;
       cur = Math.min(i, ok.length - 1);

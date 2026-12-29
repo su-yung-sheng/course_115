@@ -27,6 +27,9 @@
   var CSS = [
     '.pz{font-family:"Noto Sans TC",system-ui,sans-serif;color:#1e293b;text-align:left}.pz *{box-sizing:border-box}',
     '.pz-mark{display:flex;flex-wrap:wrap;gap:6px 9px;align-items:center;font-size:13px;font-weight:700;color:#475569;margin-bottom:9px}.pz-mark button{border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:9px;font:inherit;padding:4px 10px;cursor:pointer}.pz-mark button.me{border-color:#f59e0b;color:#92400e}.pz-cloud{color:#0f766e;margin-right:auto}',
+    /* 存檔狀態的字有長有短：和按鈕擠同一列時，視窗窄就會一下一列、一下兩列，整個程式區跟著跳，學生正要拿的積木就拿錯
+       （2026-12-29 線上 866px 走到）⇒ 自己一列，而且固定一行高 */
+    '.pz-cloud{flex:1 0 100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(min-width:1200px){.pz-cloud{flex:1 1 0}}',
     '.pz-half{font-size:15px;font-weight:700;line-height:1.7;margin:9px 0 0;padding:7px 13px;border-radius:11px;background:#fffbeb;border:1.5px solid #fcd34d;color:#78350f}.pz-half:empty{display:none}.pz-half.got{background:#ecfdf5;border-color:#6ee7b7;color:#065f46}',
     '.pz-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}',
     '.pz-tab{border:2px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 15px;font-weight:800;font-size:14.5px;cursor:pointer;color:#475569;font-family:inherit}',
@@ -153,7 +156,7 @@
       /* 老師：「依據流程圖與操作說明來產生程式」⇒ 剛拼好的流程圖緊接在舞台下面，不要排在一堆清單後面 */
       if (i === 0 && o.guideTitle) { var fg = $('sim').querySelector('.fg'), co = $('sim').querySelector('.bk-coord'); if (fg && co) co.parentNode.insertBefore(fg, co.nextSibling); }
       if (t.steps && !M.done[i]) {
-        guide = global.STEPGUIDE.mount($('steps'), t.steps, { half: halfOf(i) ? { at: t.half.at, done: function () { return M.half; } } : null, onSize: size, onLamp: function () { var y = $('sim').getBoundingClientRect().top - $('steps').offsetHeight - 26; if (Math.abs(y) > 40) global.scrollBy(0, y); } });
+        guide = global.STEPGUIDE.mount($('steps'), t.steps, { half: halfOf(i) ? { at: t.half.at, done: function () { return M.half; }, ready: function (ps) { try { return t.half.judge(ps).ok; } catch (e) { return false; } } } : null, onSize: size, onLamp: function () { var y = $('sim').getBoundingClientRect().top - $('steps').offsetHeight - 26; if (Math.abs(y) > 40) global.scrollBy(0, y); } });
       }
       watch(i);
     }

@@ -48,6 +48,10 @@ const full = { modules: { scratch: { unitStars: ids.reduce((o, u) => (o[u] = G.u
 ok(G.totalStars(full, ['ethics', 'thinking', 'scratch']) === 100, '★★ 全部拿滿 ⇒ 總星數 100，和分母一樣', G.totalStars(full, ['ethics', 'thinking', 'scratch']));
 
 console.log('── 頁面');
+/* 2026-12-29 線上（視窗 866px）走到的兩個毛病 */
+{ const UI = read('shared/puzzleui.js'), SG = read('shared/stepguide.js');
+  ok(/\.pz-cloud\{flex:1 0 100%;white-space:nowrap/.test(UI) && /min-width:1200px\)\{\.pz-cloud\{flex:1 1 0\}/.test(UI), '★★ 存檔狀態自己一列：字變長變短，程式區不會跟著上下跳（會害學生拿錯積木）');
+  ok(/can = !!opt\.half && [^\n]*opt\.half\.ready\(programs\)/.test(SG) && /ready: function \(ps\) \{ try \{ return t\.half\.judge\(ps\)\.ok/.test(UI), '★★ 「前半段做好了，先檢查」要現在檢查真的會過才出現'); }
 const P = read('shared/puzzlepage.js'), L = read('11502/level.html');
 ok(/PZ\.played\(u,/.test(L) && L.indexOf('window.savePlay(u)') < L.indexOf('PZ.played(u,'), '★ 做完體驗：先記通關、再送後端給星');
 /* 老師 2026-12-28「兩個都採用建議」：第 10 關要期末檢核答對 6 題，才記通關、給後 2⭐ */
