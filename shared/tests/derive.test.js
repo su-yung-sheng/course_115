@@ -417,6 +417,13 @@ ok(!!l5.analysis.write, '也有先寫再對照');
     global.window = undefined; global.document = undefined;
   }
 
-  console.log('通過 ' + pass + '／失敗 ' + fail);
+  /* 2026-12-29 整輪走到的三句說明：和實際做的事不符 */
+{
+  const DV = fs.readFileSync(path.join(__dirname, '..', 'derive.js'), 'utf8'), LV = fs.readFileSync(path.join(__dirname, '..', '..', '11502', 'level.html'), 'utf8');
+  ok(!/五題都想過了/.test(DV) && /qs\.length \+ ' 題都想過了 →'/.test(DV), '★ 想過幾題照實際題數寫（1～8 題都有），不寫死五題');
+  ok(/按「提示」\/, tries < 2/.test(DV), '★★ 寫作題沒有「提示」按鈕 ⇒ 不叫學生去按，改說再寫一次就會給');
+  ok(!/不判分，寫了就過/.test(LV) && /講到重點就過，不算分數/.test(LV), '★★ 「怎樣才算過」和實際一樣：要講到重點');
+}
+console.log('通過 ' + pass + '／失敗 ' + fail);
   process.exit(fail ? 1 : 0);
 })();

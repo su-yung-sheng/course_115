@@ -1153,7 +1153,7 @@
       var ready = (it.pick || hasAsk) ? passed[at] : !!said[at];
       bar.innerHTML = '<button class="dv-btn" style="width:100%;padding:10px" id="dv-nx"' +
         (ready ? '' : ' disabled') + '>' +
-        (ready ? (at === qs.length - 1 ? '五題都想過了 →' : '下一題 →')
+        (ready ? (at === qs.length - 1 ? (qs.length > 1 ? qs.length + ' 題都想過了 →' : '想過了 →') : '下一題 →')
                : it.pick ? '先點選上面的程式，再按「確定」'      // 2026-12-24：原本也寫「寫下想法」，畫面上卻沒有地方寫
                : hasAsk ? '先選出正確的那一個'
                : '先寫下你的想法（至少 ' + SAY_MIN + ' 個字）') + '</button>';
@@ -1254,6 +1254,8 @@
         out.style.display = '';
         if (r.level === 'none') {
           tries++;
+          /* 這一格沒有「提示」按鈕（那是概念檢測才有的）；試兩次會自己出現 ⇒ 不可以叫他去按（2026-12-29 整輪走到） */
+          r.why = String(r.why).replace(/(，或| —— 卡住的話|，卡住的話)按「提示」/, tries < 2 && w.hintText ? '，再寫一次；還是不行就會給你提示' : '');
           out.className = 'dv-fb bad';
           out.innerHTML = esc(r.why) +
             /* ★ 試兩次還不過就直接把提示端出來。
