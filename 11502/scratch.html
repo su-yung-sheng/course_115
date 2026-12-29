@@ -123,11 +123,12 @@ if(window.self!==window.top){var b=document.getElementById('back-to-hub');if(b)b
            那是上學期的制度。下學期（老師 2026-11-18）：模擬器拼對＝通關＝2⭐，
            Scratch 作品改成加分（AI 批改 75 分 +1⭐、90 分 +2⭐），一關最多 4⭐，錄影加分取消。 -->
       關卡<b class="text-orange-600">依序開放</b>：關卡裡的<b>積木拼圖基本題</b>過關就通關（<b>2⭐</b>），下一關跟著打開。<br>
-      <b class="text-amber-600">🧩 作品星</b> 每關最多 <b>4⭐</b> ＝ 基本題 2⭐ ＋ <b>變化題①、②</b>各 1⭐（可以晚點再回來做）；
+      <b class="text-amber-600">🧩 作品星</b> ＝ 基本題 2⭐ ＋ <b>變化題①、②</b>（可以晚點再回來做），<b>越難的關卡越多星</b>：第 1、2 關最多 4⭐，第 3、4 關 5⭐，第 6～9 關 6⭐。
+      <span class="block mt-1">🚩 <b>第 6～9 關的基本題分兩段</b>：做到前半段先拿 <b>1⭐</b>，全部做完再 1⭐（做完才算通關）。</span>
       <b class="text-indigo-600">🧠 概念星</b> 每關最多 3⭐（十關滿 30）。
-      <span class="block mt-1">🎮 <b>第 5、10 關沒有程式作品要交</b>，一樣有 4⭐：
-        拼對流程圖 <b>2⭐</b>，做完最後的<b>實作體驗</b>再 <b>2⭐</b>（做完體驗才算通關）。
-        所以作品星的滿分是 <b>10 關</b>（40⭐）。</span>
+      <span class="block mt-1">🎮 <b>第 5、10 關沒有程式作品要交</b>，各有 4⭐：
+        拼對流程圖 <b>2⭐</b>，做完最後的<b>實作體驗</b>再 <b>2⭐</b>（做完體驗才算通關；第 10 關還要<b>期末檢核</b>答對 6 題以上）。
+        十關加起來，作品星滿分是 <b>50⭐</b>。</span>
       <span class="block mt-1 text-slate-400">兩組<b>分開算、不相加</b> ——
         它們回答的是不同的問題：作品星是「做出來了沒」，概念星是「懂了沒」。</span>
     </p>
@@ -151,7 +152,7 @@ if(window.self!==window.top){var b=document.getElementById('back-to-hub');if(b)b
     <div class="flex items-baseline justify-between mb-4">
       <h2 class="font-black text-xl">🗺️ 闖關地圖</h2>
       <!-- 這裡只講 🧩 作品星（卡片上顯示的就是它）——完整的兩組寫在上面那段。 -->
-      <span class="text-xs font-bold text-slate-400">🧩 作品星：基本題 2⭐ 過關，變化題①② 各再 +1⭐</span>
+      <span class="text-xs font-bold text-slate-400">🧩 作品星：基本題 2⭐ 過關，變化題再加分（越難越多）</span>
     </div>
     <!-- 備課模式的橫幅。開著的時候一定要看得到 —— 見 config.js 的 OPEN_ALL_UNITS -->
     <div id="openall" class="hidden mb-4 rounded-2xl px-4 py-3 text-sm leading-relaxed"
@@ -319,6 +320,7 @@ function renderStages(){
     } }
   document.getElementById('stage-grid').innerHTML = UNITS.map(u => {
     const s = unitStars[u.id] || 0;
+    const W = (window.GRADING && window.GRADING.puzzleWeights) ? window.GRADING.puzzleWeights(u.id) : [2, 1, 1], half = W[0] + W[1] + W[2] === 6;      // 這一關三題各幾顆星；第 6～9 關的基本題分兩段
     const rej = !vidUnits[u.id] && vidReview[u.id];
     /* ★★ 每一關要看得到**兩組**星星（2026-08-17 老師回報小卡上看不到概念星）。
          🧩 作品星：Colab 批改給的，依序開放只看它
@@ -331,7 +333,8 @@ function renderStages(){
        它的星是流程圖 2⭐＋體驗 2⭐（2026-12-28 起）；只拼完流程圖（2⭐）還不算通關。
        ⇒ 那幾關看「實作體驗做完了沒」。 */
     const needUp = !GATE || GATE.needsUpload(u.id);
-    const done = needUp ? (s > 0) : (!!playDone[u.id] || s >= 4);
+    const done = needUp ? (s >= (GATE ? GATE.PASS_STARS : 2)) :      // 只拿到前半段的 1⭐ 還不算通關
+                (!!playDone[u.id] || s >= 4);
     const open = u.no <= openTo;
     /* ★ 開放的關卡＝可以點進去的連結；沒開的維持一張不能點的卡。
        ⚠️ 「不畫連結」只是不方便，不是鎖 ——
@@ -353,12 +356,12 @@ function renderStages(){
           </div>
           <span class="text-right whitespace-nowrap leading-tight">
             <span class="block text-base font-black ${s > 0 ? 'text-amber-500' : 'text-slate-300'}"
-                  title="${needUp ? '作品星：前 2 顆＝積木拼圖基本題（通關），後 2 顆＝變化題①、②'
-                                  : '作品星：前 2 顆＝拼流程圖，後 2 顆＝做完實作體驗（通關）'}">
+                  title="${needUp ? `作品星：前 2 顆＝積木拼圖基本題（${half ? '前半段 1、做完 1；' : ''}通關），後面＝變化題① ${W[1]} 顆、② ${W[2]} 顆`
+                                  : '作品星：前 2 顆＝拼流程圖，後 2 顆＝做完實作體驗' + (u.no === 10 ? '、期末檢核答對 6 題以上' : '') + '（通關）'}">
               ${/* ⚠️⚠️ 2026-12-21 修：原本是 '☆'.repeat(3 - s)，s = 4 時 repeat(-1) 直接報錯、整張地圖畫不出來
-                     ⇒ 四格、而且一定夾在 0～4 之間。
+                     ⇒ 一定夾在 0～這一關的上限之間（上限問 GRADING，2026-12-28 起 4、5、6 都有）。
                    ★ 2026-12-28：第 5、10 關原本只有一枚「體驗章」，老師：「加星星,因為也是有體驗活動的過程」⇒ 和其他關一樣四格。 */
-                (needUp ? '🧩 ' : '🎮 ') + starRow(s, 4)}
+                (needUp ? '🧩 ' : '🎮 ') + starRow(s, W[0] + W[1] + W[2])}
             </span>
             <span class="block text-base font-black ${q > 0 ? 'text-indigo-500' : 'text-slate-300'}"
                   title="概念星：概念檢測五題講到幾題，現算的">
@@ -371,8 +374,8 @@ function renderStages(){
                 : (u.desc || '<span class="text-slate-400">內容準備中</span>')}</p>
         <p class="mt-3 text-xs font-bold ${done ? 'text-emerald-600' : open ? 'text-orange-600' : 'text-slate-400'}">
           ${done ? '✅ 已通關　點進去可以重做'
-                 : open ? (needUp ? '👉 點進去開始這一關'
-                                  : '👉 點進去開始（這一關做完最後的體驗就算完成）')
+                 : open ? (needUp ? (s > 0 ? '🚩 前半段完成，再把後半段做完就通關' : '👉 點進去開始這一關')
+                                  : u.no === 10 ? '👉 點進去開始（做完體驗、期末檢核答對 6 題以上就算完成）' : '👉 點進去開始（這一關做完最後的體驗就算完成）')
                         : '🔒 尚未開啟'}
         </p>
         ${rej ? `<div class="mt-2 text-xs leading-relaxed bg-rose-50 border border-rose-300 text-rose-800 rounded-lg px-2.5 py-1.5">
@@ -441,7 +444,7 @@ function renderTower(){
         <div class="flex-1">
           <div class="text-xs font-black tracking-widest">獎勵關卡</div>
           <div class="text-lg font-black text-slate-600">🗼 守護晨星燈塔</div>
-          <div class="text-sm leading-relaxed">十關都完成（積木拼圖基本題過關；第 5、10 關做完實作體驗）就會開放。目前 <b>${g.done} / ${g.total}</b> 關。</div>
+          <div class="text-sm leading-relaxed">十關都完成（積木拼圖基本題過關；第 5 關做完實作體驗、第 10 關期末檢核答對 6 題）就會開放。目前 <b>${g.done} / ${g.total}</b> 關。</div>
         </div>
       </div>
     </div>`;

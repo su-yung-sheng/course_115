@@ -12,6 +12,9 @@
      next    { text, go, always }          三題都完成之後的按鈕（always＝過了基本題就出現；可以不給）
      guideTitle  基本題的流程圖上面那一句（正式頁：你剛才拼好的流程圖）
      stars   false＝不寫星數（正式頁：星數還沒定案、後端還沒接）
+     weights [2,1,1]＝三題各幾顆星（不給就問 PUZZLEJUDGE；再沒有就 2＋1＋1）
+     half    基本題的前半段已經做到了嗎（題目有寫 half 才有用，見 puzzle-levels.js）
+     onHalf(programs, 過程)                  第一次做到前半段（做到就先拿 1⭐；不給就沒有分段）
      start   從第幾題開始（不給＝第一個還沒完成的）
    }) → { stop, show(i), state }
    ⚠️ 要先載入 blocks、drawjudge、algojudge、flowguide、stepguide、puzzle-levels（上學期再加 algojudge1、puzzle-levels1）。
@@ -20,10 +23,11 @@
    ===================================================================== */
 (function (global) {
   'use strict';
-  var TAB = ['基本題　2⭐', '變化題 ①　+1⭐', '變化題 ②　+1⭐'], NUM = ['①', '②', '③'];
+  var TAB = ['基本題', '變化題 ①', '變化題 ②'], NUM = ['①', '②', '③'];
   var CSS = [
     '.pz{font-family:"Noto Sans TC",system-ui,sans-serif;color:#1e293b;text-align:left}.pz *{box-sizing:border-box}',
     '.pz-mark{display:flex;flex-wrap:wrap;gap:6px 9px;align-items:center;font-size:13px;font-weight:700;color:#475569;margin-bottom:9px}.pz-mark button{border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:9px;font:inherit;padding:4px 10px;cursor:pointer}.pz-mark button.me{border-color:#f59e0b;color:#92400e}.pz-cloud{color:#0f766e;margin-right:auto}',
+    '.pz-half{font-size:15px;font-weight:700;line-height:1.7;margin:9px 0 0;padding:7px 13px;border-radius:11px;background:#fffbeb;border:1.5px solid #fcd34d;color:#78350f}.pz-half:empty{display:none}.pz-half.got{background:#ecfdf5;border-color:#6ee7b7;color:#065f46}',
     '.pz-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}',
     '.pz-tab{border:2px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 15px;font-weight:800;font-size:14.5px;cursor:pointer;color:#475569;font-family:inherit}',
     '.pz-tab.on{background:#4f46e5;border-color:#4f46e5;color:#fff}.pz-tab:disabled{opacity:.55;cursor:not-allowed}.pz-tab.done:not(.on){border-color:#34d399;color:#047857}',
@@ -51,12 +55,14 @@
     var d = global.document;
     if (!d.getElementById('pz-style')) { var s = d.createElement('style'); s.id = 'pz-style'; s.textContent = CSS; d.head.appendChild(s); }
     var L = o.level, T = L.tasks(o.sid, o.ver), st0 = o.state || {};
-    var M = { done: [0, 1, 2].map(function (i) { return !!(st0.done || [])[i]; }), saved: [0, 1, 2].map(function (i) { return (st0.saved || [])[i] || null; }), marks: [0, 1, 2].map(function (i) { return ((st0.marks || [])[i] || []).slice(); }) }, cloud = '', slow = null;
+    var M = { done: [0, 1, 2].map(function (i) { return !!(st0.done || [])[i]; }), saved: [0, 1, 2].map(function (i) { return (st0.saved || [])[i] || null; }), marks: [0, 1, 2].map(function (i) { return ((st0.marks || [])[i] || []).slice(); }), half: !!st0.half }, cloud = '', slow = null;
+    var W = o.weights || (global.PUZZLEJUDGE && global.PUZZLEJUDGE.weights ? global.PUZZLEJUDGE.weights(L.unit) : [2, 1, 1]);
+    function halfOf(i) { return i === 0 && o.onHalf && T[0].half || null; }
     /* 「定義」是先給的、不在積木盒裡 ⇒ 函式區要不要出現，看先給的程式（2026-12-25 用滑鼠走的時候抓到） */
     var withDef = T.some(function (t) { return t.defOnly || (t.starter || []).some(function (l) { return l.some(function (n) { return /^my\.define/.test(n.id); }); }); });
     var cur = -1, api = null, guide = null, poll = null, lazy = null, root = d.createElement('div');
     root.className = 'pz';
-    root.innerHTML = '<div class="pz-tabs"></div><div class="pz-card"><p class="pz-q"></p><div class="pz-spec"></div><p class="pz-rule"></p></div><div class="pz-steps"></div>' +
+    root.innerHTML = '<div class="pz-tabs"></div><div class="pz-card"><p class="pz-q"></p><div class="pz-spec"></div><p class="pz-half"></p><p class="pz-rule"></p></div><div class="pz-steps"></div>' +
       '<div class="pz-card"><div class="pz-mark"></div><div class="pz-sim"></div></div><div class="pz-win"></div>';
     host.innerHTML = ''; host.appendChild(root);
     function $(c) { return root.querySelector('.pz-' + c); }
@@ -87,7 +93,7 @@
     function tabs() {
       $('tabs').innerHTML = TAB.map(function (x, k) {
         var lock = k && !M.done[k - 1];
-        return '<button type="button" class="pz-tab' + (k === cur ? ' on' : '') + (M.done[k] ? ' done' : '') + '" data-i="' + k + '"' + (lock ? ' disabled title="先完成前一題"' : '') + '>' + (M.done[k] ? '✅ ' : lock ? '🔒 ' : '') + (o.stars === false ? x.split('　')[0] : x) + '</button>';
+        return '<button type="button" class="pz-tab' + (k === cur ? ' on' : '') + (M.done[k] ? ' done' : '') + '" data-i="' + k + '"' + (lock ? ' disabled title="先完成前一題"' : '') + '>' + (M.done[k] ? '✅ ' : lock ? '🔒 ' : '') + x + (o.stars === false ? '' : '　' + (k ? '+' : '') + W[k] + '⭐') + '</button>';
       }).join('');
       [].forEach.call($('tabs').children, function (b) { b.onclick = function () { show(Number(b.dataset.i)); }; });
     }
@@ -95,9 +101,26 @@
       var w = $('win'), b = d.createElement('button'); b.type = 'button';
       w.style.display = M.done[cur] ? 'block' : 'none'; w.innerHTML = '';
       if (!M.done[cur]) return;
-      w.appendChild(d.createTextNode(cur < 2 ? '✅ 過關！' + (o.stars === false ? '' : '目前 ' + (M.done.filter(Boolean).length + 1) + '⭐。') : '🎉 三題都完成' + (o.stars === false ? '！' : '，這一關拿到 4⭐。')));
+      w.appendChild(d.createTextNode(cur < 2 ? '✅ 過關！' + (o.stars === false ? '' : '目前 ' + W.reduce(function (a, x, k) { return a + (M.done[k] ? x : 0); }, 0) + '⭐。') : '🎉 三題都完成' + (o.stars === false ? '！' : '，這一關拿到 ' + (W[0] + W[1] + W[2]) + '⭐。')));
       if (cur < 2) { b.textContent = '下一題 →'; b.onclick = function () { show(cur + 1); top(); }; w.appendChild(b); }
       if (o.next && (cur === 2 || o.next.always)) { var n = d.createElement('button'); n.type = 'button'; n.textContent = o.next.text; n.onclick = o.next.go; w.appendChild(n); }
+    }
+    /* 基本題分兩段（老師 2026-12-28：「能不能在某些程式設定分段,多給星星數?」）：前半段 1⭐＋做完 1⭐ */
+    function segs() {
+      var h = halfOf(cur), el = $('half'), got = M.half || M.done[0]; el.className = 'pz-half' + (h && got ? ' got' : '');
+      el.innerHTML = !h ? '' : '🚩 <b>這一題分兩段拿星</b>　' + (got ? '✅ ' : '') + '<b>前半段 1⭐</b>：' + h.t + '。　' + (M.done[0] ? '✅ ' : '') + '<b>全部做完再 1⭐</b>：下面三個條件都做到。';
+    }
+    /** 整題還沒過、但前半段做到了 ⇒ 記下來，先給 1⭐ */
+    function judge(i, t) {
+      var h = halfOf(i); if (!h) return function (ps) { return t.judge(ps); };
+      return function (ps, log) {
+        var r = t.judge(ps), x = null; if (r.ok || M.done[i] || M.half) return r;
+        try { x = h.judge(ps); } catch (e) { x = null; } if (!x || !x.ok) return r;
+        M.half = true; segs(); if (guide) guide.draw();
+        o.onHalf(ps, Object.assign({}, log, { away: gone[i] }));
+        if (r.code === 'hole') return r;                                          // 其實都對了，只剩一格空著：直接講那一格
+        return { ok: false, half: true, code: 'half', msg: '前半段做對了，先拿 1⭐！接著把後半段做完，再拿 1⭐ 就過關。' };
+      };
     }
     function top() { var y = root.getBoundingClientRect().top + (global.scrollY || 0) - 70; global.scrollTo(0, Math.max(0, y)); }
     /* 這一題一開始的程式：先給的那一段，或前一題做好的（變化題接著改） */
@@ -110,7 +133,7 @@
       $('spec').innerHTML = t.spec.map(function (x) { return '<span>' + x[0] + '　<b>' + x[1] + '</b></span>'; }).join('');
       $('rule').innerHTML = '<b>三個條件都做到就過關：</b>' + (t.rules || L.rules).map(function (r, k) { return NUM[k] + ' ' + r; }).join('　') + '。<br>' +
         (t.how || L.how || '每次按綠旗，機器人都會回到起點、舊的線也會擦掉。') + ' 寫法不只一種，做到就算對。檢查幾次都可以，不扣分。';
-      win();
+      segs(); win();
       cloud = !M.done[i] && M.saved[i] ? '👋 上次做到一半的還在，接著做就好' : '☁️ 會自動存檔，做到一半下課也不會不見'; bar();
       $('sim').className = 'pz-sim' + (t.defOnly ? ' def-only' : '');
       api = global.BLOCKS.mount($('sim'), {
@@ -118,19 +141,19 @@
         target: t.target, start: t.start, robot: true,
         party: { per: t.per, group: t.group, text: ['過關！', '改對了！', '全部完成！'][i] },
         guide: t.guide ? global.FLOWGUIDE.render(t.guide, i === 0 ? o.guideTitle : '') : d.createElement('div'),
-        judge: t.judge,
+        judge: judge(i, t),
         origin: function () { return origin(t); }, initial: M.saved[i] || origin(t),
         onPass: function (all, programs, log) {
           var first = !M.done[i];
           M.done[i] = true; M.saved[i] = api.state;
-          M.marks[i] = []; tabs(); win(); bar(); clearInterval(poll); dropGuide(); watch(i);
+          M.marks[i] = []; tabs(); segs(); win(); bar(); clearInterval(poll); dropGuide(); watch(i);
           if (first && o.onPass) o.onPass(i, programs, Object.assign({}, log, { away: gone[i] }));
         }
       });
       /* 老師：「依據流程圖與操作說明來產生程式」⇒ 剛拼好的流程圖緊接在舞台下面，不要排在一堆清單後面 */
       if (i === 0 && o.guideTitle) { var fg = $('sim').querySelector('.fg'), co = $('sim').querySelector('.bk-coord'); if (fg && co) co.parentNode.insertBefore(fg, co.nextSibling); }
       if (t.steps && !M.done[i]) {
-        guide = global.STEPGUIDE.mount($('steps'), t.steps, { onSize: size, onLamp: function () { var y = $('sim').getBoundingClientRect().top - $('steps').offsetHeight - 26; if (Math.abs(y) > 40) global.scrollBy(0, y); } });
+        guide = global.STEPGUIDE.mount($('steps'), t.steps, { half: halfOf(i) ? { at: t.half.at, done: function () { return M.half; } } : null, onSize: size, onLamp: function () { var y = $('sim').getBoundingClientRect().top - $('steps').offsetHeight - 26; if (Math.abs(y) > 40) global.scrollBy(0, y); } });
       }
       watch(i);
     }

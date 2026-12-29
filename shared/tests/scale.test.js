@@ -84,13 +84,12 @@ section('★ 換題／完成一題不可以再連一次線');
   ok(/noteMyPass\(user\.classRoom, user\.seatNo, challengeId\)/.test(c),
      '   而且真的有呼叫它（只定義不呼叫的話畫面會少算自己那一票）');
 
-  /* ⚠️ 這一條擋的是「改回去」：
-     useEffect 依賴 completedChallenges 是合理的（要重算人數），
-     危險的是在那個 effect 裡重新連線。 */
-  const eff = c.slice(c.indexOf('const fetchPassCount'), c.indexOf('}, [selectedChallenge'));
+  /* ⚠️ 這一條擋的是「改回去」：2026-12-28 起登入時讀一次自己班，每張卡片都用那一份；
+     人數在畫面上現算，換題、完成一題都不重新連線。 */
+  const eff = ((c.match(/useEffect\(\(\) => \{\s*if \(!user\) return;\s*let alive = true;\s*loadClassRows[\s\S]*?\}, \[user\]\);/) || [''])[0]);
   ok(eff.length > 50, '   找得到「算本班通關人數」那一段');
   ok(!/getDocs|collection\(/.test(eff),
-     '★★ 那一段裡面不可以有任何連線動作 —— 它每換一題、每完成一題都會跑');
+     '★★ 那一段裡面不可以自己連線（只能走有快取的 loadClassRows），而且只跟著登入的人跑');
   ok(/loadClassRows\(user\.classRoom, false\)/.test(eff),
      '   它要吃快取（force = false）');
 }

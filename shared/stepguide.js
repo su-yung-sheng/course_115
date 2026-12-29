@@ -17,6 +17,7 @@
     '.sg-top{display:flex;gap:7px;align-items:center;flex-wrap:wrap}',
     '.sg-h{font-weight:900;color:#9a3412;font-size:14.5px;margin-right:3px}',
     '.sg-n{width:29px;height:29px;border-radius:50%;border:2px solid #fdba74;background:#fff;color:#9a3412;font-weight:900;font-size:13.5px;cursor:pointer;font-family:inherit;padding:0}',
+    '.sg-flag{font-size:15px;margin:0 1px;opacity:.45}.sg-flag.got{opacity:1}.sg-half{background:#fef3c7;border:2px solid #f59e0b;border-radius:10px;padding:5px 12px;margin:7px 0 2px;font-size:15px;font-weight:800;color:#92400e}',
     '.sg-n.ok{background:#10b981;border-color:#10b981;color:#fff}.sg-n.on{box-shadow:0 0 0 3px #fb923c}',
     '.sg-t{font-size:16px;font-weight:800;color:#1e293b;line-height:1.75;margin:6px 0 0}.sg-t b{color:#c2410c}',
     '.sg-b{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}',
@@ -62,9 +63,12 @@
       if (opt.onLamp) opt.onLamp();
       if (first) box.scrollTop = Math.max(0, first.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 60);
     }
+    /* opt.half { at, done() }：基本題的前半段到第 at 步（puzzleui.js）；做到了、還沒檢查過 ⇒ 提醒先檢查 */
+    function reached() { return !!opt.half && !opt.half.done() && !ok.every(Boolean) && ok.slice(0, opt.half.at).every(Boolean); }
     function draw() {
       var end = ok.every(Boolean), t = steps[cur];
-      el.innerHTML = '<div class="sg-top"><span class="sg-h">👣 一步一步做</span>' + steps.map(function (x, i) { return '<button class="sg-n' + (ok[i] ? ' ok' : '') + (i === cur && !end ? ' on' : '') + '" data-i="' + i + '" aria-label="第 ' + (i + 1) + ' 步">' + (ok[i] ? '✓' : i + 1) + '</button>'; }).join('') + '</div>' +
+      el.innerHTML = '<div class="sg-top"><span class="sg-h">👣 一步一步做</span>' + steps.map(function (x, i) { return '<button class="sg-n' + (ok[i] ? ' ok' : '') + (i === cur && !end ? ' on' : '') + '" data-i="' + i + '" aria-label="第 ' + (i + 1) + ' 步">' + (ok[i] ? '✓' : i + 1) + '</button>' + (opt.half && i === opt.half.at - 1 ? '<span class="sg-flag' + (opt.half.done() ? ' got' : '') + '" title="前半段到這裡，先拿 1⭐">🚩</span>' : ''); }).join('') + '</div>' +
+        (reached() ? '<div class="sg-half">🚩 前半段做好了！先按 <b>✓ 檢查答案</b>，拿 1⭐，再繼續。</div>' : '') +
         (end && !picked ? '<div class="sg-t">積木都放好了！按 <b>▶ 執行</b>看看結果對不對，再按 <b>✓ 檢查答案</b>。</div>'
           : '<div class="sg-t">第 ' + (cur + 1) + ' 步　' + t.t + '</div><div class="sg-b"><button data-h="1"' + (hint[cur] ? ' class="on"' : '') + '>💡 用哪些積木</button><button data-h="2"' + (hint[cur] === 2 ? ' class="on"' : '') + '>💡 放在哪裡</button></div>' +
             (hint[cur] === 2 ? '<div class="sg-tip">' + t.tip + '</div>' : hint[cur] ? '<div class="sg-tip">左邊<b>發亮</b>的就是這一步用得到的積木。</div>' : ''));
@@ -82,7 +86,7 @@
       draw(); lamp();
     }
     draw();
-    return { update: update, stop: function () { glow.textContent = ''; host.innerHTML = ''; if (opt.onSize) opt.onSize(0); }, _state: function () { return { cur: cur, ok: ok.slice(), hint: hint }; } };
+    return { update: update, draw: draw, stop: function () { glow.textContent = ''; host.innerHTML = ''; if (opt.onSize) opt.onSize(0); }, _state: function () { return { cur: cur, ok: ok.slice(), hint: hint }; } };
   }
   global.STEPGUIDE = { mount: mount, tools: tools };
 })(typeof window !== 'undefined' ? window : this);

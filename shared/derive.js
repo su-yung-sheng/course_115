@@ -588,16 +588,43 @@
 
     /* 追蹤每一輪：學生從「未排序」點出最小的，看著它搬到「已排序」。 */
     function wireSort(box, st, i, say, passFn) {
-      var left = (st.items || []).slice();      // 未排序
+      var left = [];                             // 未排序
       var right = [];                            // 已排序
       var round = 0;
       var wrap = box.querySelector('.dv-sort');
+      /* ★ 老師 2026-12-28：「再檢測一遍,隨便點能通關嗎?」
+         原本數字固定、點錯沒有代價，亂點 35 下就過了 ⇒ 2 顆愛心（只有五個數字，3 顆的話亂點兩分鐘就過），用完等 10／20／30 秒，換一組數字從第 1 回合重來。
+         （數字從一開始就每次不同，不能記位置。） */
+      var life = 2, hp = life, fails = 0, over = false, tick = null;
+      function deal() {
+        var n = (st.items || []).length || 5, pool = [];
+        for (var h = 135; h <= 169; h++) pool.push(h);
+        function mix(a) { for (var k = a.length - 1; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)), t = a[k]; a[k] = a[j]; a[j] = t; } return a; }
+        do { left = mix(pool).slice(0, n).map(function (v) { return { v: v, t: String(v) }; }); }
+        while (left.every(function (x, k) { return !k || x.v > left[k - 1].v; }));      // 不可以一開始就排好
+        right = []; round = 0; hp = life; over = false;
+      }
+      function out() {
+        over = true; fails++;
+        var wait = Math.min(30, fails * 10);
+        say(false, '愛心用完了。從左邊看到右邊，心裡記住目前最矮的，看到更矮的再換掉。');
+        var b = document.createElement('button'); b.className = 'dv-btn'; b.disabled = true; b.style.marginTop = '8px';
+        b.textContent = '先想一想……' + wait + ' 秒'; wrap.appendChild(b);
+        [].forEach.call(wrap.querySelectorAll('[data-i]'), function (x) { x.disabled = true; });
+        tick = setInterval(function () {
+          if (b.isConnected === false) { clearInterval(tick); return; }
+          wait--; b.textContent = wait > 0 ? '先想一想……' + wait + ' 秒' : '換一組數字，再試一次 →';
+          if (wait <= 0) { b.disabled = false; clearInterval(tick); }
+        }, opts.fast ? 20 : 1000);
+        b.onclick = function () { deal(); say(true, '換一組數字，從第 1 回合開始。'); draw2(); };
+      }
+      deal();
 
       draw2();
       function draw2() {
         round++;
         wrap.innerHTML =
-          '<div class="dv-round">第 ' + round + ' 回合</div>' +
+          '<div class="dv-round">第 ' + round + ' 回合<span class="dv-hp" style="float:right;letter-spacing:2px" title="點錯少一顆">' + '❤️'.repeat(hp) + '🤍'.repeat(life - hp) + '</span></div>' +
           row('未排序', left, true) +
           row('已排序', right, false) +
           (left.length ? '<p class="dv-unit" style="font-size:12.5px;margin-top:4px">' +
@@ -616,9 +643,12 @@
             : '<span class="dv-empty">（空的）</span>') + '</div>';
       }
       function hit(k, btn) {
+        if (over) return;
         var r = pickMin(left, k);
         if (!r.ok) {
-          btn.classList.add('wrong');
+          btn.classList.add('wrong'); hp--;
+          var hearts = wrap.querySelector('.dv-hp'); if (hearts) hearts.textContent = '❤️'.repeat(hp) + '🤍'.repeat(life - hp);
+          if (hp <= 0) { out(); return; }
           say(false, r.msg);
           setTimeout(function () { btn.classList.remove('wrong'); }, 700);
           return;
@@ -1046,7 +1076,7 @@
         },
         onDone: function () {
           m.ok.disabled = false;
-          m.ok.textContent = '讀完了，換一題';
+          m.ok.textContent = then ? '讀完了，換一題' : '讀完了，再選一次';
           m.ok.onclick = function () { m.close(); free(); };
         }
       });
@@ -1181,7 +1211,7 @@
       var wrap = root.querySelector('[data-pick="' + i + '"]');
       if (!wrap) return;
       var fb = wrap.querySelector('.dv-fb');
-      var done = false;
+      var done = false, wrongs = 0;
       wrap.addEventListener('click', function (e) {
         var row = e.target.closest('[data-line]');
         if (row && !done) { row.classList.toggle('on'); return; }
@@ -1200,6 +1230,11 @@
         } else {
           fb.className = 'dv-fb bad';
           fb.innerHTML = '✗ ' + missMsg(p, got, want);
+          /* 2026-12-28：每錯兩次就先讀提示（和選擇題同一套罰讀），一直亂勾會過不了 */
+          if (++wrongs % PENALTY_WRONG === 0 && qs[i].hint) {
+            wrap.querySelectorAll('[data-line].on').forEach(function (r) { r.classList.remove('on'); });
+            penalty(wrap, qs[i].hint, null);
+          }
         }
       });
     }
@@ -1212,6 +1247,10 @@
       btn.onclick = function () {
         var t = ta.value.trim();
         var r = judgeWrite(t, w);
+        /* 2026-12-28 亂點測試抓到：把畫面上的說明整段拖進（或貼進）作答框，裡面有關鍵字就過了
+           ⇒ 整段幾乎就是畫面或提示上的文字 ⇒ 不算（自己寫的、剛好有幾個字一樣不受影響） */
+        if (r.level !== 'none' && typeof window !== 'undefined' && window.ANSWER && window.ANSWER._mostlyCopied(t, [strip(JSON.stringify(data)), strip(root.textContent)]))
+          r = { level: 'none', why: '這一段和畫面上的文字幾乎一樣。用你自己的話說說看。' };
         out.style.display = '';
         if (r.level === 'none') {
           tries++;

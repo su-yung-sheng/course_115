@@ -9,6 +9,8 @@
    ★ 判定看跑出來的結果（drawjudge.js／algojudge.js），不和標準答案逐塊比。
    ⚠️ 第 5、10 關本來就沒有程式拼圖（實作體驗），不在這裡。
    一題的欄位：q spec palette guide judge(programs) stage target start group menus sprites
+     half  { t, at, judge }＝基本題的「前半段」：做到就先拿 1⭐（老師 2026-12-28：「能不能在某些程式設定分段,多給星星數?」，第 6～9 關）
+           at＝「一步一步」做完前幾步就到前半段；判定也是真的把程式跑一遍（algojudge.js 的 half）
      from  接著改第幾題的程式　starter  先給的半成品（每個角色一份）　steps  一步一步的引導（stepguide.js）
    ★ 第 6～9 關先給一半程式（老師 2026-12-24：「6-9 程式有點多，這些提示會不會太少了？」）：
      開頭、詢問、說結果先拼好，學生只做最關鍵的那一段；先給的積木就不再放進積木盒。
@@ -224,6 +226,7 @@
           { t: '往下看之前先<b>比一比</b>：正在看的，有沒有比記住的更小？', use: ['control.if', 'op.lt', 'list.item', 'data.var'], tip: '「如果」放在重複裡面、「資料位置 改變 1」的上面。「＜」放進六角形格子，兩邊各放一塊「原始資料 的第（　）項」：左邊填「資料位置」，右邊填「最小值位置」。', ok: function (H) { return H.wraps(H.def(), 'control.repeat', 'control.if') && H.holds(H.def(), 'control.if', 'op.lt', 'list.item', 'data.var'); } },
           { t: '真的更小，就<b>改記這個位置</b>。', use: ['data.setvar', 'data.var'], tip: '「如果」裡面放「變數 最小值位置 設為（　）」（名稱用下拉選單選），空格放「資料位置」橢圓。記的是第幾項，不是那個數字。', ok: function (H) { return H.wraps(H.def(), 'control.if', 'data.setvar'); } }
         ], data: { best: 'min', out: '最小值位置', two: two },
+          half: { t: '從頭看到尾：每一圈往下看一項，看完最後一項就停', at: 2, judge: function (ps) { return A.half('find', ps[0]); } },
           q: '寫出「找出最小值位置」：從頭看到尾，<b>記住最小的那個在第幾項</b>。機器人每一輪會叫它一次，把找到的搬走，最後就排好了。',
           spec: [['資料', th.name], ['要找的', '最小的數字在第幾項'], ['記在', '最小值位置'], ['有幾個', '這次 ' + n0 + ' 個，下次不一定']],
           stage: { lists: { '原始資料': { n: n0, max: th.max, unique: false }, '已排序資料': { n: 0 } }, pointers: { '原始資料': ['資料位置', '最小值位置'] }, harness: 'selection', pace: 180,
@@ -257,9 +260,9 @@
         FLOW({ palette: pal, guide: guide('這張比新牌大？'), stage: stage(n0, false, th.max), starter: [[N('events.whenclicked'), N('control.repeat', [n0], [SET('插入位置', 1), N('list.insert', [IT(L0, 1), L1, V('插入位置')]), N('list.delete', [L0, 1])])]], steps: [
           { t: '先看給你的程式：每一圈從位置 1 開始找，然後<b>插入新牌</b>、把它從原始資料刪掉。中間少了<b>「找位置」</b>這一段，放一個「重複直到」進去。', use: ['control.repeatuntil'], tip: '放在「插入位置 設為 1」和「插入」這兩塊的<b>中間</b>。現在先執行看看，新牌都會插在最前面。', ok: function (H) { return H.wraps(H.main(), 'control.repeat', 'control.repeatuntil'); } },
           { t: '還沒找到，就<b>往後看一張</b>。', use: ['data.changevar'], tip: '「插入位置 改變 1」放在「重複直到」裡面。', ok: function (H) { return H.wraps(H.main(), 'control.repeatuntil', 'data.changevar'); } },
-          { t: '什麼時候停？第一種：看到一張<b>比新牌大</b>的，新牌就插在它前面。', use: ['op.or', 'op.gt', 'list.item', 'data.var'], tip: '停止條件有兩種，先把「或」放進六角形格子。左邊放「＞」：「已排序資料 的第（插入位置）項」＞「原始資料 的第 1 項」。清單名稱用下拉選單選。', ok: function (H) { return H.holds(H.main(), 'control.repeatuntil', 'op.gt', 'list.item'); } },
-          { t: '第二種：<b>已經找到底了</b>，每一張都比新牌小。', use: ['op.gt', 'data.var', 'list.length'], tip: '「或」的右邊再放一個「＞」：「插入位置」＞「清單 已排序資料 的長度」。少了這個，遇到最大的牌就會停不下來。', ok: function (H) { return H.holds(H.main(), 'control.repeatuntil', 'op.or', 'list.length'); } }
-        ], data: { n: n0 }, q: '像整理手上的牌：每次拿一張新牌，<b>從前面開始找到它該去的位置</b>，插進去。',
+          { t: '什麼時候停？第一種：<b>已經找到底了</b>，後面沒有牌了。', use: ['op.or', 'op.gt', 'data.var', 'list.length'], tip: '停止條件有兩種，先把「或」放進六角形格子。右邊放「＞」：「插入位置」＞「清單 已排序資料 的長度」。這時候執行看看，新牌都會放到最後面。', ok: function (H) { return H.holds(H.main(), 'control.repeatuntil', 'op.gt', 'list.length'); } },
+          { t: '第二種：看到一張<b>比新牌大</b>的，新牌就插在它前面。', use: ['op.gt', 'list.item', 'data.var'], tip: '「或」的左邊再放一個「＞」：「已排序資料 的第（插入位置）項」＞「原始資料 的第 1 項」。清單名稱用下拉選單選。', ok: function (H) { return H.holds(H.main(), 'control.repeatuntil', 'op.or', 'list.item'); } }
+        ], half: { t: '每張新牌都能往後找到底、放到最後面，程式會自己停（先不管大小）', at: 3, judge: function (ps) { return A.half('sort', ps[0], { n: n0 }); } }, data: { n: n0 }, q: '像整理手上的牌：每次拿一張新牌，<b>從前面開始找到它該去的位置</b>，插進去。',
           spec: [['資料', th.name], ['幾個數字', n0 + ' 個'], ['排好的順序', '由小到大']] }, r0, [], ['和前一張交換', '把新牌放到最後面', '從最後面開始找', '往前看一張', '原始資料全部拿掉', '把手上的牌\n全部排一次']),
         { palette: pal.concat([P('op.lt', '', '')]), guide: guide('找到該插的位置？'), from: 0, stage: stage(n, true, ta.max), data: { n: n, desc: true }, q: '改成<b>由大到小</b>，個數也不一樣了。把你的程式改成新規格 —— 要動的地方比想像中少。',
           spec: [['資料', ta.name], ['幾個數字', n + ' 個'], ['排好的順序', '由大到小']] },
@@ -290,7 +293,8 @@
           { t: '什麼時候停？第一種：<b>找到了</b>。', use: ['op.or', 'op.eq', 'list.item', 'sensing.answer', 'data.var'], tip: '停止條件有兩種，先把「或」放進六角形格子。右邊放「＝」：「原始資料 的第（位置）項」＝「詢問的答案」。', ok: function (H) { return H.holds(H.main(), 'control.repeatuntil', 'op.eq', 'list.item', 'sensing.answer'); } },
           { t: '第二種：<b>全部看完了</b>都沒有。', use: ['op.gt', 'data.var', 'list.length'], tip: '「或」的左邊放「＞」：「位置」＞「清單 原始資料 的長度」。少了這個，找不到的時候就停不下來。', ok: function (H) { return H.holds(H.main(), 'control.repeatuntil', 'op.or', 'list.length'); } },
           { t: '最後的「如果」還空著：怎樣才算<b>' + (hit ? '找到了' : '沒有找到') + '</b>？', use: hit ? ['op.eq', 'list.item', 'sensing.answer', 'data.var'] : ['op.gt', 'data.var', 'list.length'], tip: hit ? '上面那格說「在第幾項」，下面那格說「沒有」。停下來的時候，如果現在這一項就是答案，就是找到了。' : '上面那格說「沒有」，下面那格說「在第幾項」。停下來的時候，位置如果已經超過長度，就是沒找到。', ok: function (H) { return H.all(H.main(), 'control.ifelse').some(function (n) { return n.args && n.args[0] && typeof n.args[0] === 'object'; }); } }
-        ], q: '資料沒有排序，只能<b>從第 1 項一個一個找</b>。找到就停；全部看完都沒有，也要停。',
+        ], half: { t: '裡面<b>有</b>的數字，機器人都會停在它的位置上', at: 3, judge: function (ps) { return A.half('search', ps[0]); } },
+          q: '資料沒有排序，只能<b>從第 1 項一個一個找</b>。找到就停；全部看完都沒有，也要停。',
           spec: [['資料', th.name], ['從哪裡開始', '第 1 項'], ['找到哪裡', '最後一項（這次有 ' + n0 + ' 項）'], ['找到了說', '在第幾項'], ['找不到說', '沒有']] }, r0, [], ['回到第一個', '說出這個數字', '把看過的刪掉', '先把資料排好', '一次跳過兩個', '再問一次數字']),
         { palette: pal.concat([P('op.lt', '', '')]), guide: guide('位置還在\n要找的範圍裡？'), from: 0, stage: stage({ n: nA }), data: { back: true, stop: stop, hit: hit }, judge: function (ps) { return A.search(ps[0], { back: true, stop: stop }); },
           q: '新的資料都放在後面！改成<b>從最後一項往前找</b>，前面 ' + (stop - 1) + ' 項是舊資料，不用看。想想看：起點、方向、什麼時候算看完，都要跟著變。' + (hit ? '最後那個「如果」也要重想：不用看的那幾項，剛好有答案怎麼辦？' : ''),
@@ -331,7 +335,8 @@
           { t: low ? '比較小：後面那一半不要了，<b>結束位置</b>移到中間的前面一格。不然就是<b>開始位置</b>移到中間的後面一格。' : '比較大：前面那一半不要了，<b>開始位置</b>移到中間的後面一格。不然就是<b>結束位置</b>移到中間的前面一格。', use: ['data.setvar', 'op.add', 'op.sub', 'data.var'], tip: '兩個空格各放一塊「變數（　）設為」，名稱用下拉選單選。後面一格用加法、前面一格用減法，都是從「位置」算。中間那一個已經比過了，所以要跳過它。', ok: function (H) { return H.all(H.main(), 'control.repeatuntil').some(function (n) { return H.all(n.children, 'control.ifelse').some(function (x) { return H.has(x.children || [], 'data.setvar') && H.has(x.children2 || [], 'data.setvar'); }); }); } },
           { t: '什麼時候停？第一種：<b>中間那一個就是答案</b>。', use: ['op.or', 'op.eq', 'list.item', 'sensing.answer', 'data.var'], tip: '停止條件有兩種，先把「或」放進「重複直到」的六角形格子。一邊放「＝」：「已排序資料 的第（位置）項」＝「詢問的答案」。', ok: function (H) { return H.holds(H.main(), 'control.repeatuntil', 'op.eq', 'list.item'); } },
           { t: '第二種：<b>範圍空了</b>，開始跑到結束的後面去了。', use: ['op.gt', 'data.var'], tip: '「或」的另一邊放「＞」：「開始位置」＞「結束位置」。少了這個，找不到的時候就停不下來。', ok: function (H) { return H.holds(H.main(), 'control.repeatuntil', 'op.or', 'op.gt'); } }
-        ], q: '資料已經<b>由小到大</b>排好了。每次只看<b>最中間</b>那一個，就能把一半的資料丟掉。',
+        ], half: { t: '裡面<b>有</b>的數字，機器人都會很快停在它的位置上', at: 4, judge: function (ps) { return A.half('bsearch', ps[0]); } },
+          q: '資料已經<b>由小到大</b>排好了。每次只看<b>最中間</b>那一個，就能把一半的資料丟掉。',
           spec: [['資料', th.name.replace(/\d+）/, Math.max(40, th.max) + '）') + '，由小到大'], ['範圍', '第 1 項到最後一項（這次有 ' + n0 + ' 項）'], ['找到了說', '在第幾項'], ['找不到說', '沒有']] }, r0, [], ['看下一個', '從頭再找一次', '開始移到中間', '先把資料排好', '結束移到最後一項', '把中間那個刪掉']),
         { palette: low ? pal : pal.concat([P('op.lt', '', '')]), guide: guide(low ? '答案在前面那一半？' : '答案在後面那一半？'), from: 0, stage: stage(true, nA), data: { desc: true, from: from, low: low }, judge: function (ps) { return A.bsearch(ps[0], { desc: true, from: from }); },
           q: '這次資料是<b>由大到小</b>，而且前面 ' + (from - 1) + ' 項不用找。把你的程式改成新規格：該砍哪一半，會反過來喔。',

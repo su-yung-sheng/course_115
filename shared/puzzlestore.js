@@ -10,12 +10,14 @@
         m0/m1/m2：那一題的存檔點（最多 3 個，過關就清掉）；t：這份草稿是什麼時候的。
         每次改動先同步寫一份在這台電腦（localStorage），雲端存好才刪 ⇒ 拖完馬上關掉、斷網都不會不見。
         打開時哪一份新就用哪一份；沒存進雲端的 20 秒後再試，下次打開也會補。
+     ★ 基本題的「前半段」（下學期第 6～9 關，2026-12-28）：做到就記 h＝那時候的程式、lh＝過程，送後端的第 3 題拿 1⭐；n 不動、草稿照存、不開下一關。
    星星（只有後端寫得進去）
      過關 → 把那一份程式送到後端 /api/puzzle/verify → 後端重新執行 → 對了才寫 scratchVerified 和 modules.scratch.unitStars。
      後端沒開 ⇒ 不必另外排隊：紀錄裡有過關的程式、後端還沒有那一題，下次打開就自動補送。
    var S = PUZZLESTORE.make({ term, sid（字串或函式）, getToken, map:()=>紀錄, verified:()=>scratchVerified.puzzle, write:async(關卡,欄位)=>成功嗎 })
      S.count(關卡)  S.saved(關卡, i)  S.marks(關卡, i)  S.draft(關卡, i, 存檔, 版本, 存檔點)  S.flush()
      S.onWrite＝草稿寫完雲端叫一次（成功嗎）
+     S.half(關卡, 存檔, 過程, 版本) → 同 S.pass（基本題的前半段）；S.halfDone(關卡)
      S.pass(關卡, i, 存檔, 過程, 版本) → { saved, r }      r＝後端的回覆
      S.opened(關卡)＝基本題真的做對了嗎（後端確認過，或紀錄裡那一份程式現在重跑一次是對的）
      S.retry() → [{ unit, part, r }]
@@ -74,12 +76,20 @@
       wait = { u: u, part: part, t: setTimeout(flush, Math.max(0, GAP - (Date.now() - last))) };
     }
     function pack(ms) { ms = ms.slice(-3); var x = JSON.stringify(ms); while (x.length > MAX && ms.length) { ms.shift(); x = JSON.stringify(ms); } return ms.length ? x : ''; }
-    function one(u, i, state) { return send({ term: o.term, sid: sid(), getToken: o.getToken, unit: u, part: i, ver: Number(rec(u).v) || 0, programs: J.programsOf(state), log: rec(u)['l' + i] }); }
+    function one(u, i, state) { return send({ term: o.term, sid: sid(), getToken: o.getToken, unit: u, part: i, ver: Number(rec(u).v) || 0, programs: J.programsOf(state), log: rec(u)[i === 3 ? 'lh' : 'l' + i] }); }
+    function logOf(log) { log = log || {}; return { tries: log.tries || 0, runs: log.runs || 0, secs: log.secs || 0, away: log.away || 0 }; }
+    /* 前半段：基本題過了就不必再送（整題 2⭐ 已經含前半段那 1⭐） */
+    function halfDone(u) { return !!(rec(u).h || ver(u).p3 || ver(u).p0 || count(u) > 0); }
+    function owe(u) { return !!rec(u).h && !ver(u).p3 && !ver(u).p0 && count(u) < 1; }
+    async function half(u, state, log, v) {
+      var s = JSON.stringify(state); if (s.length > MAX) return { saved: false, r: {} };
+      var ok = await o.write(u, { h: s, lh: logOf(log), v: Number(v) || 0 });
+      return { saved: ok, r: await one(u, 3, state) };
+    }
     async function pass(u, i, state, log, v) {
       if (wait) { clearTimeout(wait.t); wait = null; }
-      log = log || {};
       var s = JSON.stringify(state), part = { n: Math.max(count(u), i + 1), v: Number(v) || 0, at: new Date().toISOString() };
-      part['l' + i] = { tries: log.tries || 0, runs: log.runs || 0, secs: log.secs || 0, away: log.away || 0 }; if (s.length <= MAX) part['s' + i] = s; part['m' + i] = '';
+      part['l' + i] = logOf(log); if (s.length <= MAX) part['s' + i] = s; part['m' + i] = '';
       if (i >= count(u) && s.length <= MAX) put(u, i, { v: part.v, t: Date.now(), s: s, m: '' });            // 沒存成功的話，下次打開還在，再按一次檢查就好
       var ok = await o.write(u, part); if (ok) del(u, i);
       for (var k = 0; k < i; k++) if (!ver(u)['p' + k] && saved(u, k)) await one(u, k, saved(u, k));      // 前面的題目還沒送成功 ⇒ 先補
@@ -93,12 +103,13 @@
       return memo[key];
     }
     /* 存好了、後端還沒確認的關卡（地圖上要講出來，不然學生會以為星星不見了） */
-    function waiting() { var m = o.map() || {}, out = []; for (var u in m) for (var i = 0; i < count(u); i++) if (!ver(u)['p' + i] && saved(u, i)) { out.push(u); break; } return out; }
+    function waiting() { var m = o.map() || {}, out = []; for (var u in m) if (owe(u)) out.push(u); else for (var i = 0; i < count(u); i++) if (!ver(u)['p' + i] && saved(u, i)) { out.push(u); break; } return out; }
     var busy = null;                                                                  // 登入狀態回報兩次時，不要同一筆補送兩遍
     function retry() { if (!busy) busy = retryAll().finally(function () { busy = null; }); return busy; }
     async function retryAll() {
       var out = [], m = o.map() || {};
       for (var a in m) for (var b = count(a); b < 3; b++) { var x = local(a, b); if (x) { var p = { t: x.t }; p['s' + b] = x.s; p['m' + b] = x.m || ''; if (await o.write(a, p)) del(a, b, x.t); } }      // 上次沒存進雲端的草稿
+      for (var h in m) if (owe(h)) { var rh = await one(h, 3, parse(rec(h).h)); out.push({ unit: h, part: 3, r: rh }); if (rh.code === 'offline') return out; }
       for (var u in m) for (var i = 0; i < count(u); i++) {
         if (ver(u)['p' + i] || !saved(u, i)) continue;
         var r = await one(u, i, saved(u, i)); out.push({ unit: u, part: i, r: r });
@@ -106,7 +117,7 @@
       }
       return out;
     }
-    var api = { onWrite: null, count: count, saved: saved, marks: marks, draft: draft, flush: flush, pass: pass, opened: opened, retry: retry, waiting: waiting, record: rec };
+    var api = { onWrite: null, count: count, saved: saved, marks: marks, draft: draft, flush: flush, pass: pass, half: half, halfDone: halfDone, opened: opened, retry: retry, waiting: waiting, record: rec };
     return api;
   }
   /** 後端的回覆 → 給學生看的一句話 */

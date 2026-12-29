@@ -33,16 +33,25 @@ ok(!J.levelOf('11502', '6-1-1') && J.check({ term: '11501', unit: '6-1-1', part:
 
 console.log('── 星數與通關');
 const ids = w.CONFIG.UNITS.map(u => u[0]);
-ok(G.moduleMax(10, ids).scratch === 40 && 30 + 20 + 40 === 90, '★★ 下學期滿分 90（閱讀 30＋運算思維 20＋程式 40）');
+ok(G.moduleMax(10, ids).scratch === 50 && 30 + 20 + 50 === 100, '★★★ 下學期滿分 100（閱讀 30＋運算思維 20＋程式 50；老師 2026-12-28「補足100個最高星星數」）');
+ok(ids.map(u => G.unitMax(u)).join() === '4,4,5,5,4,6,6,6,6,4', '★★ 每一關最多幾顆：4、4、5、5、4、6、6、6、6、4', ids.map(u => G.unitMax(u)).join());
+{ const a = new Function('window', read('11501/config.js')), x = {}; a(x); const l = x.CONFIG.UNITS.map(u => u[0]); ok(G.moduleMax(10, l).scratch === 40 && l.every(u => !G.PUZZLE_WEIGHTS[u]), '★★ 上學期不變：十關 × 4 ＝ 40'); }
+{ const py = JSON.parse(read('11502/backend.ipynb')).cells.map(c => [].concat(c.source).join('')).join('\n'), m = py.match(/PUZZLE_WEIGHTS = (\{.*\})/), t = JSON.stringify(G.PUZZLE_WEIGHTS);
+  ok(m && JSON.stringify(JSON.parse(m[1].replace(/\(/g, '[').replace(/\)/g, ']'))) === t && JSON.stringify(J.WEIGHTS) === t, '★★★ 三張給星表（判定、網頁、後端）一模一樣'); }
+ok(J.stars({ p3: {} }, '6-2-1') === 1 && J.stars({ p0: {}, p3: {} }, '6-2-1') === 2 && J.stars({ p0: {}, p1: {}, p2: {} }, '6-2-1') === 6 && J.stars({ p0: {}, p2: {} }, '4-3-1') === 4 && J.stars({ p0: {}, p1: {}, p2: {} }, '4-2-1') === 4, '★★ 只做前半段 1、整題 2（不會變 3）、全部 6');
+{ const half = w.PUZZLELEVELS.filter(l => l.tasks(1410101, 0)[0].half).map(l => l.unit).join(); ok(half === '6-2-1,6-2-2,6-3-1,6-3-2' && w.PUZZLELEVELS1.every(l => !l.tasks(1410101, 0)[0].half), '★ 分兩段的是第 6～9 關；上學期沒有'); }
+ok(!G.GATE.cleared('6-2-1', null, { '6-2-1': 1 }, {}) && G.GATE.cleared('6-2-1', null, { '6-2-1': 2 }, {}) && !w.ROUTE.unitDone('6-2-1', { unitStars: { '6-2-1': 1 } }), '★★★ 只拿到前半段的 1⭐ 不算通關，不會開下一關');
 const st = x => ({ '6-1-1': x });
 ok(!G.GATE.cleared('6-1-1', null, st(2), {}) && G.GATE.cleared('6-1-1', null, st(4), {}) && G.GATE.cleared('6-1-1', null, {}, { '6-1-1': true }), '★★★ 只拼完流程圖（2⭐）不算通關；做完體驗才開下一關（後端沒開也開得了）');
 ok(!w.ROUTE.unitDone('6-1-1', { unitStars: st(2) }) && w.ROUTE.unitDone('6-1-1', { unitStars: st(4) }), '★★ 學習地圖同一個判斷');
-const full = { modules: { scratch: { unitStars: ids.reduce((o, u) => (o[u] = 4, o), {}) }, thinking: { level: 10 }, ethics: { units: ['5-1', '5-2', '5-3', '5-4', '5-5', '5-all', '6-1', '6-2', '6-3', '6-all'].reduce((o, u) => (o[u] = { star: 3 }, o), {}) } } };
-ok(G.totalStars(full, ['ethics', 'thinking', 'scratch']) === 90, '★★ 全部拿滿 ⇒ 總星數 90，和分母一樣', G.totalStars(full, ['ethics', 'thinking', 'scratch']));
+const full = { modules: { scratch: { unitStars: ids.reduce((o, u) => (o[u] = G.unitMax(u), o), {}) }, thinking: { level: 10 }, ethics: { units: ['5-1', '5-2', '5-3', '5-4', '5-5', '5-all', '6-1', '6-2', '6-3', '6-all'].reduce((o, u) => (o[u] = { star: 3 }, o), {}) } } };
+ok(G.totalStars(full, ['ethics', 'thinking', 'scratch']) === 100, '★★ 全部拿滿 ⇒ 總星數 100，和分母一樣', G.totalStars(full, ['ethics', 'thinking', 'scratch']));
 
 console.log('── 頁面');
 const P = read('shared/puzzlepage.js'), L = read('11502/level.html');
 ok(/PZ\.played\(u,/.test(L) && L.indexOf('window.savePlay(u)') < L.indexOf('PZ.played(u,'), '★ 做完體驗：先記通關、再送後端給星');
+/* 老師 2026-12-28「兩個都採用建議」：第 10 關要期末檢核答對 6 題，才記通關、給後 2⭐ */
+ok(/if \(hasFinal\) \{ advance\(\); return; \}\s*if \(window\.savePlay\) window\.savePlay\(u\);/.test(L) && /score < window\.FINALTEST\.DONE \|\| finSent\) return;[\s\S]{0,160}savePlay\(u\);\s*finSent = /.test(L), '★★★ 第 10 關：體驗做完只往下走，檢核 6 題以上才記通關、送後端');
 ok(/Promise\.race\(\[sent\.catch/.test(L), '★ 後端沒開也不會卡住（最多等 6 秒，之後自動補送）');
 ok(/flowOnly\(u\) \? S\.count\(u\) > 0/.test(P), '★ 流程圖「拼好了」要有存下那一份，才補送得了');
 const A = w.AUDIT || w.AUDITLIB || {}; const odd = A.simOdd && A.simOdd({ a: { scratchVerified: { puzzle: { '6-1-1': { p0: { runs: 0, secs: 90 }, p1: { runs: 0, secs: 5 } } } } } });

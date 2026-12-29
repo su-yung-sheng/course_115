@@ -81,12 +81,12 @@ section('★ hub 的 maxStars 對得上 GRADING.moduleMax()');
   const MAX = W.GRADING.moduleMax(10);
 
   /* 11502 帶關卡代號進去。第 5、10 關不寫程式，2026-12-28 起給流程圖 2⭐＋實作體驗 2⭐
-     ⇒ 每一關都拿得到 4⭐，十關 40。 */
+     ⇒ 十關都有星；難的關卡多給（2026-12-28「A B 綜合」），合計 50。 */
   const CFG = {};
   new Function('window', fs.readFileSync(path.join(root, '11502', 'config.js'), 'utf8'))(CFG);
   const ids02 = (CFG.CONFIG.UNITS || []).map(u => u[0]);
   const MAX02 = W.GRADING.moduleMax(10, ids02);
-  ok(MAX02.scratch === 40 && MAX.scratch === 40, '★★ 11502 的程式上限 40（十關 × 4，第 5、10 關也有星）');
+  ok(MAX02.scratch === 50 && MAX.scratch === 40, '★★ 11502 的程式上限 50（難的關卡多給），11501 照舊 40');
 
   /* 11501 的程式設計卡把流程圖與 Scratch 合成一張（combines），
      所以分母是兩個模組的上限相加。十關都要交作品，寫死沒問題。 */

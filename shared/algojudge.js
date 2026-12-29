@@ -346,6 +346,48 @@
     return slow || yes();
   }
 
+  /* ═══ 第 6～9 關基本題的「前半段」═══（老師 2026-12-28：「能不能在某些程式設定分段,多給星星數?」）
+     和整題一樣是把程式真的跑好幾組資料，不是看有沒有放積木。只回答做到了沒，不講錯在哪（那是整題判定的事）。 */
+  function stopsAt(program, key, L, ans, ok) {
+    var w = world({ lists: {}, answer: String(ans) }); w.lists[key] = L.slice();
+    return !exec(program, w) && ok(w);
+  }
+  var HALF = {
+    /* 第 6 關：從頭看到尾 —— 不管有幾項，跑完「資料位置」都剛好走過最後一項 */
+    find: function (program) {
+      var def = (program || []).filter(function (n) { return n.id in DEFINE; })[0], r = rng('half-find'); if (!def) return false;
+      for (var n = 3; n <= 14; n++) { var w = world({ lists: {} }); w.lists[L0] = some(r, n, 30); w.lists[L1] = []; if (exec(program, w, { proc: name(def.args[0]) }) || Number(w.vars['資料位置']) !== n + 1) return false; }
+      return true;
+    },
+    /* 第 7 關：每張新牌都走得到最後面、放得進去、會停（本來就由小到大的資料 ⇒ 排出來還是由小到大；先給的程式會剛好顛倒） */
+    sort: function (program, spec) {
+      var r = rng('half-sort');
+      for (var i = 0; i < 16; i++) {
+        var a = some(r, spec.n, 40, true), w = world({ lists: {} }); if (i % 2) a.sort(asc);
+        w.lists[L0] = a.slice(); w.lists[L1] = [];
+        if (exec(program, w)) return false;
+        var out = w.lists[L1].map(Number); if (i % 2 ? out.join() !== a.join() : out.slice().sort(asc).join() !== a.slice().sort(asc).join()) return false;
+      }
+      return true;
+    },
+    /* 第 8 關：裡面有的數字，每一個都停在它的位置上（找不到時會停不下來，是後半段的事） */
+    search: function (program) {
+      if (start(program)) return false; var r = rng('half-search');
+      for (var n = 4; n <= 13; n += 3) { var a = some(r, n, 60, true); for (var i = 0; i < n; i++) if (!stopsAt(program, L0, a, a[i], function (w) { return Number(w.vars['位置']) === i + 1; })) return false; }
+      return true;
+    },
+    /* 第 9 關：同上，而且每次都砍掉一半 */
+    bsearch: function (program) {
+      if (start(program)) return false; var r = rng('half-bs'), sizes = [7, 13, 20, 31];
+      for (var q = 0; q < sizes.length; q++) {
+        var a = some(r, sizes[q], 90, true).sort(asc), top = Math.floor(Math.log(a.length) / Math.LN2) + 2;
+        for (var i = 0; i < a.length; i++) if (!stopsAt(program, L1, a, a[i], function (w) { return Number(w.vars['位置']) === i + 1 && Object.keys(w.seen[L1] || {}).length <= top; })) return false;
+      }
+      return true;
+    }
+  };
+  function half(kind, program, spec) { return HALF[kind](program, spec || {}) ? yes() : no('half', '前半段還沒做到'); }
+
   /* ═══ 第 9 關變化題②：機器人猜數字 ═══  spec { max } */
   function guess(program, spec) {
     var s0 = start(program); if (s0) return no(s0.code, s0.code === 'noask' ? '機器人還沒有問你心裡想的數字。' : s0.msg);
@@ -504,6 +546,6 @@
     return yes();
   }
 
-  global.ALGOJUDGE = { find: guard(find), sort: guard(sort), search: guard(search), tally: guard(tally), bsearch: guard(bsearch), guess: guard(guess), bird: guard(bird, true), exec: exec, world: world,
+  global.ALGOJUDGE = { half: half, find: guard(find), sort: guard(sort), search: guard(search), tally: guard(tally), bsearch: guard(bsearch), guess: guard(guess), bird: guard(bird, true), exec: exec, world: world,
     _: { name: name, N: N, rng: rng, pick: pick, int: int, some: some, no: no, yes: yes, basic: basic, show: show, scripts: scripts, procsOf: procsOf, countOf: countOf, spawn: spawn, frame: frame, touching: touching, Stop: Stop, says: says, none: none, asks: asks, guard: guard } };
 })(typeof window !== 'undefined' ? window : this);

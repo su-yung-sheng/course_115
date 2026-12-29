@@ -294,7 +294,7 @@ ok((html.match(/function renderTotal/g) || []).length === 1, 'renderTotal 只定
   const cardSrc = html.slice(html.indexOf("stage-grid').innerHTML"),
                              html.indexOf('function renderTotal'))
                       .replace(/\/\*[\s\S]*?\*\//g, ' ');
-  ok(!/🏅 體驗完成|○ 體驗/.test(cardSrc) && /\(needUp \? '🧩 ' : '🎮 '\) \+ starRow\(s, 4\)/.test(cardSrc), '★★ 第 5、10 關也是四顆星（老師 2026-12-28：「加星星,因為也是有體驗活動的過程」）');
+  ok(!/🏅 體驗完成|○ 體驗/.test(cardSrc) && /\(needUp \? '🧩 ' : '🎮 '\) \+ starRow\(s, W\[0\] \+ W\[1\] \+ W\[2\]\)/.test(cardSrc), '★★ 每一關畫幾格星問 GRADING；第 5、10 關也有四顆星（老師 2026-12-28：「加星星,因為也是有體驗活動的過程」）');
   /* ⚠️ 先去註解再比對 —— 註解裡正好寫著「原本這一欄寫🧩 免交作品」，
      那是給人看的說明，不是會顯示的東西。
      ★ 這個 repo 的鐵律：「不可以再出現 X」的檢查**一律先去註解**。
@@ -309,8 +309,8 @@ ok((html.match(/function renderTotal/g) || []).length === 1, 'renderTotal 只定
 
   /* 圖例要講清楚，不然老師和學生都會問「那兩關的星星呢」 */
   ok(/第 5、10 關沒有程式作品要交/.test(html), '★ 圖例點名是哪兩關');
-  ok(/<b>10 關<\/b>（40⭐）/.test(html) && /拼對流程圖 <b>2⭐<\/b>/.test(html),
-     '★★ 滿分 10 關 40⭐，而且寫明那兩關的星怎麼來');
+  ok(/作品星滿分是 <b>50⭐<\/b>/.test(html) && /拼對流程圖 <b>2⭐<\/b>/.test(html),
+     '★★ 滿分 50⭐，而且寫明那兩關的星怎麼來');
 }
 
 console.log('通過 ' + pass + '／失敗 ' + fail);

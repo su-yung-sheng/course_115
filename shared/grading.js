@@ -17,9 +17,16 @@ window.GRADING = {
   },
 
   /* 積木拼圖（2026-12-25，上下學期同一套，後端 puzzle_star 同一條規則）：
-     基本題 2⭐（＝通關）、變化題① +1⭐、變化題② +1⭐ ⇒ 一關最多 4⭐ */
+     基本題 2⭐（＝通關）、變化題① +1⭐、變化題② +1⭐ ⇒ 一關最多 4⭐
+     ★ 老師 2026-12-28「A B 綜合」：下學期第 3、4、6～9 關的變化題依難度加重（PUZZLE_WEIGHTS，沒寫的照舊）；
+       第 6～9 關的基本題分「前半段 1⭐＋做完 1⭐」，合計還是 2⭐ ⇒ 下學期程式 50、總分 100。上學期不變。
+     ⚠️ 和 shared/puzzlejudge.js 的 WEIGHTS、後端的 PUZZLE_WEIGHTS 是同一張表（puzzlestar.test.js 比對） */
   PUZZLE_STARS: [2, 1, 1],
   PUZZLE_MAX: 4,
+  PUZZLE_WEIGHTS: { '4-2-3': [2, 1, 2], '4-3-1': [2, 1, 2], '6-2-1': [2, 2, 2], '6-2-2': [2, 2, 2], '6-3-1': [2, 2, 2], '6-3-2': [2, 2, 2] },
+  /** 這一關三題各幾顆星、最多幾顆（第 5、10 關＝流程圖 2＋體驗 2，也是 4） */
+  puzzleWeights: function (unitId) { return this.PUZZLE_WEIGHTS[unitId] || this.PUZZLE_STARS; },
+  unitMax: function (unitId) { return this.puzzleWeights(unitId).reduce(function (a, b) { return a + b; }, 0); },
 
   // 運算思維：每完成一小關 +2 星（10 關滿 20 星）
   thinkingStars: function (completedCount) {
@@ -115,11 +122,12 @@ window.GRADING = {
     units = units || 10;
     var scratchUnits = units;
     /* 2026-12-28 老師：「第 5、10 關 加星星,因為也是有體驗活動的過程」
-       ⇒ 每一關都是 4⭐（第 5、10 關＝流程圖 2＋實作體驗 2），不再扣掉不寫程式的那兩關。 */
-    if (unitIds && unitIds.length) scratchUnits = unitIds.length;
+       ⇒ 每一關都有星（第 5、10 關＝流程圖 2＋實作體驗 2），不再扣掉不寫程式的那兩關。
+       同一天「A B 綜合」⇒ 難的關卡多給，逐關問 unitMax（11502＝50、11501＝40）。 */
+    var self = this, perUnit = (unitIds && unitIds.length) ? unitIds.reduce(function (a, id) { return a + self.unitMax(id); }, 0) : 0;
     return {
       flowchart: units * (this.FLOWCHART_PER_UNIT + this.BONUS.img),
-      scratch:   scratchUnits * (3 + this.BONUS.vid)   // AI 批改單關最高 3★
+      scratch:   perUnit || scratchUnits * (3 + this.BONUS.vid)   // 沒給關卡代號：一關 4（舊制 AI 批改 3＋錄影 1）
     };
   },
 
@@ -175,7 +183,7 @@ window.GRADING = {
     mods = mods || {};
     var d = mods[key] || {};
     var own = Object.prototype.hasOwnProperty;
-    var st = Number(d.stars) || 0, k, v, sum, n;
+    var st = Number(d.stars) || 0, k, v, sum, n, more = 0;
     if (key === 'ethics' && d.units && typeof d.units === 'object') {
       sum = 0; n = 0;
       for (k in d.units) {
@@ -206,14 +214,14 @@ window.GRADING = {
       sum = 0; n = 0;
       for (k in d.unitStars) {
         if (!own.call(d.unitStars, k)) continue;
-        v = Math.min(this.PUZZLE_MAX, Number(d.unitStars[k]) || 0);
+        v = Math.min(this.unitMax(k), Number(d.unitStars[k]) || 0); more += this.PUZZLE_WEIGHTS[k] ? this.unitMax(k) - this.PUZZLE_MAX : 0;
         if (v > 0) { sum += v; n++; }
       }
       if (n) st = sum;
     }
-    /* 2026-12-25：程式設計一關最多 4⭐（積木拼圖 2＋1＋1；舊制是 AI 批改 3＋錄影 1）⇒ 逐關加總的上限 40。
+    /* 2026-12-25：程式設計一關最多 4⭐（積木拼圖 2＋1＋1；舊制是 AI 批改 3＋錄影 1）⇒ 逐關加總的上限 40（下學期難的關卡另外加上去，more）。
        沒有逐關資料、只有匯總欄位的舊紀錄照舊夾在 30。 */
-    var cap = { ethics: 30, thinking: 20, flowchart: 20, scratch: n ? 40 : 30 }[key];
+    var cap = { ethics: 30, thinking: 20, flowchart: 20, scratch: n ? 40 + more : 30 }[key];
     if (cap != null) st = Math.min(st, cap);
     /* 加分：有逐關資料時，只算「這關有原始星數」的加分 —— 和 unitStar（教師端各科關卡進度）同一條規則：
        加分不會自己長出星星（交錯關、還沒排對、還沒批改到的那關，交了也不算）。
@@ -228,8 +236,8 @@ window.GRADING = {
     }
     if (key === 'scratch') {
       if (d.unitStars && typeof d.unitStars === 'object' && Object.keys(d.unitStars).length) {
-        /* 錄影加分（舊制）：一關含加分最多 4⭐，整科最多 40 */
-        st = Math.min(40, st + Object.keys(d.vidUnits || {}).reduce(function (a, id) { var raw = Number(d.unitStars[id]) || 0; return a + (d.vidUnits[id] && raw > 0 ? Math.max(0, Math.min(self.PUZZLE_MAX, raw + self.BONUS.vid) - raw) : 0); }, 0));
+        /* 錄影加分（舊制）：一關含加分最多 4⭐，整科最多 40（＋more） */
+        st = Math.min(40 + more, st + Object.keys(d.vidUnits || {}).reduce(function (a, id) { var raw = Number(d.unitStars[id]) || 0; return a + (d.vidUnits[id] && raw > 0 ? Math.max(0, Math.min(self.unitMax(id), raw + self.BONUS.vid) - raw) : 0); }, 0));
       } else st += b.scratchBonus || 0;
     }
     return st;
@@ -276,7 +284,7 @@ window.GRADING = {
       var st = Number((m.unitStars || {})[unitId]) || 0;
       /* 加分是附加在原始星數上的：這關 0 星（沒批改到／交錯關）就不算加分（matrix.test 守） */
       var vb = (m.vidUnits || {})[unitId] ? this.BONUS.vid : 0;
-      return Math.min(this.PUZZLE_MAX, st + (st > 0 ? vb : 0));
+      return Math.min(this.unitMax(unitId), st + (st > 0 ? vb : 0));
     }
     return 0;
   },
@@ -705,7 +713,7 @@ window.GRADING = {
       /* ⚠️ 沒有作品要交的關卡，缺的不是星星而是「實作體驗」——
          照原本那句寫的話，學生會去找一個根本不存在的上傳按鈕。 */
       var lack = !this.needsUpload(u.id)
-        ? '把最後一步的「實作體驗」做完'
+        ? (u.id === '6-3-3' ? '把最後的「實作體驗」做完，期末檢核答對 6 題以上' : '把最後一步的「實作體驗」做完')
         : (!flow
             ? '排出正確的流程圖'
             : '上傳程式作品並拿到 ' + this.PASS_STARS + '⭐ 以上（目前 ' + stars + '⭐）');

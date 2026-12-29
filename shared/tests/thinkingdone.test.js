@@ -96,33 +96,18 @@ section('★★ 畫面上四個地方用的是同一個判斷');
      只要有一處型別沒對齊，畫面就會自相矛盾。 */
   ok(!/completedChallenges\.includes\(challenge\.id\)/.test(CODE),
      '★★★ 清單的打勾不可以再用 completedChallenges.includes（型別不一致會和 isDone 判得不一樣）');
-  if (TERM === '11502') {      // 2026-12-28 起是有縮圖的卡片
-    ok(/const done = isDone\(challenge\.id\), lock = capped && !done/.test(CODE) && /\{done && <span[^>]*>✔ 已通關<\/span>\}/.test(CODE) && !/<Icons\.Play className=\{/.test(CODE),
+  {      // 2026-12-28 起上下學期都是有縮圖的卡片
+    ok((TERM === '11502' ? /const done = isDone\(challenge\.id\), lock = capped && !done/ : /const done = isDone\(challenge\.id\), on =/).test(CODE) && /\{done && <span[^>]*>✓ 已通關<\/span>\}/.test(CODE) && !/<Icons\.Play className=\{/.test(CODE),
        '★★ 卡片的「已通關」「🔒」都用同一個 isDone；沒有「播放」圖示');
-  } else {
-  ok(/isDone\(challenge\.id\) && \(\s*<i className=\{`fa-solid fa-circle-check/.test(CODE),
-     '★★ 清單的打勾改用 isDone');
-  ok(/isDone\(challenge\.id\)\s*\?\s*<i className=\{`fa-solid fa-users/.test(CODE),
-     '★★ 已通關的關卡，右側圖示不再是「播放」 —— 畫著播放鍵卻不播，學生會以為壞掉一直按');
   }
 }
 
 section('★★ 選到已通關的題目：只說已通關、顯示人數');
-if (TERM === '11502') {
-  const src = CODE.replace(/\r/g, ''), a = src.indexOf("? <span>🏆 你已經通關"), b = src.indexOf(': capped', a), branch = src.slice(a, b);
+{
+  const src = CODE.replace(/\r/g, ''), a = src.indexOf("? <span>🏆 你已經通關"), b = src.indexOf(TERM === '11502' ? ': capped' : ': <>', a), branch = src.slice(a, b);
   ok(a > 0 && b > a && !/handleOpenChallenge|重新打開/.test(branch), '★★★ 已通關的那一條不可以開得出遊戲');
   ok(/本班 \{n\} 人通關/.test(src) && /n = passCount\(challenge\.id\)/.test(src), '★★★ 每張卡片都看得到本班幾人通關');
-  ok(/where\('classRoom', 'in'/.test(src) && (src.match(/fbStore\.getDocs\(/g) || []).length === 1, '★★★ 只查自己班、全頁共用一份 —— 原本每點一題就把全年級讀一遍');
-} else {
-  const i = CODE.indexOf('selectedChallenge && isDone(selectedChallenge.id) ?');
-  ok(i > 0, '★★ 右邊有「已通關」專用的分支');
-  const branch = i > 0 ? CODE.slice(i, CODE.indexOf(') : selectedChallenge ? (', i)) : '';
-  ok(/本班已通關/.test(branch) && /classPassCount/.test(branch),
-     '★★★ 已通關的分支要顯示本班通關人數（這是老師要的那個畫面）');
-  ok(!/handleOpenChallenge/.test(branch) && !/重新開啟視窗/.test(branch),
-     '★★★ 已通關的分支**不可以**有「點此重新開啟視窗」—— 不然從右邊還是開得出遊戲');
-  ok(!/正在執行/.test(branch),
-     '★ 已通關的分支不要寫「正在執行」—— 根本沒開');
+  ok(/where\('classRoom', '(in|==)'/.test(src) && (src.match(/fbStore\.getDocs\(/g) || []).length === 1, '★★★ 只查自己班、全頁共用一份 —— 原本每點一題就把全年級讀一遍');
 }
 
 section('★★ 十關全拿：證書製作反灰');
@@ -165,9 +150,14 @@ section('★ 語法（JSX 要編譯得過）');
   ok(/if \(capped\) return;/.test(T) && /routeStop && !\(isDone && isDone\(matched\.id\)\)/.test(T), '★★ 滿 5 題 ⇒ 其他題目打不開；沒關掉的上傳視窗也不能接著傳第 6 張');
   ok(/'這個階段任選 ' \+ goalN \+ ' 題'/.test(T) && /已完成 \{Math\.min\(doneCount, goalN\)\}／\{goalN\}/.test(T), '★ 上面寫「這個階段任選 5 題　已完成 n／5」');
   /* 老師 2026-12-28：「重新設計運算思維挑戰的介面,重新排版,加入縮圖如何?」 */
-  const w = {}; new Function('window', require('fs').readFileSync(require('path').join(__dirname, '..', '..', '11502', 'content', 'ctthumbs.js'), 'utf8'))(w);
-  const ids = [...T.matchAll(/\{ id: (\d+), title: "/g)].map(m => m[1]);
-  ok(ids.length === 10 && ids.every(i => /^<svg[\s\S]*<\/svg>$/.test(w.CT_THUMBS[i]) && !/NaN|undefined|<image|href=/.test(w.CT_THUMBS[i])), '★ 十題都有縮圖，而且是自己畫的向量圖（沒有外連圖片）');
+  ['11501', '11502'].forEach(function (t) {
+    const F = f => require('fs').readFileSync(require('path').join(__dirname, '..', '..', t, f), 'utf8'), H = F('thinking.html');
+    const w = {}; new Function('window', F('content/ctthumbs.js'))(w);
+    const ids = [...H.matchAll(/\{ id: (\d+), title: "/g)].map(m => m[1]);
+    ok(ids.length === 10 && ids.every(i => /^<svg[\s\S]*<\/svg>$/.test(w.CT_THUMBS[i]) && !/NaN|undefined|<image|href=/.test(w.CT_THUMBS[i])), '★ ' + t + ' 十題都有縮圖，而且是自己畫的向量圖（沒有外連圖片）');
+    ok(H.indexOf('</i>我的證書') > 0 && H.indexOf('</i>我的證書') < H.indexOf('aria-label="挑戰清單"') && /<main className="flex-1 min-h-0 overflow-y-auto">/.test(H), '★★ ' + t + ' 任何寬度證書按鈕都在清單上面，整頁可以捲');
+    ok((H.match(/Windows＋G/g) || []).length === 3 && !/PrintScreen/.test(H), '★★ ' + t + ' 截圖一律教 Windows＋G（老師 2026-12-28；檔名才會有關卡名）');
+  });
 }
 
 console.log('\n通過 ' + pass + '／失敗 ' + fail);

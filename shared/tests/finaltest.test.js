@@ -190,7 +190,7 @@ section('★★ 警語要在開始之前（老師指定）');
   eq(v.s().phase, 'warn', '★★ 一進來是警語，不是題目');
   ok(!v.host.querySelector('.ft-opt'), '★★ 而且這時候還沒有任何題目');
   const t = v.txt();
-  ok(/十題全對/.test(t), '★★ 講明「十題全對才算通過」');
+  ok(/答對 6 題以上/.test(t) && /十題全對/.test(t) && /證書/.test(t), '★★ 講明「6 題以上完成、十題全對有證書」（老師 2026-12-28）');
   ok(/進度會被清掉|重走/.test(t), '★★ 講明「只對 4 題以下會清掉第 10 關進度」');
   ok(/換一組題目/.test(t), '★ 也講明重考會換題（不然學生以為只能考一次）');
   ok(/先回去看/.test(t), '★ 還告訴他「不確定就先回去看」—— 前面的步驟點得回去');
@@ -200,18 +200,17 @@ section('★★ 警語要在開始之前（老師指定）');
   v.done();
 }
 
-section('★★ 門檻 100%（老師指定）');
+section('★★ 答對 6 題＝完成，十題全對＝證書（老師 2026-12-28：「兩個都採用建議」）');
 {
   let passed = null, scored = [];
   const v = mount({ onPass: s => { passed = s; }, onScore: s => { scored.push(s); } });
   v.act('start');
-  /* 對 9 題 —— 差一題也不算過 */
-  v.answer(i => i < 9);
+  /* 剛好 6 題 */
+  v.answer(i => i < 6);
   v.act('send');
-  eq(v.s().score, 9, '對 9 題');
-  ok(passed === null, '★★ 9/10 不算通過（門檻是全對）');
-  ok(/再一次就好/.test(v.txt()), '　　而且話講得留餘地，不是罵他');
-  ok(!!v.host.querySelector('[data-a="again"]'), '★ 給得了「重考」');
+  eq(v.s().score, 6, '對 6 題');
+  ok(/完成第 10 關/.test(v.txt()) && !!v.host.querySelector('[data-a="finish"]'), '★★★ 6 題 ⇒ 完成，可以回地圖');
+  ok(!v.host.querySelector('.lt-cert') && !!v.host.querySelector('[data-a="again"]'), '★★ 沒有證書，但可以再考一次挑戰全對');
   /* 重考 → 換一組題目 */
   const before = v.s().paper.map(p => p.q).join('|');
   v.act('again');
@@ -221,7 +220,7 @@ section('★★ 門檻 100%（老師指定）');
   v.answer(() => true);
   v.act('send');
   eq(v.s().score, 10, '★★ 十題全對');
-  ok(/通過/.test(v.txt()), '　　畫面說通過了');
+  ok(/十題全對/.test(v.txt()), '　　畫面說全對了');
   ok(!!v.host.querySelector('.lt-cert'), '★★ 而且發證書（和第 5 關一樣）');
   ok(!!v.host.querySelector('[data-a="finish"]'), '★ 有「完成，回闖關地圖」');
   v.act('finish');
@@ -261,7 +260,7 @@ section('★★ 4 題以下要重置，但不可以安靜地發生');
   eq(v2.s().score, 5, '對 5 題');
   ok(reset2 === 0 && !v2.host.querySelector('.ft-reset'),
      '★★ 5 題（門檻＋1）不重置 —— 邊界要剛好');
-  ok(!!v2.host.querySelector('[data-a="again"]'), '　　而是給重考');
+  ok(!!v2.host.querySelector('[data-a="again"]') && !v2.host.querySelector('[data-a="finish"]') && /還差 1 題/.test(v2.txt()), '　　而是給重考，而且還不算完成（差 1 題）');
   v2.done();
 }
 

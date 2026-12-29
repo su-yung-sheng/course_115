@@ -3935,18 +3935,18 @@
         var strayAt = -1, allIn = solid();
         allIn.forEach(function (n, i) { if (strayAt < 0 && n._brk) strayAt = i; });
         var jr = strayAt >= 0 ? { ok: false, msg: '框起來的那一疊沒有接在帽子積木底下，按綠旗不會跑 —— 把它接上去，或拖回左邊積木盒刪掉。' }
-                              : opts.judge(SP.map(function (sp) { return plain(solidOf(sp)); }));
+                              : opts.judge(SP.map(function (sp) { return plain(solidOf(sp)); }), { tries: stats.tries, runs: stats.runs, secs: Math.round((Date.now() - stats.t0) / 1000) });
         if (!jr.ok && jr.lists) {                              // 出錯的那一組數字直接放上舞台，點角色就看得到哪裡錯
           stopAll(true); world.vars = {}; world.order = [];
           Object.keys(LCFG.lists || {}).forEach(function (k) { world.lists[k] = (jr.lists[k] || []).slice(); });
           renderLists(); refreshMons();
           jr.msg += '（這組數字已經放在舞台上，點機器人看看它怎麼跑。）';
         }
-        var lone = !jr.ok && strayAt < 0 && SP.some(function (sp) { return sp.program.some(isRepNode); });
-        say((jr.ok ? '✅ ' : '❌ ') + jr.msg + (lone ? '（程式區還有單獨放著的條件或數值，是不是忘了放進格子裡？）' : ''), jr.ok);
+        var lone = !jr.ok && !jr.half && strayAt < 0 && SP.some(function (sp) { return sp.program.some(isRepNode); });
+        say((jr.ok ? '✅ ' : jr.half ? '🚩 ' : '❌ ') + jr.msg + (lone ? '（程式區還有單獨放著的條件或數值，是不是忘了放進格子裡？）' : ''), jr.ok || jr.half);      // half＝基本題的前半段做到了（puzzleui.js）
         if (strayAt >= 0) markBad(allIn, [strayAt]);
         else if (!jr.ok) { try { msg.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
-        if (!jr.ok) { if (!passed && opts.onWrong) opts.onWrong(stats.tries); return; }
+        if (!jr.ok) { if (!passed && !jr.half && opts.onWrong) opts.onWrong(stats.tries); return; }
         if (opts.party) {
           party();
           var pr = stage.getBoundingClientRect();              // 手機、平板直拿時舞台在下面：帶過去看

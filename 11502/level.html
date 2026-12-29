@@ -543,7 +543,7 @@ function stopHold() { if (hold) { hold.stop(); hold = null; } }
     ⚠️ 看的是作品星（unitStars），不是概念星 ——
        作品星是「這一關真的做完了」唯一的憑據，也是依序開放讀的那一組。 */
 function holdSecFor() {
-  if (unit && unitStars[unit.id] > 0) return 0;
+  if (unit && unitStars[unit.id] > (PZ ? 1 : 0)) return 0;      // 只拿到前半段的 1⭐ 還不算通關
   return HOLD_STEPS[Math.min(unit ? readFailsOf(unit.id) : 0, HOLD_STEPS.length - 1)];
 }
 /** 'YYYY-MM-DD'（本地時間） */
@@ -704,7 +704,7 @@ function stepGoal(key) {
   if (key === 'play') {
     const mod = finishMod(lv && lv.finish);
     const g = (mod && typeof mod.goal === 'function') ? mod.goal(lv.finish) : null;
-    return g ? Object.assign({}, g, { pass: g.pass + '<br>做完就通關，再得 <b>2⭐</b>。' }) : null;
+    return g ? Object.assign({}, g, { pass: g.pass + (lv.finalTest ? '<br>做完再過<b>期末檢核</b>（答對 6 題以上）就通關，再得 <b>2⭐</b>。' : '<br>做完就通關，再得 <b>2⭐</b>。') }) : null;
   }
   /* 期末檢核的門檻寫在模組裡（十題全對／4 題以下重置）——
      ⚠️ 這一頁不要再抄一份：抄的那一份和真正的判定不一樣的話，
@@ -719,7 +719,12 @@ function stepGoal(key) {
     return n ? { why: '先<b>親手做一次</b>等一下要學的事。現在不用管程式怎麼寫，做完會告訴你。',
       pass: '<b>' + n + ' 題</b>都完成。每一題有幾顆愛心 ❤️，做錯少一顆；用完先看說明，再換一題新的。<br>切到別的視窗，題目會收起來，回來換一題。' } : null;
   }
-  if (key === 'flow' && !isPuz(unit)) return { why: '把剛才做的事，排成<b>先做什麼、再做什麼、什麼情況走哪一條路</b>。', pass: STEP_GOAL.flow.pass + '<br>拼對得 <b>2⭐</b>，最後做完實作體驗再 <b>2⭐</b>。' };      // 第 5、10 關後面沒有積木
+  if (key === 'flow' && !isPuz(unit)) return { why: '把剛才做的事，排成<b>先做什麼、再做什麼、什麼情況走哪一條路</b>。', pass: STEP_GOAL.flow.pass + '<br>拼對得 <b>2⭐</b>，最後做完實作體驗' + (lv && lv.finalTest ? '、期末檢核答對 6 題以上，' : '') + '再 <b>2⭐</b>。' };      // 第 5、10 關後面沒有積木
+  if (key === 'puzzle' && unit) {                                    // 每一關幾顆星不一樣（window.GRADING.puzzleWeights）；第 6～9 關的基本題分兩段
+    const w = window.GRADING.puzzleWeights(unit.id), two = w[1] === 2;
+    return { why: STEP_GOAL.puzzle.why, pass: '<b>基本題</b>過關就通關（🧩 2⭐），下一關跟著打開。' + (two ? '<br>🚩 基本題分兩段：<b>前半段</b>先拿 1⭐，做完再 1⭐。' : '') +
+      '<br><b>變化題①</b> +' + w[1] + '⭐、<b>②</b> +' + w[2] + '⭐，可以晚點再回來做。檢查幾次都可以，不扣分。' };
+  }
   return STEP_GOAL[key] || null;
 }
 
@@ -983,11 +988,12 @@ function draw(s) {
         nextLabel: hasFinal ? '完成，進入 🏁 期末檢核 →' : '完成，回闖關地圖 →',
         onPass: async () => {
           const u = unit.id;
+          /* ★ 2026-12-28 老師：期末檢核至少答對 6 題才算完成 ⇒ 第 10 關的通關和後 2⭐ 改到檢核過了才記（見下面 final） */
+          if (hasFinal) { advance(); return; }
           if (window.savePlay) window.savePlay(u);
           /* ★ 2026-12-28 老師：第 5、10 關也給星（流程圖 2⭐＋實作體驗 2⭐），由後端寫。
              後端沒開也沒關係：紀錄存好了，回到地圖會自動補送。最多等 6 秒，不讓學生卡在這裡。 */
           const sent = (PZ && PZ.played) ? PZ.played(u, Math.round((Date.now() - playAt) / 1000)) : null;
-          if (hasFinal) { advance(); return; }
           if (sent) {
             $('play-host').innerHTML = '<p class="text-center font-bold text-slate-500 py-10">⏳ 正在記錄星星…</p>';
             await Promise.race([sent.catch(() => null), new Promise(r => setTimeout(r, 6000))]);
@@ -1007,9 +1013,9 @@ function draw(s) {
   }
 
   /* ── 🏁 期末檢核（整門課的最後一步）─────────────────
-     ★ 老師 2026-08-18 指定：十題全對才過；只對 4 題以下要重走第 10 關；
-       過了發證書（和第 5 關一樣）。規則與警語寫在模組裡（見 shared/finaltest.js）。
-     ⚠️ 期末檢核這一步**不給星星**（第 10 關的 4⭐ 在流程圖和實作體驗）。
+     ★ 老師 2026-08-18 指定：只對 4 題以下要重走第 10 關；十題全對發證書（和第 5 關一樣）。
+     ★ 老師 2026-12-28：至少答對 6 題才算完成 ⇒ 這時才記通關、送後端給後 2⭐（實作體驗＋檢核）。
+       規則與警語寫在模組裡（見 shared/finaltest.js）。
         成績存到 modules.scratch.final 給老師看（教師端的闖關明細會列出來）。 */
   if (s.key === 'final') {
     markPre();
@@ -1020,12 +1026,25 @@ function draw(s) {
       '這一步一起考一次。<br>題目都是你前面做過的事：實驗室量過、概念檢測寫過、' +
       '實作體驗算過。</p>' +
       '<div id="final-host"></div>';
+    const finAt = Date.now(); let finSent = null;
     window.FINALTEST.mount($('final-host'), {
       bank: window.FINAL_BANK,
       big: true,
       /* 每次交卷都存 —— 沒過也要存，那才看得出他考了幾次、卡在哪一類。 */
-      onScore: (score, res) => { if (window.saveFinal) window.saveFinal(unit.id, score, res); },
-      onPass: () => { location.href = 'scratch.html'; },
+      onScore: async (score, res) => {
+        const u = unit.id;
+        if (window.saveFinal) await window.saveFinal(u, score, res);
+        if (score < window.FINALTEST.DONE || finSent) return;
+        /* 交卷當下就記，不等他按「完成」—— 直接關掉分頁也算 */
+        if (window.savePlay) window.savePlay(u);
+        finSent = (PZ && PZ.played) ? PZ.played(u, Math.round((Date.now() - finAt) / 1000)) : Promise.resolve(null);
+      },
+      onPass: async () => {
+        $('final-host').innerHTML = '<p class="text-center font-bold text-slate-500 py-10">⏳ 正在記錄星星…</p>';
+        for (let i = 0; i < 20 && !finSent; i++) await new Promise(r => setTimeout(r, 100));      // 成績還在存
+        await Promise.race([(finSent || Promise.resolve()).catch(() => null), new Promise(r => setTimeout(r, 6000))]);
+        location.href = 'scratch.html';
+      },
       /* ⚠️⚠️ 重置：學生自己按下去才會發生（模組裡先列清楚會清掉什麼）。
          這一筆和其他存檔**相反** —— 失敗要講出來。
          畫面說重置了、伺服器沒重置的話，他下次回來會看到一個不認得的狀態。 */

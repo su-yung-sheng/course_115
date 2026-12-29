@@ -81,8 +81,16 @@
         return S.pass(u, i, state, log, ver(u)).then(function (x) { say(KIT.PUZZLESTORE.tell(x), x.saved && (x.r || {}).ok ? null : function () { submit(i, state, log); }); if (c.onPass) c.onPass(i, x); });
       }
       S.onWrite = function (ok) { if (ui) ui.note(ok); };
-      ui = KIT.PUZZLEUI.mount(host.children[1], { level: level(u), sid: Number(o.sid) || 0, ver: ver(u),
-        state: { done: [n > 0, n > 1, n > 2], saved: [S.saved(u, 0), S.saved(u, 1), S.saved(u, 2)], marks: [S.marks(u, 0), S.marks(u, 1), S.marks(u, 2)] },
+      /* 基本題的前半段（第 6～9 關）：先拿 1⭐，不算過關、不開下一關 */
+      function first(programs, log) {
+        var state = ui.api.state; say(['', '⏳ 前半段做對了！正在存檔，送到後端確認…']);
+        S.half(u, state, log, ver(u)).then(function (x) {
+          if (S.count(u) > 0) return;                                              // 等後端的時候整題已經過關 ⇒ 不要蓋掉那一句
+          var m = KIT.PUZZLESTORE.tell(x), good = x.saved && (x.r || {}).ok; say(good ? [m[0], '🚩 前半段過了，這一關目前 ' + x.r.star + '⭐。做完整題再 +1⭐ 就過關'] : m); if (c.onPass) c.onPass(3, x);
+        });
+      }
+      ui = KIT.PUZZLEUI.mount(host.children[1], { level: level(u), weights: KIT.PUZZLEJUDGE.weights(u), onHalf: first, sid: Number(o.sid) || 0, ver: ver(u),
+        state: { half: S.halfDone(u), done: [n > 0, n > 1, n > 2], saved: [S.saved(u, 0), S.saved(u, 1), S.saved(u, 2)], marks: [S.marks(u, 0), S.marks(u, 1), S.marks(u, 2)] },
         guideTitle: '🧩 你拼好的流程圖：照著它拼積木', next: c.next ? { text: c.next.text, go: c.next.go, always: true } : null,
         onSave: function (i, state, marks) { S.draft(u, i, state, ver(u), marks); },
         onPass: function (i, programs, log) { submit(i, ui.state.saved[i] || [], log); } });

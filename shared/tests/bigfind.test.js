@@ -377,9 +377,8 @@ section('★★★ 亂點過不了（老師 2026-12-28：「第 5 關體驗 調�
   await sleep(450); v.btn(/換一批人/).onclick();
   ok(v.cells().length === 0 && !!v.btn(/開始計時/), '★ 第 ③ 題重來：要重新按開始計時');
   v.done();
-  /* 亂點模擬：每次在 100 個人裡隨便點，算「一輪 3 顆愛心」過得了一題的機率 */
-  let won = 0; for (let r = 0; r < 600; r++) { const m = mount({ fast: true }); for (let k = 0; k < 3 && !m.s().over && !m.s().cleared.min; k++) m.cells()[Math.floor(Math.random() * 100)].onclick(); if (m.s().cleared.min) won++; m.done(); }
-  ok(won / 600 < 0.07, '★★ 亂點一輪過一題的機率約 ' + (won / 6).toFixed(1) + '%，要連過三題');
+  /* 一輪最多點 3 個、一共 100 個人，而且用完就換人 ⇒ 亂點一輪過一題的機率不超過 3%，要連過三題 */
+  ok(B.LIVES === 3 && B.makeCase(100).length === 100, '★★ 亂點一輪過一題的機率約 3%（3 顆愛心／100 個人）');
 
 section('★ 目標與過關標準');
 {

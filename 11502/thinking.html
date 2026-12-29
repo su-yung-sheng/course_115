@@ -883,7 +883,7 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
                                             <div className="text-xs font-medium mb-2 text-amber-700 break-all">你選的是：{nameNote}</div>
                                             <div className="text-xs font-medium leading-relaxed">
                                                 檔名要含關卡名，例如「智慧選卡 - Google Chrome ….png」。<br />
-                                                ⇒ 請用 <b>Windows + Alt + PrintScreen</b>（擷取整個視窗）重截一次，
+                                                ⇒ 請點一下遊戲視窗，按 <b>Windows＋G</b>，再按 📷 截圖，重截一次，
                                                 或把檔名改成關卡名開頭再上傳。
                                             </div>
                                         </div>
@@ -1760,18 +1760,20 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
                                 <div className={'rounded-xl border-2 px-4 py-2 flex items-center gap-x-4 gap-y-1 flex-wrap font-bold '
                                     + (isDone(selectedChallenge.id) ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : capped ? 'bg-slate-50 border-slate-200 text-slate-600' : 'bg-orange-50 border-orange-300 text-orange-900')}>
                                     {isDone(selectedChallenge.id)
-                                        ? <span>🏆 你已經通關「{selectedChallenge.title}」了，換一題挑戰吧！</span>
+                                        ? <span>🏆 你已經通關「{selectedChallenge.title}」了{allDone ? '' : '，換一題挑戰吧'}！</span>
                                         : capped
                                         ? <span>🔒「{selectedChallenge.title}」還沒開放</span>
                                         : <>
-                                            <span>🎮「{selectedChallenge.title}」已經在新視窗打開。過關後<b>截下整個視窗</b>，再按「證書製作」上傳。</span>
+                                            <span>🎮「{selectedChallenge.title}」已經在新視窗打開。過關後按 <b>Windows＋G</b> 截圖，再按「證書製作」上傳。</span>
                                             <button onClick={() => handleOpenChallenge(selectedChallenge)} className="ml-auto px-3 py-1 bg-white border border-orange-300 text-orange-800 hover:bg-orange-100 rounded-full text-sm whitespace-nowrap">重新打開視窗</button>
                                           </>}
                                 </div>
+                            ) : allDone ? (
+                                <div className="rounded-xl border-2 bg-emerald-50 border-emerald-200 text-emerald-800 px-4 py-2 font-bold">🎉 十題全部通關！按「我的證書」看看你的成果。</div>
                             ) : (
                                 <ol className="flex flex-col sm:flex-row gap-x-6 gap-y-1 text-sm font-bold text-slate-600 px-1">
                                     <li><b className="text-green-700">①</b> 點一張卡片，打開遊戲</li>
-                                    <li><b className="text-green-700">②</b> 過關後按 <b>Windows＋Alt＋PrintScreen</b> 截下整個視窗</li>
+                                    <li><b className="text-green-700">②</b> 過關後按 <b>Windows＋G</b>，再按 📷 截圖</li>
                                     <li><b className="text-green-700">③</b> 按「證書製作」上傳截圖</li>
                                 </ol>
                             )}
@@ -1788,7 +1790,7 @@ if (window.self !== window.top) { var b = document.getElementById('back-to-hub')
                                             <div className="relative" style={{ aspectRatio: '16 / 9' }}>
                                                 <div className={'absolute inset-0 ct-thumb ' + (lock ? 'grayscale opacity-40' : '')} dangerouslySetInnerHTML={{ __html: (window.CT_THUMBS || {})[challenge.id] || '' }}></div>
                                                 <span className="absolute top-2 left-2 w-7 h-7 rounded-full bg-slate-800/85 text-white text-sm font-black flex items-center justify-center">{challenge.id}</span>
-                                                {done && <span className="absolute top-2 right-2 bg-emerald-600 text-white text-xs font-black px-2 py-1 rounded-full shadow">✔ 已通關</span>}
+                                                {done && <span className="absolute top-2 right-2 bg-emerald-600 text-white text-xs font-black px-2 py-1 rounded-full shadow">✓ 已通關</span>}
                                                 {lock && <span className="absolute inset-0 flex items-center justify-center text-4xl" aria-label="還沒開放">🔒</span>}
                                             </div>
                                             <div className="px-3 py-2">

@@ -208,12 +208,12 @@
     var out = [];
     Object.keys(progressById || {}).forEach(function (sid) {
       var sim = (((progressById[sid] || {}).scratchVerified) || {}).sim || {};
-      /* 積木拼圖（2026-12-25 起）：每一關三題，各記各的過程；多記一個「離開視窗幾次」（只顯示，不當成理由） */
+      /* 積木拼圖（2026-12-25 起）：每一關三題（第 6～9 關多一個前半段），各記各的過程；多記一個「離開視窗幾次」（只顯示，不當成理由） */
       var pz = (((progressById[sid] || {}).scratchVerified) || {}).puzzle || {}, all = [];
       Object.keys(sim).forEach(function (unit) { all.push([unit, sim[unit], '']); });
       Object.keys(pz).forEach(function (unit) {
         var flow = unit === '6-1-1' || unit === '6-3-3';                              // 只拼流程圖的關卡：沒有「執行」可以按
-        (flow ? ['流程圖', '實作體驗'] : ['基本題', '變化題①', '變化題②']).forEach(function (name, i) { if ((pz[unit] || {})['p' + i]) all.push([unit, pz[unit]['p' + i], name, flow]); });
+        (flow ? ['流程圖', '實作體驗'] : ['基本題', '變化題①', '變化題②', '基本題前半段']).forEach(function (name, i) { if ((pz[unit] || {})['p' + i]) all.push([unit, pz[unit]['p' + i], name, flow]); });
       });
       all.forEach(function (x) {
         var unit = x[0], r = x[1] || {}, why = [];

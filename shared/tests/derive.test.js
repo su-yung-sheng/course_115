@@ -395,6 +395,25 @@ ok(!!l5.analysis.write, '也有先寫再對照');
     ok(host2.querySelector('#dv-nx') && host2.querySelector('#dv-nx').disabled === true,
        '★ 4-2-2 第一問也是答對才放行 —— 一路按下一步不可以整段跳過');
 
+    /* ★★ 亂點過不了第 5 關的推導（老師 2026-12-28：「再檢測一遍,隨便點能通關嗎?」—— 原本點錯沒有代價，35 下就過） */
+    {
+      const box = w6.document.createElement('div'); w6.document.body.appendChild(box); let doneN = 0;
+      const D5 = w6.BLOCK_LEVELS['6-1-1'].derive, zz = ms => new Promise(r => setTimeout(r, ms));
+      w6.DERIVE.mount(box, D5, { fast: true, onDone: () => doneN++ });
+      const chips = () => [...box.querySelectorAll('[data-i]')], vals = () => chips().map(c => Number(c.textContent)), low = () => vals().indexOf(Math.min(...vals()));
+      const first = vals().join(); ok(chips().length === 5 && new Set(vals()).size === 5, '★ 五個身高都不一樣');
+      const miss = () => chips()[low() ? 0 : 1].click();
+      chips()[low()].click(); ok(chips().length === 4, '　點對 ⇒ 搬走一個');
+      miss(); ok(/❤️🤍/.test(box.querySelector('.dv-hp').textContent), '★★ 點錯會少愛心');
+      miss(); ok(/愛心用完/.test(box.textContent) && chips().every(c => c.disabled), '★★★ 兩顆用完 ⇒ 不能再點，要等');
+      await zz(400); [...box.querySelectorAll('.dv-sort .dv-btn')][0].click();
+      ok(chips().length === 5 && vals().join() !== first, '★★★ 換一組數字，從第 1 回合重來');
+      while (chips().length) chips()[low()].click();
+      await zz(1000); ok(!!box.querySelector('#dv-drnext'), '★ 五回合都對 ⇒ 過');
+      const W5 = w6.BLOCK_LEVELS['6-1-1'].analysis.write;
+      ok((W5.keys || []).length === 2 && !!W5.hintText, '★★ 第 5 關最後的寫作題也要講到概念（原本只看字數）');
+    }
+
     global.window = undefined; global.document = undefined;
   }
 

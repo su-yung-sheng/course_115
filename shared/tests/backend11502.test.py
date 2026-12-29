@@ -849,7 +849,7 @@ fs.docs['11501-progress/1420101'] = {'scratchVerified': core.fs_encode({'unitSta
 r = core.puzzle_record('11501', '1420101', '2-1-1A', 0, 0, G, {}, now_ms=5000)
 ok(r['star'] == 3 and r['gain'] == 0 and doc('11501')['scratchVerified']['unitStars']['2-1-1A'] == 3, '★ 上學期：以前上傳作品拿到的 3⭐ 不會變少')
 ok(doc()['scratchVerified']['unitStars'] == {'4-2-1': 4}, '兩學期各寫各的文件')
-ok(core.puzzle_record('11401', '1420101', '4-2-1', 0, 0, G)['code'] == 'bad_request' and R(3)['code'] == 'bad_request' and R(0, 'abc')['code'] == 'bad_request'
+ok(core.puzzle_record('11401', '1420101', '4-2-1', 0, 0, G)['code'] == 'bad_request' and R(4)['code'] == 'bad_request' and R(0, 'abc')['code'] == 'bad_request'
    and core.puzzle_record('11502', '1420101', '../x', 0, 0, G)['code'] == 'bad_request' and R('x')['code'] == 'bad_request', '★ 亂送的學期、題號、關卡、程式 ⇒ 不收')
 ok(core.puzzle_record('11502', '1420102', '4-2-1', 0, 0, G)['code'] == 'no_roster', '名冊沒有的學號 ⇒ 不寫')
 fs.conflicts = 1; n0 = len(asked); r = core.puzzle_record('11502', '1420101', '4-2-2', 0, 0, G, {}, now_ms=6000)
@@ -878,6 +878,23 @@ r = Q(1, PL, t=2000); ok(r['star'] == 4 and r['gain'] == 2 and r['done'] == 1, '
 ok(Q(1, PL, t=3000)['gain'] == 0, '★ 重做體驗不會再加星')
 ok(core.puzzle_star({'p0': {}, 'p1': {}}, '4-2-1') == 3 and core.puzzle_star({'p0': {}, 'p1': {}}, '6-3-3') == 4, '　寫程式的關照舊 2＋1＋1')
 d = dec('11502-progress/1420101'); ok([g['stars'] for g in d['scratchVerified']['gains']] == [2, 2] and d['modules']['scratch']['unitStars']['6-1-1'] == 4, '★ 每週評分的得星紀錄也有')
+
+section('⑳ 難的關卡多給星、基本題分兩段（老師 2026-12-28「A B 綜合」）')
+fs = FakeFS(); core.HTTP = fs.http; fs.docs['roster/1420101'] = core.fs_encode({'name': 'x', 'cls': '801'})['mapValue']['fields']
+got = []
+core._puzzle_ask = lambda q: (got.append(q), {'ok': bool(q['programs'][0]), 'code': 'x', 'msg': '不對'})[1]
+OKP, NOP = [[{'id': 'a', 'args': []}]], [[]]
+H = lambda part, p=OKP, u='6-2-1', t=1000, v=5: core.puzzle_record('11502', '1420101', u, part, v, p, {'tries': 1, 'secs': 40}, now_ms=t)
+ok(H(1)['code'] == 'order' and H(4)['code'] == 'bad_request', '★★ 變化題照樣要先過基本題；沒有第 4 題')
+ok(H(3, NOP)['code'] == 'wrong' and '11502-progress/1420101' not in fs.docs, '★★ 前半段沒做到 ⇒ 不寫')
+r = H(3); ok(r['ok'] and r['star'] == 1 and r['gain'] == 1 and r['done'] == 0 and got[-1]['part'] == 3, '★★★ 前半段 ⇒ 1⭐，不算通關')
+ok(H(3, t=1500)['gain'] == 0 and H(1)['code'] == 'order', '★ 再送一次不會多給；還是不能跳去變化題')
+r = H(0, t=2000, v=9); ok(r['star'] == 2 and r['gain'] == 1 and r['done'] == 1 and r['rec']['v'] == 9, '★★★ 做完整題 ⇒ 再 1⭐，合計 2⭐，算通關')
+r = H(1, t=3000, v=1); ok(r['star'] == 4 and got[-1]['ver'] == 9, '★★ 變化題① +2（用基本題那一個版本）')
+r = H(2, t=4000); ok(r['star'] == 6 and r['gain'] == 2, '★★ 變化題② +2 ⇒ 6⭐')
+r = H(0, u='6-3-2'); ok(r['star'] == 2 and r['gain'] == 2 and H(3, u='6-3-2')['gain'] == 0, '★★ 一次就做完（沒先檢查前半段）⇒ 直接 2⭐，之後補送前半段也不會多給')
+ok([core.puzzle_star({'p0': {}, 'p1': {}, 'p2': {}}, u) for u in ('4-2-1', '4-2-2', '4-2-3', '4-3-1', '6-1-1', '6-2-1', '6-2-2', '6-3-1', '6-3-2', '6-3-3')] == [4, 4, 5, 5, 4, 6, 6, 6, 6, 4], '★★★ 十關滿分 50')
+d = dec('11502-progress/1420101'); ok([g['stars'] for g in d['scratchVerified']['gains'] if g['unit'] == '6-2-1'] == [1, 1, 2, 2], '★ 每週評分的得星紀錄一段一段記')
 core._puzzle_ask = real_ask
 
 # ══════════════════════════════════════════════════════════════

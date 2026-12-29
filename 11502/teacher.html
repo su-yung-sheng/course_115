@@ -763,7 +763,7 @@
 
        ★ 學生端（11502/hub.html 的 MODULES）現在只有四張卡：
            ⚖️ 媒體與社會議題 30★　🧠 運算思維 20★
-           🐱 Scratch 程式設計 40★　💡 Arduino 智慧專題（延伸體驗，**不計星**）
+           🧱 程式設計 50★　💡 Arduino 智慧專題（延伸體驗，**不計星**）
        ⚠️ 而這裡原本列了八個，其中四個學生端根本不存在：
            · flowchart　2026-08-11 移除（原 flowchart.html 已搬進 _archive）
            · logic／search／sort　三支原檔已刪，玩法收進關卡裡的互動模組
@@ -905,13 +905,13 @@
        但這一學期**沒有流程圖模組**（2026-08-11 移除）。
        整包 Object.assign 進來的話，分母會多出 30 顆拿不到的星。
        ⚠️ 和學生端 hub 的 scratchMax() 問同一支、帶同一份關卡代號，兩邊才對得起來
-          （2026-12-28 起第 5、10 關也有 4⭐ ⇒ 十關 40）。 */
+          （2026-12-28 起第 5、10 關也有星、難的關卡多給 ⇒ 十關 50）。 */
     const MODULE_MAX = {
       ethics: 30,
       thinking: 20,
       scratch: (window.GRADING && GRADING.moduleMax)
         ? GRADING.moduleMax(10, (window.CONFIG.UNITS || []).map(u => u[0])).scratch
-        : 40
+        : 50
     };
     function subjMax(key){ return MODULE_MAX[key] || 3; }
     function sumSubjMax(subjectList){ return subjectList.reduce((a, s) => a + subjMax(s.key), 0); }
@@ -1699,15 +1699,16 @@
         play['6-1-1'] ? '✅ 完成' : '—',
         play['6-1-1'] ? 'text-emerald-600' : 'text-slate-400']);
       /* 第 10 關：實作體驗（bigcost 結帳） */
-      rows.push(['🧾 第 10 關 實作體驗',
+      rows.push(['🧾 第 10 關 完成（體驗＋檢核 6 題以上）',
         play['6-3-3'] ? '✅ 完成' : '—',
         play['6-3-3'] ? 'text-emerald-600' : 'text-slate-400']);
-      /* 第 10 關：期末檢核（十題全對才算過） */
+      /* 第 10 關：期末檢核（2026-12-28 起答對 6 題＝完成，十題全對＝證書） */
       const f = fin['6-3-3'] || {};
       rows.push(['🏁 第 10 關 期末檢核',
-        f.pass ? `✅ 通過（${f.best}/${f.total} 題，考了 ${f.tries || 1} 次）`
-               : (f.best != null ? `未通過　最佳 ${f.best}/${f.total} 題（考了 ${f.tries || 1} 次）` : '—'),
-        f.pass ? 'text-emerald-600' : (f.best != null ? 'text-amber-600' : 'text-slate-400')]);
+        f.pass ? `🏆 全對（${f.best}/${f.total} 題，考了 ${f.tries || 1} 次）`
+               : (f.best >= 6) ? `✅ 完成　最佳 ${f.best}/${f.total} 題（考了 ${f.tries || 1} 次）`
+               : (f.best != null ? `未達 6 題　最佳 ${f.best}/${f.total} 題（考了 ${f.tries || 1} 次）` : '—'),
+        (f.pass || f.best >= 6) ? 'text-emerald-600' : (f.best != null ? 'text-amber-600' : 'text-slate-400')]);
       /* 實驗室（2026-12-21 改）：每一關「動手試一次」各個實驗室做完了沒＋徽章。
          ⚠️ 原本只看 lab[關卡]（一關一個最高徽章）：兩個實驗室的關卡分不出各做到哪裡，
             排序大比拼過關給 0 ⇒ 第 10 關永遠是空的。現在讀 labDone[關卡][種類]（有這一格＝做完）。
@@ -1846,6 +1847,9 @@
       return cols;
     }
 
+    /** 這一關最多幾顆：程式設計每一關不一樣（GRADING.unitMax），其他科同一科都一樣 */
+    function capOf(c, unitId) { return (c.key === 'scratch' && window.GRADING && GRADING.unitMax) ? GRADING.unitMax(unitId) : c.cap; }
+
     /** 這個學生在這一科的這一關拿了幾顆（含加分） */
     function unitStarOf(student, key, unitId) {
       /* ★ 2026-11-10：規則搬到 GRADING.unitStar（和總計的 moduleStars 放在一起，只寫一份）；
@@ -1885,7 +1889,7 @@
       let head = '<th class="px-3 py-2 text-sm text-slate-400 font-bold">關</th>';
       cols.forEach(c => {
         const got = c.units.reduce((a, u) => a + unitStarOf(student, c.key, u.id), 0);
-        const max = c.units.length * c.cap;
+        const max = c.units.reduce((a, u) => a + capOf(c, u.id), 0);
         head += `<th class="px-3 py-2.5 text-center border-l border-slate-100">
             <div class="font-black text-slate-700 text-lg">${c.name}</div>
             <div class="text-sm font-bold ${got >= max ? 'text-emerald-600' : 'text-slate-400'}">${got} / ${max}⭐</div>
@@ -1902,12 +1906,13 @@
           const n = unitStarOf(student, c.key, u.id);
           /* ⚠️ 三種狀態要一眼分得出來：滿星／有進度／還沒開始。
              只用顏色深淺的話，投影出來看不出差別。 */
-          const tone = n >= c.cap ? 'text-amber-500 font-black'
+          const cap = capOf(c, u.id);
+          const tone = n >= cap ? 'text-amber-500 font-black'
                      : n > 0 ? 'text-amber-400'
                      : 'text-slate-300';
-          body += `<td class="px-3 py-1.5 border-l border-slate-100 whitespace-nowrap" title="${c.name}　${u.label}　${n} / ${c.cap}⭐">
+          body += `<td class="px-3 py-1.5 border-l border-slate-100 whitespace-nowrap" title="${c.name}　${u.label}　${n} / ${cap}⭐">
               <span class="text-sm font-mono text-slate-400 mr-1.5">${u.label}</span>
-              <span class="${tone} text-xl tracking-tight">${bar(n, c.cap)}</span>
+              <span class="${tone} text-xl tracking-tight">${bar(n, cap)}</span>
             </td>`;
         });
         body += '</tr>';
@@ -2074,7 +2079,7 @@ controlHTML = `<span class="font-bold text-yellow-500 text-lg">⭐ ${currentStar
               responsive: true,
               maintainAspectRatio: false,
               /* ⚠️ 縱軸上限本來寫 subjects.length * 3（＝科目數×3，11501 是 12），
-                 可是總星數的上限是各科分母加起來（11501 是 120、11502 是 90）。
+                 可是總星數的上限是各科分母加起來（11501 是 120、11502 是 100）。
                  Chart.js 的 suggestedMax 不會截掉資料，所以不算錯 ——
                  但刻度間距 3 配上 120 會擠出四十條線，滿分附近整片糊掉。
                  ⇒ 用真正的分母，刻度也跟著資料量走。 */
