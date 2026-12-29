@@ -239,13 +239,20 @@ const norm = s => s.replace(/\["[^"]*"\]/g, m => (/顏色|紅|橘|#/.test(m) ? '
 global.window = {};
 (0, eval)(fs.readFileSync(path.join(ROOT, '11502', 'content', 'blocks.js'), 'utf8'));
 const L = global.window.BLOCK_LEVELS;
-const refdir = path.join(ROOT, '11502', 'content', 'reference');
+/* ★ 2026-12-29 老師：「好」⇒ 範例檔是完整解答，不可以放在公開的網站上。
+   正本搬到老師電腦的「Claude outputs/reference-sb3/」（git 忽略）；有那份就比對，沒有就明白說略過。 */
+const refdir = path.join(ROOT, 'Claude outputs', 'reference-sb3');
+const HAS = fs.existsSync(refdir);
+if (!HAS) console.log('  （這台電腦沒有範例檔，和範例檔的比對略過；只檢查系統自己的性質）');
+ok(!fs.existsSync(path.join(ROOT, '11502', 'content', 'reference')), '★★★ 公開的資料夾裡沒有完整解答的 .sb3');
+/* 試玩頁不用登入，上面有「看答案」，八關解答寫成中文 ⇒ 同一天搬到「Claude outputs/」 */
+ok(!fs.existsSync(path.join(ROOT, 'shared', 'blocks-demo.html')), '★★★ 公開的資料夾裡沒有會印出解答的試玩頁');
 
 section('★★ 目標程式 vs 老師的範例檔');
-Object.keys(PAIRS).forEach(fn => {
+if (HAS) Object.keys(PAIRS).forEach(fn => {
   const uid = PAIRS[fn];
   const p = path.join(refdir, fn);
-  ok(fs.existsSync(p), fn + ' 在 reference 資料夾裡');
+  ok(fs.existsSync(p), fn + ' 在範例檔資料夾裡');
   if (!fs.existsSync(p)) return;
   ok(!!L[uid], '★ ' + fn + ' 對到的關卡代號「' + uid + '」存在');
   if (!L[uid]) return;
@@ -333,10 +340,10 @@ const SEMANTIC = {
 };
 
 section('★★ 第 6～9 關：和範例檔比「結構性質」（不逐塊）');
-Object.keys(SEMANTIC).forEach(fn => {
+if (HAS) Object.keys(SEMANTIC).forEach(fn => {
   const spec = SEMANTIC[fn];
   const p = path.join(refdir, fn);
-  ok(fs.existsSync(p), fn + ' 在 reference 資料夾裡（' + spec.uid + ' ' + spec.name + '）');
+  ok(fs.existsSync(p), fn + ' 在範例檔資料夾裡（' + spec.uid + ' ' + spec.name + '）');
   if (!fs.existsSync(p)) return;
   const json = JSON.parse(readZipEntry(fs.readFileSync(p), 'project.json').toString('utf8'));
   /* 直接看 opcode 的順序字串 —— 性質比對不需要精確的樹 */
@@ -408,7 +415,7 @@ section('★★ 系統的目標程式要有同樣的性質');
 }
 
 section('★★★ 第 6～9 關：拆掉合成積木之後，可以和範例檔**逐塊**比對了（2026-12-16）');
-{
+if (HAS) {
   if (!global.window.BLOCKS) (0, eval)(fs.readFileSync(path.join(ROOT, 'shared', 'blocks.js'), 'utf8'));
   const B = global.window.BLOCKS;
   /* sb3 → 和 blocks.js 同一種結構（只認第 6～9 關用得到的積木） */
@@ -554,7 +561,7 @@ section('★★ 用詞一律跟範例檔（老師 2026-08-17 決定）');
 
   /* 那幾個名字要真的在範例檔裡（不是我自己編的） */
   const NAMES = {};
-  ['11502_單元六.sb3', '11502_單元七.sb3', '11502_單元八.sb3', '11502_單元九.sb3']
+  if (HAS) ['11502_單元六.sb3', '11502_單元七.sb3', '11502_單元八.sb3', '11502_單元九.sb3']
     .forEach(fn => {
       const j = JSON.parse(readZipEntry(fs.readFileSync(path.join(refdir, fn)),
                                         'project.json').toString('utf8'));
@@ -563,7 +570,7 @@ section('★★ 用詞一律跟範例檔（老師 2026-08-17 決定）');
         Object.values(t.variables || {}).forEach(v => { NAMES[v[0]] = 1; });
       });
     });
-  ['原始資料', '已排序資料', '位置', '開始位置', '結束位置',
+  if (HAS) ['原始資料', '已排序資料', '位置', '開始位置', '結束位置',
    '資料位置', '最小值位置', '插入位置'].forEach(w => {
     ok(!!NAMES[w], '★ 「' + w + '」真的是範例檔裡的名字（不是我自己取的）');
   });

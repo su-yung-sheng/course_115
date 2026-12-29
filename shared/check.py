@@ -632,7 +632,7 @@ def check_wording():
 
 def check_sb3_levels():
     """
-    把 11502/content/reference/*.sb3（老師課堂用的原始檔）直接解出來，
+    把 Claude outputs/reference-sb3/*.sb3（老師課堂用的原始檔）直接解出來，
     和 11502/content/blocks.js 裡寫的答案逐格比對。
 
     ★ 為什麼要比：
@@ -640,14 +640,13 @@ def check_sb3_levels():
       學生照課堂投影片組出來卻被判錯，只會以為自己不會。
       「我看起來一樣」不算檢查，這裡是機器逐格比。
 
-    ★ 為什麼 .sb3 要收進 repo：
-      不收就沒得比。40KB 的教材檔，換來的是「教材改了、關卡忘了改」
-      會在提交當下就被擋住。
+    ★ 2026-12-29：.sb3 是完整解答，搬出公開的 repo，放在老師電腦（git 忽略）。
+      老師電腦上照樣比對；別台電腦沒有那個資料夾就跳過。
 
     只比對得出對應關係的關卡；沒有 .sb3 的關卡（例如第 3 關）不管。
     """
     import zipfile, json as _json
-    refdir = os.path.join(ROOT, '11502', 'content', 'reference')
+    refdir = os.path.join(ROOT, 'Claude outputs', 'reference-sb3')
     lvpath = os.path.join(ROOT, '11502', 'content', 'blocks.js')
     if not os.path.isdir(refdir) or not os.path.exists(lvpath):
         return

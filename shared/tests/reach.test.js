@@ -102,7 +102,6 @@ const KNOWN = {
      產生 11502/content/blocks.judge.json 給後端抓（simjudge.test.js 會擋沒同步） */
   'shared/tools/export-sim-judge.js': '命令列工具（匯出模擬器判定資料給下學期後端），不是網頁',
   '11502/backend.ipynb': 'Colab 下學期專用後端（建置中），不是網頁',
-  'shared/blocks-demo.html': '積木模擬器的開發用試玩頁，只有改 blocks.js 時自己開',
   'shared/ai-lab.html': 'AI 引導的調校台，改提示詞時自己開；學生端不該連得到',
   '11502/content/flowchart.js': '刻意留的空檔：下學期沒有逐關流程圖，' +
     '留一支同名空檔並寫明原因，免得看起來像漏掉（見檔案開頭的說明）',

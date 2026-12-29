@@ -102,7 +102,7 @@ section('★★ 沒有人會轉 **粗體** —— 兩種輸出都不行');
   ok(bad.length === 0,
      '★★ 學生看得到的欄位沒有 **粗體**' + (bad.length ? '　⚠️ ' + bad.join('、') : ''));
 
-  /* ⚠️ tips 例外：它只在 shared/blocks-demo.html（開發用試玩頁）顯示，
+  /* ⚠️ tips 例外：它只在 blocks-demo.html（開發用試玩頁，在老師電腦的 Claude outputs）顯示，
      學生看不到。要改也可以，但不該用「學生會看到」當理由。 */
   const tipsMd = ORDER.filter(id => (L[id].tips || []).some(t => MD.test(t)));
   ok(true, '（tips 有 ' + tipsMd.length + ' 關用了 **，但那一欄只有開發用的試玩頁在讀）');

@@ -55,7 +55,7 @@ echo       上學期          %BASE%/11501/hub.html
 echo       下學期          %BASE%/11502/hub.html
 echo       教師端(上)      %BASE%/11501/teacher.html
 echo       教師端(下)      %BASE%/11502/teacher.html
-echo       積木模擬器試玩  %BASE%/shared/blocks-demo.html
+echo       積木模擬器試玩  %BASE%/Claude outputs/blocks-demo.html
 echo       Google 測試     %BASE%/shared/google-test.html
 echo       狀態檢查        %BASE%/shared/status.html?term=11501
 echo       題目分析      %BASE%/shared/qstat.html?term=11501
