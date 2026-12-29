@@ -165,7 +165,8 @@
     }], opts.student).then(function (list) {
       var x = (list || [])[0];
       var got = ((x && x.got) || []).filter(function (n) { return names.indexOf(n) >= 0; });
-      return { skipped: false, got: got, missing: AI_NEED.filter(function (g) { return got.indexOf(g.name) < 0; }) };
+      return { skipped: false, got: got, missing: AI_NEED.filter(function (g) { return got.indexOf(g.name) < 0; })
+        .map(function (g) { var t = opts.kit && opts.kit.AI_TIP && opts.kit.AI_TIP[g.name]; return t ? { name: g.name, tip: t } : g; }) };
     }).catch(function () { return { skipped: true }; });
   }
 
@@ -584,8 +585,8 @@
       var opt = function (list, v) { return list.map(function (a) { return '<option' + (v === a ? ' selected' : '') + '>' + esc(a) + '</option>'; }).join(''); };
       var idle = K.idleState();
       /* 測試點的範例與提示（下學期由 kit 給；上學期照舊） */
-      var tx = K.testEx ? K.testEx(i.key) : { yes: i.key === 'us' ? 30 : 80, no: i.key === 'us' ? 150 : 10 };
-      var th = K.testHint ? K.testHint(i.key) : { yes: i.key === 'us' ? '站在門口' : '想要它動的時候', no: i.key === 'us' ? '還在走廊另一頭' : '不想要它動的時候' };
+      var tx = K.testEx ? K.testEx(i.key, d.dir) : { yes: i.key === 'us' ? 30 : 80, no: i.key === 'us' ? 150 : 10 };
+      var th = K.testHint ? K.testHint(i.key, d.dir) : { yes: i.key === 'us' ? '站在門口' : '想要它動的時候', no: i.key === 'us' ? '還在走廊另一頭' : '不想要它動的時候' };
       view(
         '<div class="pj-ask">🧪 <b>模擬測試</b>　—— 不用寫程式：系統照你的設計寫好了，你只要判斷它做得對不對，不對就改設計。</div>' +
         '<div class="pj-ed">' +
@@ -600,17 +601,18 @@
         '<div class="pj-ask" style="margin-top:12px">🎯 兩個測試點（你來決定：什麼時候該做、什麼時候不該做）</div>' +
         '<div class="pj-fill"><span class="pj-pre">' + esc(i.yesAt) + '</span>' +
           '<input class="pj-n" id="pj-yes" value="' + esc(f.yes) + '" placeholder="例：' + tx.yes + '">' +
-          '<span class="pj-post">' + esc(i.unit) + '的時候，<b>要</b>做「那麼」（例：' + esc(th.yes) + '）</span></div>' +
+          '<span class="pj-post">' + esc(i.unit) + '的時候，<b>要</b>做「那麼」（例：<span id="pj-th-yes">' + esc(th.yes) + '</span>）</span></div>' +
         '<div class="pj-fill"><span class="pj-pre">' + esc(i.noAt) + '</span>' +
           '<input class="pj-n" id="pj-no" value="' + esc(f.no) + '" placeholder="例：' + tx.no + '">' +
-          '<span class="pj-post">' + esc(i.unit) + '的時候，<b>不應該</b>做（例：' + esc(th.no) + '）</span></div>' +
+          '<span class="pj-post">' + esc(i.unit) + '的時候，<b>不應該</b>做（例：<span id="pj-th-no">' + esc(th.no) + '</span>）</span></div>' +
         '<div class="pj-why" id="pj-whybox" data-k="' + esc(changes().join('｜')) + '">' + whyBox() + '</div>' +
         '<div class="dl-row"><button class="dl-go" id="pj-run">▶ 生成程式並執行</button>' +
           '<button class="dl-go" id="pj-skip" style="background:#94a3b8;display:none">⏩ 直接看結果</button></div>' +
+        /* ★ 2026-12-29：結果改放在按鈕下面、動畫上面 —— 原本在動畫下面，按了「執行」常常要自己往下捲才看得到 */
+        '<!--MSG-->' +
         '<div class="pj-run"><div class="pj-code" id="pj-code">' + codeHtml(-1) + '</div>' +
           '<div class="pj-stage" id="pj-stage">' + (lastFrame ? stageHtml(lastFrame.raw, lastFrame.look, lastFrame.cap, lastFrame.cond)
             : stageHtml(Number(f.no) || i.hi, idle, '按「執行」：照「不該 → 該 → 回到不該」跑一輪', '')) + '</div></div>' +
-        '<!--MSG-->' +
         '<div class="pj-h">📒 設計日誌</div>' +
         '<div class="pj-need" id="pj-need">' + needHtml() + '</div>' +
         '<div class="pj-logs" id="pj-logs">' + logsHtml() + '</div>' +
@@ -665,6 +667,7 @@
         f.why0 = '';
         if (typeof opts.onSave === 'function') opts.onSave(f);
       }
+      simMsg('');                    // 上一次的訊息先收掉，免得跑動畫時還掛著「還沒填」
       play(r, function () {
         var after = r.ok
           ? (done() ? '✅ **通過了！** 三段都對：不該做的時候沒做、該做的時候做了、回到不該做的時候也停了。\n★ 設計日誌已經有 ' + f.log.length + ' 版 —— 可以去填 **🎤 成果發表** 了。'
@@ -693,7 +696,7 @@
       var sym = f.design.dir === 'gt' ? '>' : '<';
       function walk(a, b, n, cap) {
         for (var s = 0; s <= n; s++) {
-          var raw = Math.round(a + (b - a) * s / n);
+          var raw = Math.round(a + (b - a) * (n ? s / n : 0));      // ⚠️ n＝0（只看一格）時 0/0 是 NaN，字幕會印出「光照 = NaN」
           var c = K.condOf(f.design, raw);
           var ct = i.vname + ' = ' + raw + ' ' + i.unit + '　' + i.vname + ' ' + sym + ' ' + f.design.value + '？' + (c ? '✔ 成立' : '✘ 不成立');
           frames.push({ line: READ, raw: raw, look: look, cap: cap, cond: i.vname + ' = ' + raw + ' ' + i.unit });
@@ -739,6 +742,15 @@
         }
       }
       var g = el.querySelector('.pj-goal'); if (g) g.outerHTML = goal();
+      /* 換了大於／小於 ⇒ 兩個測試點的範例跟著換（下學期 kit 才有） */
+      if (K.testEx && K.testHint) {
+        var ik = inSpec().key, ex = K.testEx(ik, f.design.dir), h2 = K.testHint(ik, f.design.dir);
+        ['yes', 'no'].forEach(function (k) {
+          var b = el.querySelector('#pj-' + k), t = el.querySelector('#pj-th-' + k);
+          if (b) b.placeholder = '例：' + ex[k];
+          if (t) t.textContent = h2[k];
+        });
+      }
       var code = el.querySelector('#pj-code'); if (code && !timer) code.innerHTML = codeHtml(-1);
     }
 

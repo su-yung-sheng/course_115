@@ -154,7 +154,7 @@
     + "body{font-family:'Noto Sans TC',sans-serif;background:linear-gradient(135deg,#f5f7fa 0%,#c3cfe2 100%);min-height:100vh}"
     + ".glass-card{background:rgba(255,255,255,.95);backdrop-filter:blur(10px);border-radius:1.5rem;box-shadow:0 15px 35px rgba(0,0,0,.1)}"
     + ".pass-card{background:#fff;border:4px solid #3b82f6;position:relative;overflow:hidden}"
-    + ".pass-card::before{content:'PASSED';position:absolute;top:30px;right:-40px;transform:rotate(45deg);background:#10b981;color:#fff;padding:8px 50px;font-weight:900;font-size:1rem;box-shadow:0 4px 6px rgba(0,0,0,.1);z-index:10}"
+    + ".pass-card::before{content:'通 關';position:absolute;top:30px;right:-40px;transform:rotate(45deg);background:#10b981;color:#fff;padding:8px 50px;font-weight:900;font-size:1rem;box-shadow:0 4px 6px rgba(0,0,0,.1);z-index:10}"
     + ".study-note-box{background:#fffdf5;border-left:6px solid #f59e0b}"
     /* ── 失焦遮罩與浮水印（老師 2026-08-17）────────────────────
        ⚠️⚠️ 先說清楚它**不能**做什麼：
@@ -173,7 +173,16 @@
     + "#chapter-screen.qz-opening>*{display:none!important}"
     + "#chapter-screen.qz-opening::before{content:attr(data-opening);display:block;text-align:center;"
     +   "padding:90px 16px;font-size:20px;font-weight:900;color:#475569}"
-    + "#quiz-screen{position:relative;overflow:hidden}"
+    /* ⚠️ 要用 clip：斜著的浮水印比卡片大，hidden 其實還捲得動 ——
+         按鈕被捲進畫面時，卡片裡面會自己往下捲 20px，標題和計時被切掉一半。 */
+    + "#quiz-screen{position:relative;overflow:hidden;overflow:clip}"
+    + ".qz-steps{display:flex;gap:4px;margin:-18px 0 26px}"
+    + ".qz-steps i{flex:1;height:8px;border-radius:99px;background:#e2e8f0;transition:background .25s}"
+    + ".qz-steps i.on{background:#10b981}"
+    + ".qz-yes{position:absolute;left:32px;bottom:40px;z-index:15;pointer-events:none;"
+    +   "background:#059669;color:#fff;font-weight:900;font-size:16px;padding:8px 18px;border-radius:99px;white-space:nowrap;"
+    +   "box-shadow:0 8px 20px rgba(5,150,105,.35);animation:qz-yes 1.3s ease-out forwards}"
+    + "@keyframes qz-yes{0%{opacity:0;transform:translateY(10px)}12%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}"
     + ".qz-mark{position:absolute;inset:0;pointer-events:none;z-index:5;"
     +   "display:flex;align-items:center;justify-content:center;"
     +   "font-weight:900;font-size:clamp(20px,5.2vw,52px);letter-spacing:.12em;"
@@ -353,7 +362,7 @@
     +         '<div id="current-chapter-title" class="' + MAIN.text + ' font-black text-xl leading-tight"></div>'
     +         '<div class="flex items-center space-x-3 mt-2">'
     +           '<span id="score-counter" class="bg-orange-500 text-white text-xs px-3 py-1 rounded-full font-black shadow-sm">連對: 0 / ' + TARGET + '</span>'
-    +           '<span id="target-counter" class="bg-slate-100 text-slate-500 text-xs px-3 py-1 rounded-full font-bold">目標連對: ' + TARGET + '</span>'
+    +           '<span id="target-counter" style="display:none" class="bg-slate-100 text-slate-500 text-xs px-3 py-1 rounded-full font-bold">目標連對: ' + TARGET + '</span>'
     +           '<span id="wrong-counter" class="bg-red-100 text-red-600 text-xs px-3 py-1 rounded-full font-bold shadow-sm">容錯: ' + MAX_WRONG + '</span>'
     +         '</div>'
     +       '</div>'
@@ -362,6 +371,8 @@
     +         '<div id="q-countdown" class="hidden text-xs font-black px-3 py-1 rounded-full bg-sky-100 text-sky-700" title="每題 ' + Q_LIMIT + ' 秒內要作答">⏳ 這題 ' + Q_LIMIT + ' 秒</div>'
     +       '</div>'
     +     '</div>'
+    /* ★ 2026-12-29：一格一格看得到還差幾題（原本只有「連對: 3 / 10」和重複的「目標連對: 10」兩顆小字） */
+    +     '<div id="qz-steps" class="qz-steps" aria-hidden="true"></div>'
     +     '<div id="question-container" class="min-h-[300px]"></div>'
     /* 浮水印與遮罩都掛在 quiz-screen 裡（它是 position:relative） */
     +     '<div id="qz-mark" class="qz-mark"></div>'
@@ -374,29 +385,31 @@
     +   '<div id="result-screen" class="glass-card p-8 hidden animate-pop">'
     +     '<div class="pass-card rounded-[2rem] p-8 shadow-2xl">'
     +       '<div class="text-center mb-6">'
-    +         '<h2 class="text-4xl font-black ' + MAIN.text + ' italic underline tracking-tighter uppercase">QUIZ PASS CARD</h2>'
-    +         '<p class="text-[10px] text-slate-400 font-bold tracking-[0.3em] mt-1">INFORMATION TECHNOLOGY LEARNING SYSTEM</p>'
+    +         '<h2 class="text-4xl font-black ' + MAIN.text + ' tracking-wide">🎉 測驗通關卡</h2>'
+    +         '<p class="text-[10px] text-slate-400 font-bold tracking-[0.3em] mt-1">資訊科技學習系統</p>'
+    +         '<div id="res-stars" class="mt-3 text-4xl leading-none tracking-widest" aria-live="polite"></div>'
+    +         '<p id="res-starnote" class="mt-2 text-sm font-bold text-slate-500"></p>'
     +       '</div>'
     +       '<div class="bg-slate-50/50 border-y-4 border-double border-slate-100 rounded-xl p-6 mb-6">'
     +         '<div class="flex justify-around items-center mb-4">'
-    +           '<div class="text-center"><span class="block text-[10px] text-slate-400 font-black uppercase mb-1">Class</span><span id="res-class" class="text-2xl font-black text-slate-800"></span></div>'
+    +           '<div class="text-center"><span class="block text-[10px] text-slate-400 font-black mb-1">班級</span><span id="res-class" class="text-2xl font-black text-slate-800"></span></div>'
     +           '<div class="h-8 w-[2px] bg-slate-200"></div>'
-    +           '<div class="text-center"><span class="block text-[10px] text-slate-400 font-black uppercase mb-1">No.</span><span id="res-no" class="text-2xl font-black text-slate-800"></span></div>'
+    +           '<div class="text-center"><span class="block text-[10px] text-slate-400 font-black mb-1">座號</span><span id="res-no" class="text-2xl font-black text-slate-800"></span></div>'
     +           '<div class="h-8 w-[2px] bg-slate-200"></div>'
-    +           '<div class="text-center"><span class="block text-[10px] text-slate-400 font-black uppercase mb-1">Name</span><span id="res-name" class="text-2xl font-black text-slate-800"></span></div>'
+    +           '<div class="text-center"><span class="block text-[10px] text-slate-400 font-black mb-1">姓名</span><span id="res-name" class="text-2xl font-black text-slate-800"></span></div>'
     +         '</div>'
-    +         '<div class="text-center pt-2 border-t border-slate-100"><span class="text-[10px] text-slate-400 font-black uppercase mr-2">Challenge Date:</span><span id="res-date" class="text-sm font-bold text-slate-600 tracking-widest"></span></div>'
+    +         '<div class="text-center pt-2 border-t border-slate-100"><span class="text-[10px] text-slate-400 font-black mr-2">挑戰日期</span><span id="res-date" class="text-sm font-bold text-slate-600 tracking-widest"></span></div>'
     +       '</div>'
     +       '<div class="space-y-4 mb-8">'
-    +         '<div class="bg-slate-50 p-5 rounded-2xl border border-slate-100"><span class="text-[10px] text-slate-400 font-black uppercase block mb-1">Completed Chapter</span><span id="res-chapter" class="font-black ' + MAIN.textDark + ' text-lg leading-tight"></span></div>'
+    +         '<div class="bg-slate-50 p-5 rounded-2xl border border-slate-100"><span class="text-[10px] text-slate-400 font-black block mb-1">完成章節</span><span id="res-chapter" class="font-black ' + MAIN.textDark + ' text-lg leading-tight"></span></div>'
     +         '<div class="grid grid-cols-2 gap-4">'
-    +           '<div class="bg-slate-50 p-4 rounded-xl border border-slate-100 text-center"><span class="text-[10px] text-slate-400 font-black block mb-1">DURATION</span><span id="res-duration" class="font-black text-orange-600 text-lg"></span></div>'
-    +           '<div class="bg-slate-50 p-4 rounded-xl border border-slate-100 text-center"><span class="text-[10px] text-slate-400 font-black block mb-1">ACCURACY</span><span id="res-rate" class="font-black text-green-600 text-lg">0%</span></div>'
+    +           '<div class="bg-slate-50 p-4 rounded-xl border border-slate-100 text-center"><span class="text-[10px] text-slate-400 font-black block mb-1">花費時間</span><span id="res-duration" class="font-black text-orange-600 text-lg"></span></div>'
+    +           '<div class="bg-slate-50 p-4 rounded-xl border border-slate-100 text-center"><span class="text-[10px] text-slate-400 font-black block mb-1">正確率</span><span id="res-rate" class="font-black text-green-600 text-lg">0%</span></div>'
     +         '</div>'
     +       '</div>'
     +       '<div class="grid grid-cols-2 gap-4 text-center mb-8">'
-    +         '<div><div class="text-[10px] text-slate-400 font-bold">CORRECT</div><div id="res-correct" class="text-2xl font-black text-green-500">0</div></div>'
-    +         '<div><div class="text-[10px] text-slate-400 font-bold">TOTAL Q.</div><div id="res-total" class="text-2xl font-black text-slate-800">0</div></div>'
+    +         '<div><div class="text-[10px] text-slate-400 font-bold">答對</div><div id="res-correct" class="text-2xl font-black text-green-500">0</div></div>'
+    +         '<div><div class="text-[10px] text-slate-400 font-bold">作答題數</div><div id="res-total" class="text-2xl font-black text-slate-800">0</div></div>'
     +       '</div>'
     +       '<p id="pass-msg" class="text-center text-sm text-slate-400 mb-8 italic font-bold"></p>'
     +       '<button id="cert-return-btn" class="w-full bg-slate-900 text-white py-5 rounded-2xl font-black text-xl shadow-xl hover:bg-black transition transform active:scale-95">完成挑戰</button>'
@@ -406,14 +419,14 @@
     // 5-2. 記憶補給站的結果（不計分、不是通關卡）
     +   (PRACTICE
         ? '<div id="practice-screen" class="glass-card p-8 hidden animate-pop">'
-          +   '<h2 class="text-2xl font-black text-amber-600 mb-1">' + PRACTICE.label + '</h2>'
+          +   '<h2 class="text-2xl font-black text-slate-800 mb-1">' + PRACTICE.label + '</h2>'
           +   '<p id="prac-chapter" class="text-sm font-bold text-slate-500 mb-6"></p>'
           +   '<div class="text-center mb-6"><span id="prac-score" class="text-5xl font-black text-slate-800"></span>'
           +     '<p id="prac-msg" class="mt-2 font-bold text-slate-500"></p></div>'
           +   '<div id="prac-review" class="space-y-3 mb-8 max-h-[45vh] overflow-y-auto pr-1"></div>'
           +   '<div class="flex gap-3">'
           +     '<button id="prac-back" class="flex-1 py-4 bg-slate-100 text-slate-600 font-bold rounded-xl hover:bg-slate-200 transition">返回目錄</button>'
-          +     '<button id="prac-again" class="flex-1 py-4 bg-amber-400 text-amber-950 font-black rounded-xl hover:bg-amber-500 transition">再補給一次</button>'
+          +     '<button id="prac-again" class="flex-1 py-4 ' + MAIN.bg + ' text-white font-black rounded-xl ' + MAIN.bgHover + ' transition">再補給一次</button>'
           +   '</div>'
           + '</div>'
         : '')
@@ -422,7 +435,7 @@
     +   '<div id="warning-screen" class="glass-card p-8 hidden animate-pop">'
     +     '<div class="bg-white border-4 border-red-500 rounded-[2rem] p-8 shadow-2xl relative overflow-hidden">'
     +       '<div class="absolute top-0 left-0 w-full h-4 bg-red-500"></div>'
-    +       '<div class="text-center mb-6 mt-4"><h2 class="text-4xl font-black text-red-600 italic tracking-tighter uppercase">LEARNING WARNING</h2><p class="text-xs text-red-400 font-bold tracking-[0.2em] mt-2">學習狀態警示單</p></div>'
+    +       '<div class="text-center mb-6 mt-4"><h2 class="text-4xl font-black text-red-600 tracking-wide">學習狀態警示單</h2></div>'
     +       '<div class="bg-red-50 p-6 rounded-xl border border-red-100 text-center mb-8">'
     +         '<div class="text-6xl mb-4">⚠️</div>'
     +         '<h3 class="text-2xl font-black text-slate-800 mb-3">累積答錯已達 ' + MAX_WRONG + ' 題！</h3>'
@@ -654,7 +667,9 @@
     var n = NODES[rd.id], P = curPara(), N = rd.sec.paras.length;
     $('study-title').textContent = (n ? n.title : '') + '｜第 ' + (rd.p + 1) + ' 段／共 ' + N + ' 段';
     $('study-content').innerHTML =
-        (rd.reread ? '<div class="mb-4 p-4 rounded-xl bg-rose-50 border-2 border-rose-200 text-rose-700 font-bold text-base">'
+        (rd.passed ? '<div class="mb-4 p-4 rounded-xl bg-emerald-50 border-2 border-emerald-200 text-emerald-800 font-bold text-base">'
+                     + '✅ 第 ' + rd.passed + ' 段過關！接著讀第 ' + (rd.p + 1) + ' 段。</div>' : '')
+      + (rd.reread ? '<div class="mb-4 p-4 rounded-xl bg-rose-50 border-2 border-rose-200 text-rose-700 font-bold text-base">'
                      + '這一段的題目都考過了，先把課文再讀一次，再換一組題目。</div>' : '')
       + (P.title ? '<h4>' + P.title + '</h4>' : '')
       + paraHTML(P)
@@ -662,6 +677,7 @@
     $('start-quiz-btn').textContent = '讀完了，開始作答（這段要連續答對 ' + readNeed(rd.p) + ' 題）';
     ['chapter-screen', 'quiz-screen', 'warning-screen', 'result-screen'].forEach(function (x) { if ($(x)) hide(x); });
     show('study-screen');
+    rd.passed = 0;
     var box = $('study-content'); if (box) box.scrollTop = 0;
   }
 
@@ -679,7 +695,7 @@
     $('res-date').textContent = d.getFullYear() + '/' + String(d.getMonth()+1).padStart(2,'0') + '/' + String(d.getDate()).padStart(2,'0');
     $('res-chapter').textContent = (NODES[h.unit] && NODES[h.unit].title) || h.unit;
     $('res-duration').textContent = h.duration || '—';
-    $('res-rate').textContent = (h.score || 0) + '%';
+    $('res-rate').textContent = (h.score || 0) + '%'; paintStars(h.score || 0);
     $('res-correct').textContent = (h.correct === undefined ? '—' : h.correct);
     $('res-total').textContent = (h.total === undefined ? '—' : h.total);
     $('pass-msg').textContent = praise(h.correct !== undefined && h.correct === h.total, h.score || 0);
@@ -687,10 +703,19 @@
     show('result-screen');
   }
 
+  /** 通關卡上的星星（門檻只問 GRADING，這裡不寫第二份） */
+  function paintStars(rate) {
+    var el = $('res-stars'), note = $('res-starnote'), G = window.GRADING;
+    if (!el || !G || !G.ethicsStar) return;
+    var n = G.ethicsStar(rate), need = 0;
+    for (var r = rate + 1; r <= 100 && !need; r++) if (G.ethicsStar(r) > n) need = r;
+    el.innerHTML = '<span class="text-amber-400">' + '★'.repeat(n) + '</span><span class="text-slate-200">' + '★'.repeat(Math.max(0, 3 - n)) + '</span>';
+    note.textContent = '這次拿到 ' + n + ' 顆星' + (need ? '；正確率 ' + need + '% 以上就有 ' + G.ethicsStar(need) + ' 顆（可以再挑戰，只留最好的一次）' : '，滿星！');
+  }
   function praise(perfect, rate) {
-    if (perfect) return 'PERFECT! 零失誤完美通關！';
-    if (rate >= 80) return 'GREAT! 表現出色，順利完成挑戰！';
-    return 'GOOD! 雖然有波折，但還是成功達成連對目標！';
+    if (perfect) return '零失誤，完美通關！';
+    if (rate >= 80) return '表現出色，順利完成挑戰！';
+    return '雖然有波折，還是成功達成連對目標！';
   }
 
   /* ── 測驗 ────────────────────────────────────────────── */
@@ -801,11 +826,12 @@
       score++; rd.got++;
       if (rd.got >= readNeed(rd.p)) {
         if (rd.p + 1 >= rd.sec.paras.length) { showResult(); return; }
-        rd.p++; rd.got = 0; rd.reread = false;
+        rd.p++; rd.got = 0; rd.reread = false; rd.passed = rd.p;      // 剛過了第幾段（下一段課文上面講一聲）
         showReadPara();
         return;
       }
       readNextQ();
+      sayYes('✅ 答對了！這一段再 ' + (readNeed(rd.p) - rd.got) + ' 題');
       return;
     }
     wrong++;
@@ -822,10 +848,11 @@
     item.shuffled.forEach(function (o, i) { if (ans < 0 && isRight(item, i)) ans = i; });
     var why = (ans >= 0 && window.ANSKEY && window.ANSKEY.open)
       ? window.ANSKEY.open(item.q, item.shuffled[ans].text, item.x) : '';
-    endExplain(); stopCountdown();
+    endExplain(); stopCountdown(); dropYes();
     explain = { hold: null, read: true };
     $('score-counter').textContent = readCounter();
-    $('wrong-counter').textContent = '容錯: ' + (MAX_WRONG - wrong);
+    $('wrong-counter').textContent = '容錯: ' + (MAX_WRONG - wrong) + ' 題';
+    paintSteps();
     $('question-container').innerHTML =
         '<div id="qz-explain" class="animate-pop">'
       +   '<p class="text-lg font-black text-rose-600 mb-3">' + (isTimeout ? '⏰ 時間到，這題算答錯（連續兩題沒作答會從頭開始）' : '❌ 答錯了，看看為什麼') + '</p>'
@@ -1043,11 +1070,30 @@
     showModal('⏰ 連續兩題沒有作答', '連續兩題超過 ' + Q_LIMIT + ' 秒沒有作答，這次挑戰作廢，請從頭開始。準備好再按開始！');
   }
 
+  /** 進度格：直接讀計數器那行字（連對: 3 / 10、第 2 / 10 題），不另外算一份 */
+  function paintSteps() {
+    var box = $('qz-steps'), m = String(($('score-counter') || {}).textContent || '').match(/(\d+)\s*\/\s*(\d+)/);
+    if (!box || !m) return;
+    var on = Number(m[1]) - (mode === 'practice' ? 1 : 0), n = Math.min(30, Number(m[2])), h = '';
+    for (var i = 0; i < n; i++) h += '<i' + (i < on ? ' class="on"' : '') + '></i>';
+    box.innerHTML = h;
+  }
+  /** 答對：上面閃一下（不擋作答）。原本答對就直接換題，學生不確定剛才那題到底對不對。 */
+  function sayYes(text) {
+    var host = $('quiz-screen'), old = document.querySelector('.qz-yes');
+    if (old) old.remove();
+    if (!host || host.classList.contains('hidden')) return;
+    var el = document.createElement('div');
+    el.className = 'qz-yes'; el.setAttribute('role', 'status'); el.textContent = text;
+    host.appendChild(el);
+    setTimeout(function () { el.remove(); }, 1400);
+  }
+
   function loadQuestion() {
     picked = -1;
     if (rd && mode === 'quiz') {     // 段落閱讀模式：從這一段的題目出
       $('score-counter').textContent = readCounter();
-      $('wrong-counter').textContent = '容錯: ' + (MAX_WRONG - wrong);
+      $('wrong-counter').textContent = '容錯: ' + (MAX_WRONG - wrong) + ' 題';
       if (!rd.pool.length) rd.pool = shuffle(curPara().qs.slice());
       current = rd.pool.shift();
     } else if (mode === 'practice') {
@@ -1056,7 +1102,7 @@
       $('next-btn').textContent = '送出答案';
     } else {
       $('score-counter').textContent = '連對: ' + streak + ' / ' + TARGET;
-      $('wrong-counter').textContent = '容錯: ' + (MAX_WRONG - wrong);
+      $('wrong-counter').textContent = '容錯: ' + (MAX_WRONG - wrong) + ' 題';
     }
     if (!(rd && mode === 'quiz')) {
       if (!pool.length) pool = (mode === 'practice')
@@ -1067,6 +1113,7 @@
 
     var opts = current.options.map(function (t, i) { return { text:t, orig:i }; });
     current.shuffled = shuffle(opts);
+    paintSteps();
 
     var html = '<h3 class="text-xl md:text-2xl font-black mb-6 text-slate-800 leading-relaxed">' + current.q + '</h3><div class="space-y-3">';
     current.shuffled.forEach(function (o, i) {
@@ -1152,13 +1199,16 @@
       b.textContent = canSkip ? go : wait + '（' + (left - (EXPLAIN_SEC - EXPLAIN_SKIP)) + '）';
     }
   }
+  function dropYes() { var y = document.querySelector('.qz-yes'); if (y) y.remove(); }
   function showExplain(item, mineText, hint, isTimeout) {
+    dropYes();
     endExplain(); stopCountdown();
     explain = { hold: null };
     /* 計分要當下就更新（平常是 loadQuestion 才更新，而解釋畫面還沒載下一題）—— 
        不然學生會看到「連對 7」停在那裡，以為答錯不算。 */
     $('score-counter').textContent = '連對: ' + streak + ' / ' + TARGET;
-    $('wrong-counter').textContent = '容錯: ' + (MAX_WRONG - wrong);
+    $('wrong-counter').textContent = '容錯: ' + (MAX_WRONG - wrong) + ' 題';
+    paintSteps();
     $('question-container').innerHTML =
         '<div id="qz-explain" class="animate-pop">'
       +   '<p class="text-lg font-black text-rose-600 mb-3">' + (isTimeout ? '⏰ 時間到，這題算答錯（連續兩題沒作答會從頭開始）' : '❌ 這題答錯了，先別急著下一題') + '</p>'
@@ -1231,6 +1281,9 @@
     if (right) {
       score++; streak++;
       if (streak >= TARGET) { showResult(); return; }
+      loadQuestion();
+      sayYes('✅ 答對了！連對 ' + streak + ' 題');
+      return;
     } else {
       wrong++; streak = 0;
       pool = shuffle(NODES[currentId].questions.slice());   // 答錯就重新洗牌，避免背題序
@@ -1433,10 +1486,10 @@
     var rate = Math.round((score / total) * 100);
 
     $('res-duration').textContent = dur;
-    $('res-rate').textContent = rate + '%';
+    $('res-rate').textContent = rate + '%'; paintStars(rate);
     $('res-correct').textContent = score; $('res-total').textContent = total;
     $('pass-msg').textContent = rd
-      ? (wrong === 0 ? 'PERFECT! 全部 ' + rd.sec.paras.length + ' 段課文零失誤！' : 'GREAT! 讀完全部 ' + rd.sec.paras.length + ' 段課文，完成挑戰！')
+      ? (wrong === 0 ? '全部 ' + rd.sec.paras.length + ' 段課文零失誤！' : '讀完全部 ' + rd.sec.paras.length + ' 段課文，完成挑戰！')
       : praise(wrong === 0, rate);
     $('cert-return-btn').textContent = '完成挑戰';
 

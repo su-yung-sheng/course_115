@@ -57,19 +57,32 @@
     spec = spec || {};
     var min = spec.min || 8;
     if (global.ANSWER && global.ANSWER.judge) {
-      return global.ANSWER.judge(t, {
+      var r = global.ANSWER.judge(t, {
         need: spec.need || [], full: spec.full || 1, min: min,
         /* 題目與正確選項都算抄襲來源 —— 把題目倒著抄一遍不是「自己的話」。
            ⚠️ 抽到哪一組就比哪一組：寫死第一組的話，
               抽到別組的人把那一組的正解貼上去就過了。 */
         src: spec.src || []
       });
+      /* 這裡的提示是「答錯幾次自己打開」，沒有按鈕可以按 ⇒ 別叫學生去按 */
+      if (r && r.why) r.why = r.why.replace('回去看情境那一段，或按「提示」。', '看看下面打開的 💡 提示，再寫一次。').replace(/(——|，)\s*卡住的話按「提示」/, '，看看下面打開的 💡 提示');
+      return r;
     }
     /* 退路：answer.js 沒載到時**放行**，不是擋住。
        ⚠️ 這條路是「不要整頁壞掉」，不是第二套規則 —— 所以刻意寬鬆。 */
     return t.length >= min
       ? { level: 'full', got: [], miss: [], why: '你寫的：' + t }
       : { level: 'none', got: [], miss: [], why: '再多寫一點 —— 至少 ' + min + ' 個字。' };
+  }
+
+  /** 重畫，但把學生填的字留著（填三格只錯一格，不必三格重打）。游標放回第一格。 */
+  function keep(el, redraw) {
+    var v = {};
+    el.querySelectorAll('input[id]').forEach(function (i) { v[i.id] = i.value; });
+    redraw();
+    var first = null;
+    el.querySelectorAll('input[id]').forEach(function (i) { if (v[i.id] != null) { i.value = v[i.id]; first = first || i; } });
+    if (first && first.focus) { try { first.focus({ preventScroll: true }); first.select(); } catch (e) {} }
   }
 
   /* ── AI 覆核 ─────────────────────────────────────────
@@ -427,6 +440,7 @@
     VERSION: VERSION,
     pick: pick,
     judgeSay: judgeSay,
+    keep: keep,
     reviewSay: reviewSay,
     ensureCss: ensureCss,
     esc: esc,

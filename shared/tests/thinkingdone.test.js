@@ -156,7 +156,7 @@ section('★ 語法（JSX 要編譯得過）');
     const ids = [...H.matchAll(/\{ id: (\d+), title: "/g)].map(m => m[1]);
     ok(ids.length === 10 && ids.every(i => /^<svg[\s\S]*<\/svg>$/.test(w.CT_THUMBS[i]) && !/NaN|undefined|<image|href=/.test(w.CT_THUMBS[i])), '★ ' + t + ' 十題都有縮圖，而且是自己畫的向量圖（沒有外連圖片）');
     ok(H.indexOf('</i>我的證書') > 0 && H.indexOf('</i>我的證書') < H.indexOf('aria-label="挑戰清單"') && /<main className="flex-1 min-h-0 overflow-y-auto">/.test(H), '★★ ' + t + ' 任何寬度證書按鈕都在清單上面，整頁可以捲');
-    ok((H.match(/Windows＋G/g) || []).length === 3 && !/PrintScreen/.test(H), '★★ ' + t + ' 截圖一律教 Windows＋G（老師 2026-12-28；檔名才會有關卡名）');
+    ok((H.match(/Windows＋G/g) || []).length === 4 && !/PrintScreen/.test(H), '★★ ' + t + ' 截圖一律教 Windows＋G（老師 2026-12-28；檔名才會有關卡名）');
   });
 }
 

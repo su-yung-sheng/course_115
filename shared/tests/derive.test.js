@@ -351,7 +351,7 @@ ok(!!l5.analysis.write, '也有先寫再對照');
        '★ 答錯之後整組選項鎖住 —— 不讓他在剩下三個裡面挑');
     ok(/換一題/.test(host.querySelector('.dv-fb').textContent),
        '   而且說清楚接下來會換一題');
-    await new Promise(r => setTimeout(r, 1200));
+    await new Promise(r => setTimeout(r, 1800));      // 2026-12-29：換題前停 1.5 秒（原本 0.9 秒來不及看）
     ok(qOf() !== before, '★ 真的換了一題（' + qOf().slice(0, 18) + '…）');
     ok(optsNow().length === 4 && optsNow().every(b => !b.disabled),
        '★ 新的一題又是完整的四選一 —— 刪去法沒有累積效果');

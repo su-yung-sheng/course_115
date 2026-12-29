@@ -382,19 +382,19 @@
         box.textContent = '✓ ' + n + ' 個字';
       }
     }
-    function left() {
-      var n = 0;
+    function left() {                       // 還沒做的是第幾題（按鈕上要講得出來）
+      var n = [];
       host.querySelectorAll('.qz-ta').forEach(function (t) {
-        if (String(t.value || '').trim().length < 4) n++;
+        if (String(t.value || '').trim().length < 4) n.push(+t.dataset.i + 1);
       });
-      items.forEach(function (it, i) { if (it.kind && !doState[i].touched) n++; });
-      return n;
+      items.forEach(function (it, i) { if (it.kind && !doState[i].touched) n.push(i + 1); });
+      return n.sort(function (a, b) { return a - b; });
     }
     function refreshGo() {
       var n = left(), go = host.querySelector('#qz-go');
       if (!go || go.textContent === '批改中…') return;
-      go.disabled = n > 0;
-      go.textContent = n > 0 ? ('還有 ' + n + ' 題沒做') : '送出';
+      go.disabled = n.length > 0;
+      go.textContent = n.length ? ('還有 ' + n.length + ' 題沒做' + (n.length < items.length ? '（第 ' + n.join('、') + ' 題）' : '')) : '送出';
     }
     host.querySelectorAll('.qz-ta').forEach(wireText);
     function wireText(t) { t.addEventListener('input', function () { paintCount(t); refreshGo(); }); }
@@ -466,7 +466,11 @@
                  '<button class="qz-mv" data-d="1" aria-label="往下">▼</button></div>';
         }).join('') + '</div>';
     }
-    var mid = Math.round(((it.min || 0) + (it.max || 100)) / 2);
+    /* ⚠️ 2026-12-29：起點不可以停在答案上（第 8 關 0～100、答案 50 就是正中間）——
+         看起來像已經作答，學生不會去動它，按鈕卻說「還有 1 題沒做」；而且等於把答案擺出來。 */
+    var lo = it.min || 0, hi = it.max || 100, mid = Math.round((lo + hi) / 2);
+    if (Math.abs(mid - it.answer) <= Math.max(it.near || 0, it.tol || 0, (hi - lo) * 0.15))
+      mid = Math.round(lo + (hi - lo) * 0.1);
     return '<div class="qz-slwrap"><button class="qz-pm" data-d="-1" aria-label="少 1">−</button>' +
       '<input type="range" class="qz-slide" id="qz-sl' + i + '" min="' + (it.min || 0) + '" max="' + (it.max || 100) +
       '" step="1" value="' + mid + '">' +
@@ -555,9 +559,13 @@
     });
 
     host.querySelector('#qz-go').style.display = 'none';
+    var miss = [];
+    results.forEach(function (x, i) { if (x.level !== 'full') miss.push(i); });
     host.querySelector('#qz-out').innerHTML =
       '<div class="qz-res ' + (okPass ? 'good' : 'bad') + '">' +
         '<div class="qz-score">' + score + ' / ' + results.length + ' 題講到重點</div>' +
+        (miss.length && score < results.length ? '<div class="qz-jump">想看哪裡可以補：' + miss.map(function (i) {
+          return '<button type="button" data-jump="' + i + '">第 ' + (i + 1) + ' 題 ' + (results[i].level === 'part' ? '🟡' : '⬜') + '</button>'; }).join('') + '</div>' : '') +
         (okPass
           ? '這一關拿到 <b>🧠 ' + cap + ' 顆概念星</b>' +
             (cap < 3 ? '（五題全講到就是 3 顆，可以再寫一次）' : '') +
@@ -568,6 +576,14 @@
       '</div>' +
       '<button id="qz-next" class="qz-btn">' + (okPass ? '往下做 →' : '回去重讀') + '</button>' +
       (okPass ? '' : '<button id="qz-retry" class="qz-btn2">直接再寫一次</button>');
+
+    /* ★ 2026-12-29：每一題下面多了回饋，整頁變長，結果和「往下做」被推到畫面外 ——
+         送出後停在題目中間，學生不知道自己幾分、下一步在哪 ⇒ 捲到結果；沒講到的題目可以點一下跳回去看。 */
+    var go2 = function (el, block) { try { if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: block }); } catch (e) {} };
+    host.querySelectorAll('[data-jump]').forEach(function (b) {
+      b.onclick = function () { go2(host.querySelectorAll('.qz-list > li')[+b.dataset.jump], 'start'); };
+    });
+    setTimeout(function () { go2(host.querySelector('#qz-out'), 'center'); }, 60);
 
     /* ★ 2026-12-24：畫面說「拿到概念星」的當下就存。原本等到按「往下做」才存，
        看完分數直接關掉或回地圖的人，星星就不見了。 */
@@ -594,6 +610,10 @@
     if (styled || typeof document === 'undefined') return;
     styled = true;
     var css = [
+      '.qz-list > li{scroll-margin-top:70px}',
+      '.qz-jump{margin:6px 0 8px;font-size:14px;font-weight:700}',
+      '.qz-jump button{margin:4px 4px 0 0;padding:4px 12px;border-radius:99px;border:2px solid #cbd5e1;background:#fff;color:#334155;font:inherit;cursor:pointer}',
+      '.qz-jump button:hover{border-color:#6366f1}',
       '.qz-h{font-size:20px;font-weight:900;margin:0 0 8px}',
       '.qz-lead{font-size:14px;line-height:1.9;color:#475569;margin:0 0 16px}',
       '.qz-note{font-size:12.5px;color:#64748b}',

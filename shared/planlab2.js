@@ -120,7 +120,7 @@
     var when = i.t.replace(/（.*/, '') + '讀到的數字 ' +
       (p.dir === 'gt' ? '大於' : '小於') + ' ' + p.value + ' ' + i.unit;
     var tail = !p.els ? '。' : (p.els === ELSE_KEEP ? '（沒有寫否則）。' : '；否則　' + o.t + '就' + p.els + '。');
-    return '如果　' + when + '　那麼　' + o.t + '就' + p.act + tail;
+    return '如果　' + when + '　那麼　' + o.t + '就' + (p.act || '＿＿＿') + tail;
   }
   /* 設計單填完了沒。⚠️ 少一格就不算 —— 半張設計單等於沒有。 */
   function planReady(p) {
@@ -215,12 +215,18 @@
   }
 
   /* ★ 錯誤訊息的範例數字（同上學期：說哪一格、錯在哪、怎麼改、舉例） */
-  function testEx(inKey) { return inKey === 'joy' ? { yes: 900, no: 512 } : { yes: 850, no: 300 }; }
+  /* ★ 2026-12-29：範例要跟著「大於／小於」走 —— 選「小於 300」（天黑才亮燈）的人，
+       原本看到的範例是「該做：850（中午太陽直射）」，剛好相反，照著填一定不過。 */
+  function testEx(inKey, dir) {
+    var e = inKey === 'joy' ? { hi: 900, lo: 512 } : { hi: 850, lo: 100 };
+    if (inKey === 'joy' && dir === 'lt') return { yes: 100, no: 512 };
+    return dir === 'lt' ? { yes: e.lo, no: 800 } : { yes: e.hi, no: inKey === 'joy' ? e.lo : 300 };
+  }
 
   /** 兩個測試點有沒有填對（數字、範圍、不能一樣） */
   /* ★ 老師 2026-12-14：錯誤訊息要**說哪一格、錯在哪、怎麼改、舉個例子** —— 只說「要填數字」學生不知道是哪一格。 */
   function sayTest(p, yes, no) {
-    var i = byKey(INPUTS, p.input) || INPUTS[0], u = ' ' + i.unit, ex = testEx(i.key);
+    var i = byKey(INPUTS, p.input) || INPUTS[0], u = ' ' + i.unit, ex = testEx(i.key, p.dir);
     var range = '**' + i.lo + '～' + i.hi + u + '**';
     var box = function (x, name, e) {
       var t = String(x == null ? '' : x).trim();
@@ -341,10 +347,16 @@
     return first ? '例：中午太陽直射大約 900，傍晚大約 400，所以門檻設 700' : '例：上一版門檻 950，太陽很大了還不會轉';
   }
   /** 測試點旁邊的提示（該做／不該做的時候大概是什麼情況） */
-  function testHint(inKey) {
-    return inKey === 'joy' ? { yes: '把搖桿推到底', no: '放開搖桿' } : { yes: '中午太陽直射', no: '陰天或傍晚' };
+  function testHint(inKey, dir) {
+    if (dir === 'lt') return inKey === 'joy' ? { yes: '把搖桿往左推到底', no: '放開搖桿' } : { yes: '天黑、關燈的時候', no: '白天很亮的時候' };
+    return inKey === 'joy' ? { yes: '把搖桿往右推到底', no: '放開搖桿' } : { yes: '中午太陽直射', no: '陰天或傍晚' };
   }
   /** 成果發表三句的範例（換成這學期的元件） */
+  /* AI 助教的建議：上學期那一句寫的是「人站在哪裡、幾公分」（超音波），下學期換成光照和搖桿 */
+  var AI_TIP = {
+    '門檻的理由講得出來': '⚠️ 第二句：**門檻的理由要和情境對得起來**。\n' +
+      '★ 講「什麼時候讀到多少」（例如中午大約 900、關燈後大約 100），所以門檻才設在中間 —— 不要只寫「因為比較好」。'
+  };
   var SHOW_PH = {
     problem: '例：中午太陽直射進教室，投影片都看不清楚',
     why: '例：中午直射大約 900、陰天大約 400，設 700 才不會陰天也拉上',
@@ -394,6 +406,7 @@
     'display:flex;flex-direction:column;align-items:center;gap:10px}' +
   '.pl-strip{display:flex;gap:5px;justify-content:center}' +
   '.pl-led{width:28px;height:28px;border-radius:50%;border:2px solid #334155}' +
+  '.pl-io .pl-read{color:#334155}.pl-stage .pl-read{color:#e2e8f0}' +
   '.pl-read{color:#e2e8f0;font-weight:900;font-size:15px;text-align:center}' +
   '.pl-read span{display:block;font-size:12px;color:#94a3b8;font-weight:800}' +
   '.pl-tip{background:#fffbeb;border:2px solid #fcd34d;border-radius:12px;padding:11px 13px;' +
@@ -779,7 +792,7 @@
     thenState: thenState, elseState: elseState, sameLook: sameLook,
     checkRun: checkRun, sayTest: sayTest, diffOf: diffOf, sceneFit: sceneFit, testEx: testEx,
     actsOf: actsOf, effectOf: effectOf,
-    lookHtml: lookHtml, inHtml: inHtml, whyEx: whyEx, testHint: testHint, SHOW_PH: SHOW_PH, OTHER_WORDS: OTHER_WORDS,
+    lookHtml: lookHtml, inHtml: inHtml, whyEx: whyEx, testHint: testHint, AI_TIP: AI_TIP, SHOW_PH: SHOW_PH, OTHER_WORDS: OTHER_WORDS,
     byKey: byKey, planLine: planLine, planReady: planReady, sayPlan: sayPlan,
     mount: mount
   };

@@ -66,7 +66,7 @@
   '.bl-cap{font-size:12px;color:#64748b;font-weight:700}' +
   '.bl-range{width:100%;height:34px;accent-color:#eab308;cursor:pointer}' +
   '.bl-ticks{display:flex;justify-content:space-between;font-size:12px;font-weight:900;color:#94a3b8}' +
-  '.bl-servo{width:110px;height:110px;display:block}' +
+  '.bl-servo{width:110px;height:110px;display:block}.bl-stage>.bl-servo{margin:0 auto}' +
   '.bl-angs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px}' +
   '.bl-angs button{border:2px solid #cbd5e1;background:#fff;border-radius:10px;padding:6px 10px;font-weight:900;cursor:pointer}' +
   '.bl-angs button.on{border-color:#7c3aed;background:#f5f3ff;color:#5b21b6}' +
@@ -434,7 +434,7 @@
         '<span class="dl-note">（要連對兩題 —— 現在連對 ' + streak + ' 題）</span></div>' +
         '<div class="bl-stage"><div class="bl-row">' +
           (show ? blindsHtml(show.answer, show.lux) + servoSvg(show.answer) : blindsHtml(aCase.from, aCase.lux) + '<div style="font-size:40px">❓</div>') +
-        '</div>' + (show ? '<div class="dl-note" style="text-align:center">剛才那一題：' + show.from + ' 度、光照 ' + show.lux + ' → <b>' + show.answer + ' 度</b></div>' : '') + '</div>' +
+        '</div>' + (show ? '<div class="dl-note" style="text-align:center">📌 剛才那一題的結果：' + show.from + ' 度、光照 ' + show.lux + ' → <b>' + show.answer + ' 度</b></div>' : '') + '</div>' +
         '<button class="dl-opt" data-a="' + FLAT + '">0 度（打開）</button>' +
         '<button class="dl-opt" data-a="' + ANGLE + '">90 度（遮起來）</button>', msg, cls);
     }
@@ -446,9 +446,9 @@
         streak++;
         if (streak >= 2) {
           done.A = true; step2 = 'B';
-          return viewB('✅ A 完成：' + sayA(v, old), 'good');
+          return viewB('✅ A 完成：' + sayA(v, old).replace(/^⚠️ /, ''), 'good');
         }
-        return viewA('✅ 對了：' + sayA(v, old) + '　再一題。', 'good', old);
+        return viewA('✅ 對了：' + sayA(v, old).replace(/^⚠️ /, '') + '　再一題。', 'good', old);
       }
       streak = 0;
       viewA('執行結果：**' + old.answer + ' 度**。' + sayA(v, old) + '　**換一題**（連對要重新算）。', 'bad', old);
@@ -522,7 +522,7 @@
       tries.C++;
       var q = function (id) { return (el.querySelector(id) || {}).value; };
       var r = judgeC(q('#bl-shut'), q('#bl-open'), q('#bl-ang'), cCase);
-      if (!r.ok) return viewC(sayC(r, cCase), 'bad');
+      if (!r.ok) return LK().keep(el, function () { viewC(sayC(r, cCase), 'bad'); });
       done.C = true;
       el.innerHTML = '<div class="dl-wrap">' + tabs() + '<div class="dl-msg good">' + md(
         '🎉 三個檢核都完成了！\n你證明了三件事：**算得出**葉片會轉到幾度（包括中間那一段「維持原樣」）、' +

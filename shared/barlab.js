@@ -338,7 +338,7 @@
       view('<div class="dl-ask">程式寫的是：<br><span style="font-family:monospace;font-size:14px">格數 ← 對應 (光照, 0 → 1023, 0 → 8)</span><br>' +
         '<span class="dl-note">讀法：光照 0 對到 0 條、1023 對到 8 條，中間照比例；算出來有小數的話<b>捨去</b>。</span><br>' +
         '現在讀到的光照是 <b>' + aCase.lux + '</b>。⚠️ 先講：<b>格數</b>是多少？</div>' +
-        (old ? '<div class="dl-note" style="text-align:center">剛才那一題：光照 ' + old.lux + ' → ' + old.answer + ' 條</div>' + matrixHtml(meter(old.lux).mx, { size: 18 }) : '') +
+        (old ? '<div class="dl-note" style="text-align:center">📌 剛才那一題的結果：光照 ' + old.lux + ' → ' + old.answer + ' 條</div>' + matrixHtml(meter(old.lux).mx, { size: 18 }) : '') +
         '<div class="dl-row">格數 <input class="dl-num" id="ba-pred" inputmode="numeric" placeholder="?"> <button class="dl-go" id="ba-runA">送出並執行</button></div>', msg, cls);
     }
     function doA() {
@@ -348,7 +348,7 @@
         done.A = true; step = 'B';
         return viewB('✅ A 完成：光照 ' + aCase.lux + ' → ' + aCase.answer + ' 條。', 'good');
       }
-      var old = aCase, msg = sayA(v, old);
+      var old = aCase, msg = '不對：' + sayA(v, old);
       aCase = caseA(rng, old);
       viewA(msg + '　**換一題**再試一次。', 'bad', old);
     }
@@ -403,7 +403,7 @@
     function doC() {
       tries.C++;
       var r = judgeC((el.querySelector('#ba-lo') || {}).value, (el.querySelector('#ba-hi') || {}).value, cCase);
-      if (!r.ok) return viewC(sayC(r, cCase), 'bad');
+      if (!r.ok) return LK().keep(el, function () { viewC(sayC(r, cCase), 'bad'); });
       done.C = true;
       el.innerHTML = '<div class="dl-wrap">' + tabs() + '<div class="dl-msg good">' + md(
         '🎉 三個檢核都完成了！\n你證明了三件事：**算得出**光照換成幾條（小數捨去）、' +

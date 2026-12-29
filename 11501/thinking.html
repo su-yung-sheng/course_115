@@ -641,40 +641,53 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
             const [matched, setMatched] = useState(null);
             const [nameNote, setNameNote] = useState("");
 
+            const pickFile = (file) => {
+                setSelectedFile(file);
+
+                /* ══════════════════════════════════════════════
+                   關卡由檔名判定 —— 認不出來就當場擋下
+                   ══════════════════════════════════════════════
+                   ⚠️⚠️ 2026-09-03 起不用選關卡了。好處是學生不會
+                      「選 A 傳 B」，代價是檔名變成唯一的線索。
+                   ★ Windows 的「視窗擷取」會存成
+                     「滑梯公園 - Google Chrome 2026_8_31 下午 03_47_38.png」，
+                     關卡名就在裡面 —— 正常流程一定認得出來。
+                   ⚠️ 但 Win+Shift+S（剪取工具的自由框選）存出來的是
+                      「螢幕擷取畫面 2026-09-03 103015.png」，
+                      裡面沒有任何關卡資訊。這種**一定要在這裡擋**：
+                      放它出去的話，學生要排完 20 分鐘的隊，
+                      才會被告知「不知道你傳的是哪一關」。 */
+                const lv = window.levelFromFilename(file.name, challenges);
+                setMatched(lv);
+                setNameNote(lv ? "" : file.name);
+
+                // 📌 使用 FileReader 將圖片轉為 Base64，以利後續上傳給 GAS
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    setPreviewUrl(event.target.result);
+                };
+                /* ⚠️⚠️ 換了圖就要清掉上一次的結果。
+                   2026-08-26 加了「驗證成功後禁用按鈕」之後，這一行變成必要的 ——
+                   沒有它，學生想換一張重驗會發現按鈕永遠是暗的，等於被鎖死。 */
+                setResult(null);
+                setMyUpName("");
+                reader.readAsDataURL(file);
+            };
             const handleFileChange = (e) => {
-                if(e.target.files.length > 0) {
-                    const file = e.target.files[0];
-                    setSelectedFile(file);
-
-                    /* ══════════════════════════════════════════════
-                       關卡由檔名判定 —— 認不出來就當場擋下
-                       ══════════════════════════════════════════════
-                       ⚠️⚠️ 2026-09-03 起不用選關卡了。好處是學生不會
-                          「選 A 傳 B」，代價是檔名變成唯一的線索。
-                       ★ Windows 的「視窗擷取」會存成
-                         「滑梯公園 - Google Chrome 2026_8_31 下午 03_47_38.png」，
-                         關卡名就在裡面 —— 正常流程一定認得出來。
-                       ⚠️ 但 Win+Shift+S（剪取工具的自由框選）存出來的是
-                          「螢幕擷取畫面 2026-09-03 103015.png」，
-                          裡面沒有任何關卡資訊。這種**一定要在這裡擋**：
-                          放它出去的話，學生要排完 20 分鐘的隊，
-                          才會被告知「不知道你傳的是哪一關」。 */
-                    const lv = window.levelFromFilename(file.name, challenges);
-                    setMatched(lv);
-                    setNameNote(lv ? "" : file.name);
-
-                    // 📌 使用 FileReader 將圖片轉為 Base64，以利後續上傳給 GAS
-                    const reader = new FileReader();
-                    reader.onload = (event) => {
-                        setPreviewUrl(event.target.result);
-                    };
-                    /* ⚠️⚠️ 換了圖就要清掉上一次的結果。
-                       2026-08-26 加了「驗證成功後禁用按鈕」之後，這一行變成必要的 ——
-                       沒有它，學生想換一張重驗會發現按鈕永遠是暗的，等於被鎖死。 */
-                    setResult(null);
-                    setMyUpName("");
-                    reader.readAsDataURL(file);
-                }
+                const file = e.target.files && e.target.files[0];
+                e.target.value = '';                 // 清掉，同一個檔名重截之後再選也會有反應
+                if (file) pickFile(file);
+            };
+            /* ★ 2026-12-29：框裡寫著「點擊或拖曳圖片至此處」，但一直沒有接拖曳 ——
+                 拖進去的話，瀏覽器會整頁跳走去開那張圖。整個視窗都接住，沒對準框也不會跳走。 */
+            const [dragOn, setDragOn] = useState(false);
+            const onDragOver = (e) => { e.preventDefault(); if (!dragOn) setDragOn(true); };
+            const onDragLeave = (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDragOn(false); };
+            const onDropFile = (e) => {
+                e.preventDefault(); setDragOn(false);
+                if (isProcessing) return;
+                const file = Array.from((e.dataTransfer && e.dataTransfer.files) || []).filter((x) => /^image\//.test(x.type))[0];
+                if (file) pickFile(file);
             };
 
             /* ══════════════════════════════════════════════════════
@@ -757,7 +770,8 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
             };
 
             return (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto">
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto"
+                     onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDropFile}>
                     <div className="bg-white/95 backdrop-blur-xl rounded-[32px] p-6 sm:p-10 shadow-2xl max-w-5xl w-full mx-auto relative border border-white/60 my-auto">
                         <button onClick={onClose} className="absolute top-6 right-6 text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full w-10 h-10 flex items-center justify-center transition-colors z-10">
                             <i className="fa-solid fa-xmark text-xl"></i>
@@ -858,7 +872,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                                         <i className="fa-solid fa-image text-indigo-500 mr-2"></i>上傳通關截圖
                                     </label>
                                     <div 
-                                        className="border-2 border-dashed border-slate-300 rounded-[20px] p-8 text-center bg-slate-50 cursor-pointer hover:border-indigo-500 hover:bg-indigo-50 transition-all group relative"
+                                        className={"border-2 border-dashed rounded-[20px] p-8 text-center cursor-pointer hover:border-indigo-500 hover:bg-indigo-50 transition-all group relative " + (dragOn ? "border-indigo-500 bg-indigo-50" : "border-slate-300 bg-slate-50")}
                                         onClick={() => fileInputRef.current?.click()}
                                     >
                                         <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" />
@@ -869,6 +883,7 @@ body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba
                                                 <i className="fa-solid fa-cloud-arrow-up text-4xl text-slate-400 mb-4 group-hover:text-indigo-500 group-hover:scale-110 transition-transform"></i>
                                                 <div className="text-slate-500 font-medium">點擊或拖曳圖片至此處</div>
                                                 <div className="text-xs text-slate-400 mt-2">系統會自己從檔名認出關卡，不用先選</div>
+                                                <div className="text-xs text-slate-500 font-bold mt-1">📁 Windows＋G 的截圖在「影片」→「Captures（擷取）」資料夾</div>
                                             </>
                                         )}
                                     </div>

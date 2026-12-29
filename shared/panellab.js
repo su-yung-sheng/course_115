@@ -348,7 +348,7 @@
       view('<div class="dl-ask">游標在 <b>(' + aCase.x + ', ' + aCase.y + ')</b>。搖桿' + esc(seqText(aCase)) + '。<br>' +
         '<span class="dl-note">每一圈：左右、上下各自判斷，走一格；x、y 都只能在 0～7。</span><br>⚠️ 先講：游標最後在哪？</div>' +
         panelHtml(old ? old.to.x : aCase.x, old ? old.to.y : aCase.y) +
-        (old ? '<div class="dl-note" style="text-align:center">↑ 剛才那一題的答案：(' + old.to.x + ', ' + old.to.y + ')</div>' : '') +
+        (old ? '<div class="dl-note" style="text-align:center">📌 圖上是剛才那一題的結果：(' + old.to.x + ', ' + old.to.y + ')</div>' : '') +
         '<div class="dl-row" style="font-weight:900;font-size:18px">( <input class="pn-in" id="pn-x" inputmode="numeric" placeholder="x"> , ' +
         '<input class="pn-in" id="pn-y" inputmode="numeric" placeholder="y"> ) <button class="dl-go" id="pn-runA">送出並執行</button></div>', msg, cls);
     }
@@ -417,7 +417,7 @@
       tries.C++;
       var q = function (id) { return (el.querySelector(id) || {}).value; };
       var r = judgeC([q('#pn-x0'), q('#pn-x1'), q('#pn-y0'), q('#pn-y1')], cCase);
-      if (!r.ok) return viewC(sayC(r, cCase), 'bad');
+      if (!r.ok) return LK().keep(el, function () { viewC(sayC(r, cCase), 'bad'); });
       done.C = true;
       el.innerHTML = '<div class="dl-wrap">' + tabs() + '<div class="dl-msg good">' + md(
         '🎉 三個檢核都完成了！\n你證明了三件事：**算得出**游標推幾圈會走到哪（包括斜推、撞到邊）、' +

@@ -40,6 +40,7 @@
   <script src="../shared/schedule.js"></script>
   <!-- 闖關路線：依進度解鎖（老師 2026-11-18）。路線內容在 config.js 的 ROUTE -->
   <script src="../shared/route.js"></script>
+  <script src="../shared/towersave.js"></script>   <!-- 守護晨星燈塔的開放條件（和程式設計頁、遊戲頁同一支） -->
   <!-- 全班冒險地圖（老師 2026-12-10）：故事在 content/classmap.js，計算與畫面在 shared/classmap.js -->
   <script src="content/classmap.js"></script>
   <script src="../shared/classmap.js"></script>
@@ -532,7 +533,7 @@
     }
 
     function summary(mods){
-      let pass=0, stars=0, maxTotal=0, subDone=0, subTotal=0;
+      let pass=0, stars=0, maxTotal=0, subDone=0, subTotal=0; const parts=[];
       MODULES.forEach(m=>{
         const d=cardData(m,mods);
         if(d.status==='pass')pass++;
@@ -542,9 +543,9 @@
            ⇒ 沒寫就是 0。要給星的卡片一定要寫明上限。 */
         maxTotal+=(Number(m.maxStars)||0);
         const cap=m.subLevels||0;
-        if(cap){ subTotal+=cap; subDone+=Math.min(cap, Number(d.levelSum||d.level)||0); }
+        if(cap){ const n=Math.min(cap, Number(d.levelSum||d.level)||0); subTotal+=cap; subDone+=n; parts.push({ id:m.id, n, cap }); }
       });
-      return { pass, total:MODULES.length, stars, maxTotal, subDone, subTotal,
+      return { pass, total:MODULES.length, stars, maxTotal, subDone, subTotal, parts,
                pct: subTotal ? Math.round(subDone/subTotal*100) : 0 };
     }
 
@@ -913,6 +914,19 @@
           act: passed < need ? `媒體與社會議題 ${need} 個章節全部通關才能挑戰` : '開始挑戰' });
       };
 
+      /* 🗼 十關完成的獎勵遊戲。★ 2026-12-29（老師：「之前設計的整合遊戲什麼時候會出現?」）
+           原本只在程式設計頁最下面看得到；學生多半從地圖直接進關卡，不會知道有這個遊戲 ⇒ 這裡也放一張。
+           ⚠️ 開不開放只問 TOWERSAVE.unlocked，這裡不另外判斷。 */
+      const extTower = () => {
+        const T = window.TOWERSAVE, sc = mods.scratch || {}, C = window.CONFIG || {};
+        if (!T) return '';
+        const g = T.unlocked(C.UNITS || [], sc.unitStars, sc.play, !!(window.GRADING && GRADING.openAll && GRADING.openAll(C)));
+        return extCard({ icon: '🗼', tag: '獎勵遊戲', title: '守護晨星燈塔', desc: '蓋塔、佈陣、施法，守住最後一盞燈。你寫過的排序和搜尋，在這裡都是武器。',
+          href: g.ok ? 'lighthouse.html' : '', badge: '七關',
+          bar: g.ok ? null : { pct: Math.round(g.done / Math.max(1, g.total) * 100), text: `${g.done} / ${g.total} 關` },
+          act: g.ok ? '開始守護' : '程式設計十關全部完成就開放' });
+      };
+
       /* 闖關排行賽的卡片：還沒 10 / 10 是點不進去的區塊；示範帳號（00 結尾）老師測試用，不看資格 */
       const arenaCard = (() => {
         const s = ARENA_CARD, need = s.needUnits.length;
@@ -1052,7 +1066,8 @@
                 <div class="bg-slate-50 rounded-xl p-4 border border-slate-100">
                   <div class="flex justify-between items-end mb-2"><span class="text-sm font-semibold text-slate-600">通關進度</span><span class="text-2xl font-black text-indigo-600">${s.pct}%</span></div>
                   <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden"><div class="bg-indigo-600 h-3 rounded-full transition-all duration-700" style="width:${s.pct}%"></div></div>
-                  <div class="text-right text-xs text-slate-400 mt-1">${s.subDone} / ${s.subTotal} 個小關卡</div>
+                  <!-- ★ 2026-12-29（老師：「為什麼 53 星，進度是 37%？」）：進度算「完成幾關」、星星算「拿到幾顆」，兩個數字本來就不會一樣 ⇒ 把明細寫出來 -->
+                  <div class="flex flex-wrap justify-between gap-x-2 text-xs text-slate-500 mt-1"><span class="whitespace-nowrap">完成 ${s.subDone} / ${s.subTotal} 關</span><span class="whitespace-nowrap">${s.parts.map(x => `${({scratch:'程式',ethics:'閱讀',thinking:'運算思維'})[x.id] || x.id} ${x.n}/${x.cap}`).join('・')}</span></div>
                 </div>
                 <button id="open-week" class="bg-amber-50 rounded-xl p-4 border border-amber-100 flex flex-col justify-center text-left hover:bg-amber-100 hover:shadow-md transition group relative">
                   <span class="absolute top-2 right-3 text-[10px] font-bold text-amber-600 opacity-70 group-hover:opacity-100">點我看本週成績卡 →</span>
@@ -1090,7 +1105,7 @@
 
           ${RT ? `<section class="mb-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
             <h2 class="text-lg font-black text-slate-700 mb-4">🚀 延伸挑戰 <span class="text-xs font-bold text-slate-400">不在地圖上，不計星星</span></h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">${extArena()}${onCards.map(extModule).join('')}</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${extTower()}${extArena()}${onCards.map(extModule).join('')}</div>
           </section>` : `<div class="grid grid-cols-1 sm:grid-cols-2 ${SZ.wrap} ${SZ.gap} pb-12 mx-auto">
             ${arenaCard}
             ${cards}

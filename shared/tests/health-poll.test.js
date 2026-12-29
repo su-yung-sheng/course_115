@@ -591,7 +591,7 @@ for (const term of ['11501', '11502']) {
   ok(/請換一張截圖再驗/.test(T),
      '★ ' + term + '：擋住時要說「換一張圖」，不能只是變暗');
   /* 換圖要解鎖 */
-  const fc = C.slice(C.indexOf('const handleFileChange'), C.indexOf('const handleFileChange') + 700);
+  const fc = C.slice(C.indexOf('const pickFile'), C.indexOf('const handleFileChange'));      // 2026-12-29：點選和拖曳共用 pickFile
   ok(/setResult\(null\)/.test(fc),
      '★★ ' + term + '：換檔案要清掉上次結果，否則想重驗的學生會被鎖死');
 }

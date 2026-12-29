@@ -1041,11 +1041,18 @@
              完全不懂的人也保證會過，而他學到的是刪去法。 */
           fb.innerHTML = '✗ 這個不是。<b>換一題再想想。</b>';
           wrap.querySelectorAll('.dv-opt').forEach(function (x) { x.disabled = true; });
-          setTimeout(function () { swapAsk(i); }, 900);
+          seeIt(fb);
+          setTimeout(function () { swapAsk(i); }, 1500);      // 原本 0.9 秒就換題，來不及看到「這個不是」
         }
       });
     }
 
+    /** 對錯那一行不在畫面裡就捲過去 */
+    function seeIt(el) {
+      if (!el || !el.getBoundingClientRect || !el.scrollIntoView) return;
+      var r = el.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > (window.innerHeight || 0) - 8) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
     /** 換下一題（答錯之後）。只重畫這一問，不動整頁。 */
     function swapAsk(i) {
       if (i !== at || passed[i]) return;      // 已經走掉或已經答對了就不要再插手

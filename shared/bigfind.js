@@ -284,7 +284,14 @@
         barHTML();
       grid();
       wire();
+      /* 三題都過了：總結和「完成」按鈕在一百個人的下面，畫面外看不到 ⇒ 捲過去（只捲一次） */
+      if (allDone() && !told) {
+        told = true;
+        var dn = host.querySelector('.bf-done');
+        if (dn && dn.scrollIntoView) global.setTimeout(function () { try { dn.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }, 60);
+      }
     }
+    var told = false;
 
     function allDone() { return cleared.min && cleared.next && cleared.race; }
 

@@ -295,7 +295,7 @@
   /* ★ 老師 2026-12-14：錯誤訊息要**說哪一格、錯在哪、怎麼改、舉個例子** —— 只說「要填數字」學生不知道是哪一格。 */
   function testEx(inKey) { return inKey === 'pot' ? { yes: 80, no: 10 } : { yes: 30, no: 150 }; }
   function sayTest(p, yes, no) {
-    var i = byKey(INPUTS, p.input) || INPUTS[0], u = ' ' + i.unit, ex = testEx(i.key);
+    var i = byKey(INPUTS, p.input) || INPUTS[0], u = ' ' + i.unit, ex = testEx(i.key, p.dir);
     var range = '**' + i.lo + '～' + i.hi + u + '**';
     var box = function (x, name, e) {
       var t = String(x == null ? '' : x).trim();

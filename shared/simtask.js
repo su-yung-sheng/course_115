@@ -227,8 +227,9 @@
                 : 'bg-slate-50 border-slate-200 text-slate-400';
         var icon = st === 'done' ? '✅' : (st === 'now' ? '👉' : '🔒');
         var body = st === 'todo' ? '完成上一個任務才會出現' : x.t.text(x.p, x.mem);
-        var tip = st === 'now' && holding ? '<div class="text-xs font-black text-amber-700 mt-1 animate-pulse">✋ 對了！停住別動…</div>' : '';
-        return '<li class="flex gap-2 items-start border-2 rounded-xl p-3 ' + cls + '" data-task="' + k + '" data-st="' + st + '">' +
+        /* ⚠️ 這一行一直佔著位置（只是看不見）：出現時才加的話，下面的模擬器會往下跳，學生按著的按鈕就跑掉了 */
+        var tip = st === 'now' ? '<div class="text-xs font-black text-amber-700 mt-1' + (holding ? ' animate-pulse' : '') + '" style="visibility:' + (holding ? 'visible' : 'hidden') + '">✋ 對了！停住別動…</div>' : '';
+        return '<li class="flex gap-2 items-start border-2 rounded-xl ' + (st === 'now' ? 'p-3 ' : 'px-3 py-1 ') + cls + '" data-task="' + k + '" data-st="' + st + '">' +
                '<span class="text-lg leading-none">' + icon + '</span>' +
                '<div class="flex-1 text-sm leading-relaxed"><b>任務 ' + (k + 1) + '</b>　' + body + tip + '</div></li>';
       }).join('');

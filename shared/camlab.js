@@ -75,6 +75,7 @@
     document.head.appendChild(st);
   }
 
+  var TAP = 120;      // 毫秒：點一下至少算推這麼久
   /** opts: { axes: 'x'|'xy', button: true（預設有）, onChange(v), rng } → { read, set, press, el } */
   function joyMount(el, opts) {
     opts = opts || {};
@@ -135,19 +136,32 @@
     });
     pad.addEventListener('keyup', function (e) { if (held[e.key]) { delete held[e.key]; if (!Object.keys(held).length) release(); } });
     el.querySelectorAll('[data-dx]').forEach(function (b) {
-      function down(e) { off = { x: Number(b.getAttribute('data-dx')), y: Number(b.getAttribute('data-dy')) }; b.classList.add('on'); changed(); if (e) e.preventDefault(); }
-      function rel() { if (b.classList.contains('on')) { b.classList.remove('on'); release(); } }
+      /* ⚠️ 2026-12-29：按住時要抓住指標（setPointerCapture）。「✋ 對了！停住別動…」一出現，版面往下推 20px，
+         滑鼠底下就不是這顆按鈕了 ⇒ 觸發 pointerleave ＝ 被當成放開 ⇒「推住不放」的任務永遠過不了。 */
+      function down(e) { if (e && e.pointerId != null) { try { b.setPointerCapture(e.pointerId); } catch (er) {} } off = { x: Number(b.getAttribute('data-dx')), y: Number(b.getAttribute('data-dy')) }; b.classList.add('on'); clearTimeout(bt); at = Date.now(); changed(); if (e) e.preventDefault(); }
+      /* 點很快（不到 0.12 秒）也要算推到一次：模擬的程式每 0.1 秒才看一次搖桿，太早放開它就沒看到 */
+      var at = 0, bt = 0;
+      function rel() {
+        if (!b.classList.contains('on')) return;
+        var off2 = function () { if (b.classList.contains('on')) { b.classList.remove('on'); release(); } }, left = TAP - (Date.now() - at);
+        if (left > 0) { clearTimeout(bt); bt = setTimeout(off2, left); } else off2();
+      }
       b.addEventListener('pointerdown', down);
-      b.addEventListener('pointerup', rel); b.addEventListener('pointerleave', rel); b.addEventListener('pointercancel', rel);
+      b.addEventListener('pointerup', rel); b.addEventListener('pointercancel', rel); b.addEventListener('lostpointercapture', rel);
       b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') down(e); });
       b.addEventListener('keyup', function (e) { if (e.key === 'Enter' || e.key === ' ') rel(); });
     });
     var sb = el.querySelector('.jp-sw');
     if (sb) {
-      var swOn = function (e) { sw = true; sb.classList.add('on'); changed(); if (e) e.preventDefault(); };
-      var swOff = function () { if (sw) { sw = false; sb.classList.remove('on'); changed(); } };
+      var swOn = function (e) { if (e && e.pointerId != null) { try { sb.setPointerCapture(e.pointerId); } catch (er) {} } sw = true; clearTimeout(st); sAt = Date.now(); sb.classList.add('on'); changed(); if (e) e.preventDefault(); };
+      var sAt = 0, st = 0;
+      var swOff = function () {
+        if (!sw) return;
+        var go = function () { if (sw) { sw = false; sb.classList.remove('on'); changed(); } }, left = TAP - (Date.now() - sAt);
+        if (left > 0) { clearTimeout(st); st = setTimeout(go, left); } else go();
+      };
       sb.addEventListener('pointerdown', swOn);
-      sb.addEventListener('pointerup', swOff); sb.addEventListener('pointerleave', swOff); sb.addEventListener('pointercancel', swOff);
+      sb.addEventListener('pointerup', swOff); sb.addEventListener('pointercancel', swOff); sb.addEventListener('lostpointercapture', swOff);
       sb.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') swOn(e); });
       sb.addEventListener('keyup', function (e) { if (e.key === 'Enter' || e.key === ' ') swOff(); });
     }
@@ -420,7 +434,7 @@
       view('<div class="dl-ask">程式（每 0.1 秒跑一圈）：<br><span style="font-family:monospace;font-size:14px">如果 左右 &lt; 300 而且 鏡頭 &gt; 0 則 鏡頭 改變 −5<br>如果 左右 &gt; 700 而且 鏡頭 &lt; 180 則 鏡頭 改變 5</span><br>' +
         '鏡頭現在在 <b>' + aCase.from + ' 度</b>。搖桿' + (aCase.dir === 'none' ? '放著沒推' : '一直推著') + '，X 讀到 <b>' + aCase.x + '</b>，程式跑了 <b>' + aCase.n + ' 圈</b>。<br>' +
         '⚠️ 先講：鏡頭最後在<b>幾度</b>？</div>' +
-        (old ? '<div style="text-align:center">' + camSvg(old.answer) + '<div class="dl-note">剛才那一題：' + old.from + ' 度 → ' + old.answer + ' 度</div></div>' : '') +
+        (old ? '<div style="text-align:center">' + camSvg(old.answer) + '<div class="dl-note">📌 剛才那一題的結果：' + old.from + ' 度 → ' + old.answer + ' 度</div></div>' : '') +
         '<div class="dl-row">鏡頭 <input class="dl-num" id="cl-pred" inputmode="numeric" placeholder="?"> 度 <button class="dl-go" id="cl-runA">送出並執行</button></div>', msg, cls);
     }
     function doA() {
@@ -482,7 +496,7 @@
     function doC() {
       tries.C++;
       var r = judgeC((el.querySelector('#cl-lo') || {}).value, (el.querySelector('#cl-hi') || {}).value, cCase);
-      if (!r.ok) return viewC(sayC(r, cCase), 'bad');
+      if (!r.ok) return LK().keep(el, function () { viewC(sayC(r, cCase), 'bad'); });
       done.C = true;
       el.innerHTML = '<div class="dl-wrap">' + tabs() + '<div class="dl-msg good">' + md(
         '🎉 三個檢核都完成了！\n你證明了三件事：**算得出**推著跑幾圈會轉到幾度（包括撞到底停住）、' +
