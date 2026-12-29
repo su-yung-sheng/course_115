@@ -217,3 +217,56 @@
   enforce();
 
 })(window);
+
+/* =====================================================================
+   檔案沒載到 ⇒ 不要讓人用「缺一半」的頁面（2026-12-29）
+   ---------------------------------------------------------------------
+   實際遇到：GitHub Pages 偶爾對某一支檔案回 503。段落題庫沒載到的那一次，
+   閱讀頁沒有任何提醒，直接退回舊題庫（不用讀課文、連對 10 題就過）。
+   換成別支檔案，就會是「提示不見了」「鎖沒有作用」這一類很難查的狀況。
+   ⇒ 自己網站的程式檔有一支沒載到：蓋住畫面、自動重新載入（最多 2 次），
+      還是不行就留著畫面，請學生再試或找老師，並寫出是哪一支。
+     ‧ 放在這一支：學生頁都有載入，而且排在很前面。比它早的只有 config.js，用 CONFIG 有沒有出現判斷。
+     ‧ 只管頁面載入中的 <script>；外部網站的檔案、載入完成後才加的都不管。
+   ===================================================================== */
+(function (global) {
+  'use strict';
+  var doc = global.document;
+  if (!doc || !global.addEventListener || !doc.querySelector || !doc.createElement) return;
+  var MAX = 2, KEY = 'loadretry:' + ((global.location && global.location.pathname) || ''), bad = [];
+
+  function tries() { try { return Number(global.sessionStorage.getItem(KEY)) || 0; } catch (e) { return MAX; } }   // 記不住次數就不自動重載，免得一直繞
+  function setTries(n) { try { if (n) global.sessionStorage.setItem(KEY, String(n)); else global.sessionStorage.removeItem(KEY); } catch (e) {} }
+
+  function cover() {
+    if (doc.getElementById('load-guard') || !doc.body) return;
+    var auto = tries() < MAX, d = doc.createElement('div');
+    d.id = 'load-guard';
+    d.setAttribute('role', 'alert');
+    d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#f1f5f9;display:flex;align-items:center;justify-content:center;padding:20px;font-family:\'Noto Sans TC\',system-ui,sans-serif';
+    d.innerHTML = '<div style="max-width:480px;background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:30px;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.08)">'
+      + '<div style="font-size:38px">📡</div>'
+      + '<h1 style="font-weight:900;font-size:20px;color:#1e293b;margin:8px 0 10px">' + (auto ? '有檔案沒載到，正在重新載入…' : '頁面沒有載入完整') + '</h1>'
+      + '<p style="color:#475569;font-weight:700;line-height:1.8;margin:0 0 18px">' + (auto ? '網路偶爾會這樣，等一下就好。' : '先按「再試一次」。試了幾次都一樣，請把這個畫面給老師看。') + '<br>已經存好的進度不會不見。</p>'
+      + '<button type="button" style="padding:13px 28px;background:#1e293b;color:#fff;font-weight:900;font-size:16px;border:0;border-radius:14px;cursor:pointer">再試一次</button>'
+      + '<p id="load-guard-file" style="color:#94a3b8;font-size:12px;margin:16px 0 0"></p></div>';
+    doc.body.appendChild(d);
+    d.querySelector('#load-guard-file').textContent = '沒載到：' + bad.join('、');
+    d.querySelector('button').onclick = function () { global.location.reload(); };
+    if (auto) { setTries(tries() + 1); global.setTimeout(function () { global.location.reload(); }, 1500); }
+  }
+  function miss(name) {
+    if (bad.indexOf(name) < 0) bad.push(name);
+    if (doc.body) cover(); else doc.addEventListener('DOMContentLoaded', cover);
+  }
+  function mine(src) { try { return new global.URL(src, global.location.href).origin === global.location.origin; } catch (e) { return false; } }
+
+  var loaded = false;
+  global.addEventListener('error', function (e) {
+    var t = e && e.target;
+    if (loaded || !t || t.tagName !== 'SCRIPT' || !t.src || !mine(t.src)) return;
+    miss(t.src.split('?')[0].split('/').pop());
+  }, true);
+  global.addEventListener('load', function () { loaded = true; if (!bad.length) setTries(0); });
+  if (!global.CONFIG && doc.querySelector('script[src="config.js"]')) miss('config.js');
+})(typeof window !== 'undefined' ? window : this);

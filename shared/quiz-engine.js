@@ -81,6 +81,11 @@
     var done = rd.got; for (var i = 0; i < rd.p; i++) done += readNeed(i);
     return '連對: ' + done + ' / ' + readTotal() + '（第 ' + (rd.p + 1) + ' / ' + rd.sec.paras.length + ' 段）';
   }
+  /* 頁面有掛段落題庫、卻沒有載到（檔案 503／傳到一半斷掉）⇒ 不可以默默退回舊題庫（不用讀課文就能過），請他重新整理。
+     平常 semester.js 的載入保護會先處理；這裡是第二道（檔案有來但內容不完整時，那一道看不出來）。2026-12-29 */
+  function readBroken() {
+    return !(READ && READ.sections) && readLive() && !!(document.querySelector && document.querySelector('script[src*=".read.js"]'));
+  }
   function readPreview() {
     try { return new URLSearchParams(location.search).get('preview') === 'read'; } catch (e) { return false; }
   }
@@ -648,6 +653,14 @@
   }
 
   function proceedToStudy(id) {
+    if (readBroken()) {
+      rd = null;
+      $('study-title').textContent = '題庫沒有載入完整';
+      $('study-content').innerHTML = '<p class="font-bold">網路剛才斷了一下，這一節的課文和題目沒有載到。按下面的按鈕重新載入就可以了，已經存好的進度不會不見。</p>';
+      $('start-quiz-btn').textContent = '🔄 重新載入';
+      hide('chapter-screen'); show('study-screen');
+      return;
+    }
     if (readOn(id || currentId)) {
       rd = { id: id || currentId, sec: READ.sections[id || currentId], p: 0, got: 0, pool: [], started: false, reread: false };
       showReadPara();
@@ -872,6 +885,7 @@
   }
 
   function startQuiz() {
+    if (readBroken()) { location.reload(); return; }
     if (rd) { readStart(); return; }
     var n = NODES[currentId];
     if (!n || !n.questions.length) { showModal('題庫建置中', '本小節題庫尚未建置完成，敬請期待！'); return; }
